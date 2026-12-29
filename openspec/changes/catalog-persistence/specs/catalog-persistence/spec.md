@@ -1,234 +1,234 @@
-# catalog-persistence Specification
+# Especificación de catalog-persistence
 
 ## Purpose
 
-Defines how MoveFit's catalog is stored in a local database and file storage: what visitors and public access may read, what they may never change, how drafts are kept, and how the application behaves when the data source fails or is not configured.
+Define cómo se almacena el catálogo de MoveFit en una base de datos local y en un almacenamiento de archivos: qué pueden leer los visitantes y el acceso público, qué no pueden cambiar nunca, cómo se conservan los borradores y cómo se comporta la aplicación cuando la fuente de datos falla o no está configurada.
 
-## Definitions
+## Definiciones
 
-- **Public access**: access to the database or file storage with the credential that is safe to expose to visitors.
-- **Privileged access**: access with a secret credential that bypasses public access restrictions.
-- **Draft**: a stored product that is not yet published. It may be incomplete.
+- **Acceso público**: acceso a la base de datos o al almacenamiento de archivos con la credencial que es seguro exponer a los visitantes.
+- **Acceso privilegiado**: acceso con una credencial secreta que elude las restricciones del acceso público.
+- **Borrador**: un producto almacenado que todavía no está publicado. Puede estar incompleto.
 
-The terms "published product", "active variant" and "available" have the meaning given in `catalog-browsing`.
+Los términos "producto publicado", "variante activa" y "disponible" tienen el significado dado en `catalog-browsing`.
 
 ## Requirements
 
-### Requirement: Database-Backed Catalog
+### Requirement: Catálogo respaldado por la base de datos
 
-The listing, category, subcategory and product detail pages MUST be served from the local database. A change to stored catalog data MUST appear on the next request, without rebuilding or restarting the application.
+El listado y las páginas de categoría, subcategoría y detalle de producto MUST servirse desde la base de datos local. Un cambio en los datos almacenados del catálogo MUST aparecer en la siguiente solicitud, sin recompilar ni reiniciar la aplicación.
 
-#### Scenario: Data change appears on the next request
+#### Scenario: Un cambio de datos aparece en la siguiente solicitud
 
-- GIVEN the built application is running against the local database
-- WHEN a published product's price is changed in the database and its page is requested again
-- THEN the new price is shown
+- GIVEN la aplicación compilada se ejecuta contra la base de datos local
+- WHEN se cambia en la base de datos el precio de un producto publicado y se vuelve a solicitar su página
+- THEN se muestra el nuevo precio
 
-#### Scenario: Publication status change takes effect
+#### Scenario: El cambio del estado de publicación surte efecto
 
-- GIVEN a published product that visitors can see
-- WHEN its status is changed to archived
-- THEN the next listing request does not include it
-- AND its URL responds as not found
+- GIVEN un producto publicado que los visitantes pueden ver
+- WHEN su estado cambia a archivado
+- THEN la siguiente solicitud del listado no lo incluye
+- AND su URL responde como no encontrada
 
-### Requirement: Data Source Parity
+### Requirement: Paridad entre fuentes de datos
 
-The database source and the in-memory source MUST pass the same data source test suite. No expectation in that suite SHALL be weakened or skipped for one source.
+La fuente de base de datos y la fuente en memoria MUST pasar la misma suite de pruebas de fuentes de datos. Ninguna expectativa de esa suite SHALL debilitarse ni omitirse para una fuente.
 
-#### Scenario: One suite, two sources
+#### Scenario: Una suite, dos fuentes
 
-- GIVEN the data source test suite
-- WHEN it runs against the in-memory source and against the database source
-- THEN both runs pass the same test cases
+- GIVEN la suite de pruebas de fuentes de datos
+- WHEN se ejecuta contra la fuente en memoria y contra la fuente de base de datos
+- THEN ambas ejecuciones pasan los mismos casos de prueba
 
-### Requirement: Catalog Values Are Data
+### Requirement: Los valores del catálogo son datos
 
-Options, option values, brands, subcategories, images, stock and publication status MUST be stored as data. Adding a brand, subcategory, option or option value MUST NOT require a code or schema change. The publication states MUST be exactly draft, published and archived. The three top categories MUST be stored data that navigation reads from the data source.
+Las opciones, los valores de opción, las marcas, las subcategorías, las imágenes, el stock y el estado de publicación MUST almacenarse como datos. Agregar una marca, subcategoría, opción o valor de opción MUST NOT requerir un cambio de código ni de esquema. Los estados de publicación MUST ser exactamente `draft` (borrador), `published` (publicado) y `archived` (archivado). Las tres categorías principales MUST ser datos almacenados que la navegación lee de la fuente de datos.
 
-#### Scenario: New values appear by changing data only
+#### Scenario: Los valores nuevos aparecen cambiando solo los datos
 
-- GIVEN the running application
-- WHEN a new brand, subcategory, option name and option value are stored and used by a published product
-- THEN the site shows them without a code change or rebuild
+- GIVEN la aplicación en ejecución
+- WHEN se almacenan una marca, una subcategoría, un nombre de opción y un valor de opción nuevos y un producto publicado los usa
+- THEN el sitio los muestra sin cambiar el código ni recompilar
 
-#### Scenario: Unknown publication state
+#### Scenario: Estado de publicación desconocido
 
-- GIVEN a product to be stored with a status other than draft, published or archived
-- WHEN it is written with privileged access
-- THEN the write is rejected
+- GIVEN un producto que se va a almacenar con un estado distinto de `draft`, `published` o `archived`
+- WHEN se escribe con acceso privilegiado
+- THEN la escritura se rechaza
 
-### Requirement: Stored Order and Stable Identifiers
+### Requirement: Orden almacenado e identificadores estables
 
-Categories, products, variants and images MUST each have a stored display position, and reads MUST follow it. Each variant MUST have an identifier that stays the same across reads and when the variant is deactivated. A variant SHOULD be deactivated rather than deleted.
+Las categorías, los productos, las variantes y las imágenes MUST tener cada uno una posición de presentación almacenada, y las lecturas MUST respetarla. Cada variante MUST tener un identificador que se mantenga igual entre lecturas y cuando la variante se desactiva. Una variante SHOULD desactivarse en lugar de eliminarse.
 
-#### Scenario: Stored position defines the order
+#### Scenario: La posición almacenada define el orden
 
-- GIVEN products whose stored positions differ from their alphabetical and insertion order
-- WHEN the listing is requested
-- THEN the products appear in position order
+- GIVEN productos cuyas posiciones almacenadas difieren de su orden alfabético y de inserción
+- WHEN se solicita el listado
+- THEN los productos aparecen en el orden de las posiciones
 
-#### Scenario: Deactivated variant keeps its identifier
+#### Scenario: Una variante desactivada conserva su identificador
 
-- GIVEN a variant with a known identifier
-- WHEN it is deactivated and later activated again
-- THEN it has the same identifier
+- GIVEN una variante con un identificador conocido
+- WHEN se desactiva y más tarde se vuelve a activar
+- THEN tiene el mismo identificador
 
-### Requirement: Stored Data Integrity
+### Requirement: Integridad de los datos almacenados
 
-A variant price MUST be a whole, non-negative number of centavos, and stock MUST be a whole, non-negative quantity; other values MUST be rejected when stored. A product's subcategory, when present, MUST belong to that product's category, and a subcategory MUST NOT have subcategories of its own (one level is a working assumption). A published product that breaks a catalog rule MUST NOT be silently shown with altered data.
+El precio de una variante MUST ser un número entero y no negativo de centavos, y el stock MUST ser una cantidad entera y no negativa; los demás valores MUST rechazarse al almacenarlos. La subcategoría de un producto, cuando existe, MUST pertenecer a la categoría de ese producto, y una subcategoría MUST NOT tener subcategorías propias (un solo nivel es un supuesto de trabajo). Un producto publicado que incumple una regla del catálogo MUST NOT mostrarse en silencio con datos alterados.
 
-#### Scenario: Invalid price or stock
+#### Scenario: Precio o stock no válidos
 
-- GIVEN a negative or fractional centavo price, or a negative stock quantity
-- WHEN it is written with privileged access
-- THEN the write is rejected
+- GIVEN un precio en centavos negativo o fraccionario, o una cantidad de stock negativa
+- WHEN se escribe con acceso privilegiado
+- THEN la escritura se rechaza
 
-#### Scenario: Invalid category assignment
+#### Scenario: Asignación de categoría no válida
 
-- GIVEN a product assigned to a subcategory of another category, or a subcategory placed under another subcategory
-- WHEN it is written with privileged access
-- THEN the write is rejected
+- GIVEN un producto asignado a una subcategoría de otra categoría, o una subcategoría ubicada bajo otra subcategoría
+- WHEN se escribe con acceso privilegiado
+- THEN la escritura se rechaza
 
-### Requirement: Draft Storage
+### Requirement: Almacenamiento de borradores
 
-The database MUST accept a draft with no variants, no brand, no subcategory and no images. A draft MUST NOT be visible to visitors. Visitors MUST NOT see any product without at least one active variant, whatever its status.
+La base de datos MUST aceptar un borrador sin variantes, sin marca, sin subcategoría y sin imágenes. Un borrador MUST NOT ser visible para los visitantes. Los visitantes MUST NOT ver ningún producto que no tenga al menos una variante activa, sea cual sea su estado.
 
-#### Scenario: Incomplete draft is stored and hidden
+#### Scenario: Un borrador incompleto se almacena y queda oculto
 
-- GIVEN a draft with no variants, brand, subcategory or images
-- WHEN it is written with privileged access
-- THEN the write succeeds
-- AND it is absent from the listing and category pages and its URL responds as not found
+- GIVEN un borrador sin variantes, marca, subcategoría ni imágenes
+- WHEN se escribe con acceso privilegiado
+- THEN la escritura tiene éxito
+- AND está ausente del listado y de las páginas de categoría, y su URL responde como no encontrada
 
-#### Scenario: Published status without an active variant
+#### Scenario: Estado publicado sin una variante activa
 
-- GIVEN a product marked as published with no active variant
-- WHEN a visitor browses the catalog or opens its URL
-- THEN it is not shown and its URL responds as not found
+- GIVEN un producto marcado como publicado sin ninguna variante activa
+- WHEN un visitante recorre el catálogo o abre su URL
+- THEN no se muestra y su URL responde como no encontrada
 
-### Requirement: Public Read Restriction
+### Requirement: Restricción de lectura pública
 
-The database itself MUST limit public access to published products, their active variants and their image records. Application-side filtering MUST NOT be the only barrier. A public access read of drafts, archived products, inactive variants, or data belonging to them, MUST fail or return nothing.
+La propia base de datos MUST limitar el acceso público a los productos publicados, sus variantes activas y sus registros de imagen. El filtrado del lado de la aplicación MUST NOT ser la única barrera. Una lectura con acceso público de borradores, productos archivados, variantes inactivas o datos que les pertenezcan MUST fallar o no devolver nada.
 
-#### Scenario: Hidden products cannot be read directly
+#### Scenario: Los productos ocultos no se pueden leer directamente
 
-- GIVEN a draft, an archived product and a published product with only inactive variants
-- WHEN each is queried directly with public access
-- THEN each query fails or returns nothing
+- GIVEN un borrador, un producto archivado y un producto publicado con solo variantes inactivas
+- WHEN cada uno se consulta directamente con acceso público
+- THEN cada consulta falla o no devuelve nada
 
-#### Scenario: Hidden child records cannot be read directly
+#### Scenario: Los registros hijos ocultos no se pueden leer directamente
 
-- GIVEN an inactive variant of a published product, and variants and image records of a draft
-- WHEN they are queried directly with public access
-- THEN each query fails or returns nothing
+- GIVEN una variante inactiva de un producto publicado, y variantes y registros de imagen de un borrador
+- WHEN se consultan directamente con acceso público
+- THEN cada consulta falla o no devuelve nada
 
-#### Scenario: Published data can be read
+#### Scenario: Los datos publicados se pueden leer
 
-- GIVEN a published product with active variants and images
-- WHEN it is queried with public access
-- THEN the product, its active variants and its image records are returned
+- GIVEN un producto publicado con variantes activas e imágenes
+- WHEN se consulta con acceso público
+- THEN se devuelven el producto, sus variantes activas y sus registros de imagen
 
-### Requirement: Exact Stock Protection
+### Requirement: Protección del stock exacto
 
-Public access MUST NOT be able to obtain exact stock quantities, including by selecting, filtering or ordering on them. It MUST still obtain whether each active variant is available.
+El acceso público MUST NOT poder obtener las cantidades exactas de stock, ni siquiera seleccionando, filtrando u ordenando por ellas. Aun así MUST obtener si cada variante activa está disponible.
 
-#### Scenario: Stock read is denied
+#### Scenario: Se deniega la lectura del stock
 
-- GIVEN a variant with a distinctive stock quantity
-- WHEN its stock is requested, or used as a filter or sort key, with public access
-- THEN the request fails or returns nothing that reveals the quantity
+- GIVEN una variante con una cantidad de stock distintiva
+- WHEN se solicita su stock, o se usa como clave de filtro o de orden, con acceso público
+- THEN la solicitud falla o no devuelve nada que revele la cantidad
 
-#### Scenario: Availability follows stock
+#### Scenario: La disponibilidad sigue al stock
 
-- GIVEN a variant with stock greater than zero
-- WHEN its stock is set to zero with privileged access
-- THEN public access and the product page report it as not available
+- GIVEN una variante con stock mayor que cero
+- WHEN su stock se pone en cero con acceso privilegiado
+- THEN el acceso público y la página del producto la informan como no disponible
 
-### Requirement: No Public Writes
+### Requirement: Sin escrituras públicas
 
-Public access MUST NOT create, change or delete any catalog record or stored image file.
+El acceso público MUST NOT crear, cambiar ni eliminar ningún registro del catálogo ni archivo de imagen almacenado.
 
-#### Scenario: Every write is rejected
+#### Scenario: Se rechaza toda escritura
 
-- GIVEN published catalog data and stored images
-- WHEN an insert, update, delete or file upload, replacement or removal is attempted with public access on each kind of catalog data
-- THEN every attempt is rejected or affects nothing
-- AND the stored data is unchanged
+- GIVEN datos de catálogo publicados e imágenes almacenadas
+- WHEN se intenta con acceso público una inserción, actualización, eliminación o subida, reemplazo o borrado de archivo sobre cada tipo de dato del catálogo
+- THEN cada intento se rechaza o no afecta nada
+- AND los datos almacenados no cambian
 
-### Requirement: Least-Privilege Application Access
+### Requirement: Acceso de la aplicación con privilegios mínimos
 
-The application MUST read the catalog with public access. It MUST NOT use a privileged credential. Privileged credentials SHALL be used only by local seed, demo and test scripts, and MUST NOT reach the visitor's browser.
+La aplicación MUST leer el catálogo con acceso público. MUST NOT usar una credencial privilegiada. Las credenciales privilegiadas SHALL usarse solo en los scripts locales de seed, demo y pruebas, y MUST NOT llegar al navegador del visitante.
 
-#### Scenario: Application runs without a privileged credential
+#### Scenario: La aplicación funciona sin credencial privilegiada
 
-- GIVEN an application configured with no privileged credential
-- WHEN a visitor browses the catalog
-- THEN every catalog page works
+- GIVEN una aplicación configurada sin ninguna credencial privilegiada
+- WHEN un visitante recorre el catálogo
+- THEN todas las páginas del catálogo funcionan
 
-### Requirement: Product Image Storage
+### Requirement: Almacenamiento de imágenes de productos
 
-Product images MUST be stored in the project's local file storage, and a product MUST reference zero or more of them in order. Images of published products MUST be viewable by visitors. Public access MUST NOT be able to discover the images of drafts or archived products. If an image of such a product can be opened by its URL alone, the URL MUST NOT be guessable and the limit MUST be documented.
+Las imágenes de productos MUST almacenarse en el almacenamiento de archivos local del proyecto, y un producto MUST referenciar cero o más de ellas en orden. Las imágenes de los productos publicados MUST poder verlas los visitantes. El acceso público MUST NOT poder descubrir las imágenes de borradores ni de productos archivados. Si la imagen de un producto así se puede abrir solo con su URL, la URL MUST NOT poder adivinarse y el límite MUST estar documentado.
 
-#### Scenario: Stored image is served
+#### Scenario: Se sirve una imagen almacenada
 
-- GIVEN a published product with a stored image
-- WHEN its pages are opened
-- THEN the stored image is shown
+- GIVEN un producto publicado con una imagen almacenada
+- WHEN se abren sus páginas
+- THEN se muestra la imagen almacenada
 
-#### Scenario: Draft images are not discoverable
+#### Scenario: Las imágenes de un borrador no se pueden descubrir
 
-- GIVEN a draft with a stored image
-- WHEN image records and stored files are listed or queried with public access
-- THEN nothing identifies the draft's image
+- GIVEN un borrador con una imagen almacenada
+- WHEN se listan o consultan con acceso público los registros de imagen y los archivos almacenados
+- THEN nada identifica la imagen del borrador
 
-#### Scenario: Image file is missing
+#### Scenario: Falta el archivo de imagen
 
-- GIVEN a published product whose image record refers to a file that does not exist
-- WHEN its pages are opened
-- THEN the pages respond normally and stay usable
-- AND the image's alternative text is available
+- GIVEN un producto publicado cuyo registro de imagen apunta a un archivo que no existe
+- WHEN se abren sus páginas
+- THEN las páginas responden con normalidad y siguen siendo utilizables
+- AND el texto alternativo de la imagen está disponible
 
-### Requirement: Data Source Failure
+### Requirement: Fallo de la fuente de datos
 
-When the data source cannot be read, a catalog page MUST respond with HTTP status 500 and an error page in Spanish without internal details. A failure MUST NOT be reported as not found, as an empty catalog, or replaced by other data. An unknown product or category MUST still respond with 404 when the data source works.
+Cuando no se puede leer la fuente de datos, una página del catálogo MUST responder con el estado HTTP 500 y una página de error en español sin detalles internos. Un fallo MUST NOT informarse como no encontrado ni como catálogo vacío, ni reemplazarse con otros datos. Un producto o una categoría desconocidos MUST seguir respondiendo con 404 cuando la fuente de datos funciona.
 
-#### Scenario: Database unavailable
+#### Scenario: Base de datos no disponible
 
-- GIVEN a configured application whose database cannot be reached
-- WHEN a visitor opens the listing, a category page or a product URL
-- THEN the response status is 500 and a Spanish error page is shown
-- AND no sample product is shown
+- GIVEN una aplicación configurada cuya base de datos no se puede alcanzar
+- WHEN un visitante abre el listado, una página de categoría o una URL de producto
+- THEN el estado de la respuesta es 500 y se muestra una página de error en español
+- AND no se muestra ningún producto de muestra
 
-#### Scenario: Failure versus unknown product
+#### Scenario: Fallo frente a producto desconocido
 
-- GIVEN the data source works
-- WHEN a visitor opens the URL of a product that does not exist
-- THEN the response status is 404, not 500
+- GIVEN la fuente de datos funciona
+- WHEN un visitante abre la URL de un producto que no existe
+- THEN el estado de la respuesta es 404, no 500
 
-### Requirement: Missing Configuration
+### Requirement: Configuración ausente
 
-When the data source configuration is missing, catalog requests MUST fail with an error. The application MUST NOT fall back to sample or in-memory data. The absence of configuration MUST NOT stop the build.
+Cuando falta la configuración de la fuente de datos, las solicitudes del catálogo MUST fallar con un error. La aplicación MUST NOT recurrir a datos de muestra ni en memoria. La ausencia de configuración MUST NOT impedir la compilación.
 
-#### Scenario: No configuration at run time
+#### Scenario: Sin configuración en tiempo de ejecución
 
-- GIVEN a built application with no data source configuration
-- WHEN a visitor opens the listing
-- THEN the response status is 500 with the Spanish error page
-- AND no sample product is shown
+- GIVEN una aplicación compilada sin configuración de la fuente de datos
+- WHEN un visitante abre el listado
+- THEN el estado de la respuesta es 500 con la página de error en español
+- AND no se muestra ningún producto de muestra
 
-#### Scenario: No configuration at build time
+#### Scenario: Sin configuración al compilar
 
-- GIVEN no database and no configuration values
-- WHEN the application is built
-- THEN the build succeeds
+- GIVEN no hay base de datos ni valores de configuración
+- WHEN se compila la aplicación
+- THEN la compilación tiene éxito
 
-### Requirement: Fictional Seed Data
+### Requirement: Datos iniciales ficticios
 
-The repository MUST provide seed data, including neutral images, that sets up a local database with the sample catalog. All of it MUST be fictional.
+El repositorio MUST ofrecer datos iniciales, incluidas imágenes neutras, que preparen una base de datos local con el catálogo de muestra. Todos ellos MUST ser ficticios.
 
-#### Scenario: Fresh database
+#### Scenario: Base de datos nueva
 
-- GIVEN a new local database
-- WHEN the documented setup is run
-- THEN the fictional sample catalog is browsable
-- AND no demo data is present
+- GIVEN una base de datos local nueva
+- WHEN se ejecuta la preparación documentada
+- THEN el catálogo de muestra ficticio se puede recorrer
+- AND no hay datos demo

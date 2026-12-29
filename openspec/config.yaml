@@ -1,22 +1,24 @@
 schema: spec-driven
 
 context: |
-  Product: MoveFit sells supplements, sportswear and sports accessories; owned by Tato.
-  v1: public catalog with a cart; the order is sent through WhatsApp; no online payment.
-  Later: an admin panel for Tato to manage the catalog, built after the public catalog.
-  State: public catalog in place (home, listing, category and product pages, variant
-    selection) with fictional in-memory data behind a repository port. Local Supabase
-    database with the categories, products and variants schema and its access rules,
-    a Supabase adapter that passes the repository contract, and a local catalog
-    writer (npm run db:seed); the pages do not read from it yet. No cart, ordering or admin panel yet.
-  Stack (installed): Next.js, TypeScript, Tailwind CSS, local Supabase (Postgres;
-    the application does not use Auth or Storage yet).
-  Testing (installed): Vitest (unit/integration; database tests with npm run test:db,
-    which needs Docker), Playwright (e2e). Package manager: npm.
-  Hosting: Vercel intended; final decision deferred until before production.
-  Architecture (decided): cart, pricing and WhatsApp order message rules isolated from the framework.
+  Idioma: los textos del proyecto y los artefactos van en español neutro. Los nombres
+    existentes en inglés se mantienen; los nombres nuevos propios van en español.
+  Producto: MoveFit vende suplementos, indumentaria deportiva y accesorios deportivos; su dueño es Tato.
+  v1: catálogo público con carrito; el pedido se envía por WhatsApp; sin pago en línea.
+  Más adelante: un panel de administración para que Tato gestione el catálogo, construido después del catálogo público.
+  Estado: catálogo público en funcionamiento (inicio, listado, páginas de categoría y de producto,
+    selección de variantes) con datos ficticios en memoria detrás de un puerto de repositorio. Base de datos
+    Supabase local con el esquema de categorías, productos y variantes y sus reglas de acceso,
+    un adaptador de Supabase que pasa el contrato del repositorio y un escritor local del
+    catálogo (npm run db:seed); las páginas todavía no leen de ella. Aún no hay carrito, pedidos ni panel de administración.
+  Stack (instalado): Next.js, TypeScript, Tailwind CSS, Supabase local (Postgres;
+    la aplicación todavía no usa Auth ni Storage).
+  Pruebas (instaladas): Vitest (unitarias/integración; pruebas de base de datos con npm run test:db,
+    que necesita Docker), Playwright (e2e). Gestor de paquetes: npm.
+  Hosting: se prevé Vercel; la decisión final se aplaza hasta antes de producción.
+  Arquitectura (decidida): las reglas de carrito, precios y mensaje de pedido por WhatsApp van aisladas del framework.
 
-# Strict TDD was chosen explicitly by the user.
+# El usuario eligió explícitamente TDD estricto.
 strict_tdd: true
 
 testing:
@@ -40,22 +42,22 @@ testing:
 
 rules:
   proposal:
-    - Include a rollback plan for risky changes.
-    - State what is out of scope for v1.
+    - Incluir un plan de reversión para los cambios riesgosos.
+    - Indicar qué queda fuera del alcance de la v1.
   specs:
-    - Use Given/When/Then for scenarios.
-    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY).
+    - Usar Given/When/Then en los escenarios.
+    - Usar las palabras clave de RFC 2119 (MUST, SHALL, SHOULD, MAY).
   design:
-    - Keep business rules (cart, pricing, WhatsApp order message) independent of Next.js and Supabase.
-    - Document architecture decisions with rationale.
+    - Mantener las reglas de negocio (carrito, precios, mensaje de pedido por WhatsApp) independientes de Next.js y Supabase.
+    - Documentar las decisiones de arquitectura con su justificación.
   tasks:
-    - Group by phase and use hierarchical numbering.
-    - Keep tasks completable in one session.
-    - Forecast changed lines against the 400-line review budget.
+    - Agrupar por fase y usar numeración jerárquica.
+    - Mantener tareas que se puedan completar en una sesión.
+    - Pronosticar las líneas cambiadas frente al presupuesto de revisión de 400 líneas.
   apply:
     guidelines:
-      - Follow existing code patterns.
-      - Keep tests and docs with the behavior they cover.
+      - Seguir los patrones de código existentes.
+      - Mantener las pruebas y la documentación junto al comportamiento que cubren.
     tdd: true
     test_command: "npm test"
   verify:
@@ -63,4 +65,4 @@ rules:
     build_command: "npm run build"
     coverage_threshold: 0
   archive:
-    - Warn before merging destructive deltas.
+    - Advertir antes de fusionar deltas destructivos.

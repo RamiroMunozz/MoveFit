@@ -1,136 +1,136 @@
-## Exploration: catalog-persistence
+## Exploración: catalog-persistence
 
-Date: 2026-12-29. Branch `desarrollo`. Read-only. CodeGraph: no `.codegraph/` index and no shell available to create one; file tools used.
+Fecha: 2026-12-29. Rama `desarrollo`. Solo lectura. CodeGraph: no había índice `.codegraph/` ni un shell disponible para crearlo; se usaron herramientas de archivos.
 
-### Current State (verified)
+### Estado actual (verificado)
 
-- Port: `listCategories`, `listProducts({categorySlug?})`, `getProductBySlug`; only published products and active variants, in display order; infrastructure failures reject (`src/domain/catalog/repository.ts:3-15`).
-- `Product` = slug, name, description, one category, `optionNames` (0-2), non-empty variants {id, optionValues, price, availability} (`src/domain/catalog/product.ts:16-31`). `createProduct` enforces one value per option, unique combination, unique id, at least one variant.
-- `publishProduct` derives availability from `stock` and filters inactive variants (`src/domain/catalog/record.ts:38-59`). A database adapter reading with a public key never sees stock, so it cannot call it; it must build `ProductInput` with `availability` and call `createProduct`.
-- `src/composition/catalog.ts:9-14` picks the source and calls `connection()`.
-- Contract suite `tests/contract/catalog-repository.contract.ts` takes `create(seed: CatalogSeed)`. It requires: category and product display order independent of alphabet; an empty category; draft, archived and all-inactive products hidden; variant order preserved (ids are UUID-shaped, out of numeric order); exact public key sets for category, product and variant (lines 221-249).
-- UI uses one hard-coded placeholder image (`product-card.tsx:14-20`, `product-detail.tsx:38-46`). No `error.tsx` exists under `src/app`.
-- Sample notice text is in `src/app/(catalog)/layout.tsx:16`.
-- `tests/adapters/in-memory/sample-catalog.test.ts` pins exactly three categories and seven products; e2e specs pin names, prices, variant ids (`product.spec.ts:54,234`) and the notice.
-- Specs: `openspec/specs/catalog-browsing/spec.md` says exactly three categories "without subcategories" (lines 16-18), sample data MUST be fictional, no real brands, no health claims, placeholder images (lines 254-262), prices with two decimals (85-87), stock never sent to browser (210-219), build MUST NOT need a database or secret (304-306), data-source tests independent of source (314-322).
-- `playwright.config.ts`: one worker, builds and starts the app. `vitest.config.mts` includes `tests/**/*.test.ts`. `package.json` has no Supabase packages.
+- Puerto: `listCategories`, `listProducts({categorySlug?})`, `getProductBySlug`; solo productos publicados y variantes activas, en orden de presentación; los fallos de infraestructura rechazan la promesa (`src/domain/catalog/repository.ts:3-15`).
+- `Product` = slug, nombre, descripción, una categoría, `optionNames` (0-2), variantes no vacías {id, optionValues, price, availability} (`src/domain/catalog/product.ts:16-31`). `createProduct` exige un valor por opción, combinación única, id único y al menos una variante.
+- `publishProduct` deriva la disponibilidad de `stock` y filtra las variantes inactivas (`src/domain/catalog/record.ts:38-59`). Un adaptador de base de datos que lee con una clave pública nunca ve el stock, así que no puede llamarlo; debe construir `ProductInput` con `availability` y llamar a `createProduct`.
+- `src/composition/catalog.ts:9-14` elige la fuente y llama a `connection()`.
+- La suite de contrato `tests/contract/catalog-repository.contract.ts` recibe `create(seed: CatalogSeed)`. Exige: orden de presentación de categorías y productos independiente del alfabeto; una categoría vacía; productos en borrador, archivados y con todas las variantes inactivas ocultos; orden de variantes conservado (los ids tienen forma de UUID, fuera de orden numérico); conjuntos exactos de claves públicas para categoría, producto y variante (líneas 221-249).
+- La interfaz usa una sola imagen de marcador de posición fija en el código (`product-card.tsx:14-20`, `product-detail.tsx:38-46`). No existe `error.tsx` bajo `src/app`.
+- El texto del aviso de muestra está en `src/app/(catalog)/layout.tsx:16`.
+- `tests/adapters/in-memory/sample-catalog.test.ts` fija exactamente tres categorías y siete productos; las especificaciones e2e fijan nombres, precios, ids de variante (`product.spec.ts:54,234`) y el aviso.
+- Especificaciones: `openspec/specs/catalog-browsing/spec.md` indica exactamente tres categorías "sin subcategorías" (líneas 16-18); los datos de muestra MUST ser ficticios, sin marcas reales, sin afirmaciones de salud, con imágenes de marcador de posición (líneas 254-262); precios con dos decimales (85-87); el stock nunca se envía al navegador (210-219); la compilación MUST NOT necesitar base de datos ni secreto (304-306); las pruebas de la fuente de datos son independientes de la fuente (314-322).
+- `playwright.config.ts`: un worker, compila e inicia la aplicación. `vitest.config.mts` incluye `tests/**/*.test.ts`. `package.json` no tiene paquetes de Supabase.
 
-### Real catalog fit (verified against the extracted text)
+### Ajuste del catálogo real (verificado contra el texto extraído)
 
-Count is 58: supplements 15 (protein 4, creatine 4, pre-workout 3, health 4), shakers 3, bottles 9, protein bars 5, women 17 (tops 11, bottoms 6), men 9 (shorts 4, shirts 5). All prices are whole pesos, so centavos = pesos x 100. Name/price pairing was rechecked by column position.
+Son 58: 15 suplementos (4 proteínas, 4 creatinas, 3 pre-entrenos, 4 de salud), 3 shakers, 9 botellas, 5 barras de proteína, 17 de mujer (11 prendas superiores, 6 inferiores), 9 de hombre (4 shorts, 5 remeras). Todos los precios son pesos enteros, así que centavos = pesos x 100. La correspondencia entre nombre y precio se volvió a verificar por posición de columna.
 
-Fits today:
-- Whey Protein Star Nutrition 2lb: one option `Sabor`, 5 values, one price.
-- Creatine, pre-workout, shakers, bottles: no options, one variant.
-- Men's shorts: one option `Talle` (M, L, XL, XXL).
-- Women's garments: one option `Color`.
+Se ajustan hoy:
+- Una proteína de 2 lb: una opción `Sabor`, 5 valores, un precio.
+- Creatina, pre-entreno, shakers, botellas: sin opciones, una variante.
+- Shorts de hombre: una opción `Talle` (M, L, XL, XXL).
+- Prendas de mujer: una opción `Color`.
 
-Does not fit or is incomplete:
-- Women's garments have no sizes; men's have no colours ("Consultar color", "Colores disponibles"). Model only what is printed; add the second option later. There is no "ask us" state.
-- Stock is not in the catalog, while `stock` is required.
-- Category depth is three for clothing (Indumentaria > Femenina > Superior/Inferior; Masculina > Shorts/Remeras). "One subcategory level" is not enough without flattening names such as "Mujer - Superior".
-- Duplicate names: three "Barrita proteica INTEGRA" differing by flavor (natural single product with `Sabor`); "Bermuda rustica" NIKE vs ADI differ only by brand; four similar creatine monohydrates. Slugs need brand, weight or model code.
-- Magnesium citrate powder 500 g and 60 capsules: two products, or one with a `Presentacion` option.
-- Two bottles have identical printed specs but different prices. Ask the owner.
-- Vegetal protein lists no flavor; ENA creatine lists no weight; KI-BAR says "assorted flavors" (not enumerable).
-- Brand is absent for women's generic garments, so brand must be optional.
-- "Conjunto Lain" is a single priced set, not a bundle; keep it as one product.
-- Product descriptions contain health and performance claims, which the current spec forbids for sample data.
+No se ajustan o están incompletos:
+- Las prendas de mujer no tienen talles; las de hombre no tienen colores ("Consultar color", "Colores disponibles"). Modelar solo lo impreso; agregar la segunda opción más adelante. No existe un estado "consultar".
+- El stock no está en el catálogo, aunque `stock` es obligatorio.
+- La profundidad de categorías es de tres en indumentaria (Indumentaria > Femenina > Superior/Inferior; Masculina > Shorts/Remeras). "Un nivel de subcategoría" no alcanza sin aplanar los nombres, como "Mujer - Superior".
+- Nombres duplicados: tres barras de proteína de la misma marca que difieren por sabor (lo natural es un solo producto con `Sabor`); dos bermudas difieren solo por la marca; cuatro creatinas monohidrato similares. Los slugs necesitan marca, peso o código de modelo.
+- Citrato de magnesio en polvo de 500 g y 60 cápsulas: dos productos, o uno con una opción `Presentacion`.
+- Dos botellas tienen especificaciones impresas idénticas pero precios distintos. Preguntar al dueño.
+- La proteína vegetal no indica sabor; una creatina no indica peso; una barra dice "sabores surtidos" (no enumerables).
+- Las prendas genéricas de mujer no tienen marca, así que la marca debe ser opcional.
+- Un conjunto de indumentaria es un único conjunto con un precio, no un combo; mantenerlo como un producto.
+- Las descripciones de productos contienen afirmaciones de salud y rendimiento, que la especificación actual prohíbe para los datos de muestra.
 
-### Schema options
+### Opciones de esquema
 
-Options/variants:
-| Approach | Pros | Cons | Effort |
-|---|---|---|---|
-| `option_names text[]` on product, `option_values text[]` on variant, check and unique constraints | Mirrors domain 1:1, simple adapter | Values not normalized; admin must keep them consistent | Low |
-| Normalized options and values tables | Cleaner for admin, colour-linked images | More tables, joins, policies | High |
+Opciones y variantes:
+| Enfoque | Ventajas | Desventajas | Esfuerzo |
+|---------|----------|-------------|----------|
+| `option_names text[]` en el producto, `option_values text[]` en la variante, con restricciones check y unique | Refleja el dominio 1:1, adaptador simple | Valores sin normalizar; la administración debe mantenerlos consistentes | Bajo |
+| Tablas normalizadas de opciones y valores | Más limpio para la administración, imágenes ligadas al color | Más tablas, uniones y políticas | Alto |
 
-Recommend arrays. Other tables: `categories(id, slug, name, parent_id, position)`, `brands(id, slug, name)`, `products(..., category_id, brand_id null, status, position)`, `variants(id uuid, product_id, price_centavos bigint check >= 0, stock int check >= 0, is_active, position)`, `product_images(product_id, path, alt, position)`. Subcategory: self-referencing `parent_id` with depth enforced in code/constraint; `listProducts` for a parent must include descendants (new contract cases). Explicit `position` columns are required for the ordering contract.
+Se recomiendan los arreglos. Otras tablas: `categories(id, slug, name, padre_id, position)`, `marcas(id, slug, nombre)`, `products(..., category_id, marca_id null, status, position)`, `variants(id uuid, product_id, price_centavos bigint check >= 0, stock int check >= 0, is_active, position)`, `imagenes_producto(producto_id, ruta, texto_alternativo, posicion)`. Subcategoría: `padre_id` autorreferenciado con la profundidad exigida por código o restricción; `listProducts` sobre una categoría superior debe incluir los descendientes (casos de contrato nuevos). El contrato de orden requiere columnas `position` explícitas.
 
-Hiding stock:
-| Approach | Pros | Cons |
+Ocultar el stock:
+| Enfoque | Ventajas | Desventajas |
+|---------|----------|-------------|
+| A. Columna generada almacenada `in_stock` + permisos por columna que omiten `stock` + RLS | Se aplica RLS; sin vistas; `anon` no puede seleccionar, filtrar ni ordenar por `stock` | `select *` falla; listas de columnas explícitas |
+| B. Vista "definer" que expone la disponibilidad, sin permisos sobre la tabla base | Un solo lugar para la proyección | Las vistas eluden RLS por defecto; el filtrado vive en la vista |
+| C. Tabla de stock separada sin permiso para `anon` + indicador mantenido por trigger | Separación fuerte | Más piezas móviles |
+| D. El servidor lee con la clave secreta | Trivial | Elude RLS; rechazado |
+
+Se recomienda A. PostgreSQL mantiene los privilegios de las columnas generadas separados de los de las columnas base. Las vistas `security_invoker` no ayudan por sí solas, porque quien consulta sigue necesitando privilegios sobre la base.
+
+RLS: `anon` solo select; productos donde `status = 'published'`; variantes donde `is_active` y el producto padre está publicado; imágenes de productos publicados. Trampa (surge del comportamiento de Postgres, no se probó aquí): una política de productos que consulta variantes mientras la política de variantes consulta productos produce recursión infinita de políticas; usar un helper `security definer` en un esquema no expuesto, o verificar "tiene variante activa" solo en el adaptador (eso permitiría que la API devuelva el nombre de un producto así).
+
+Permisos: los proyectos nuevos de Supabase ya no exponen automáticamente las tablas nuevas de `public`; las migraciones deben hacer `grant` explícito a `anon` y `service_role` (seed y pruebas), y deberían hacer `revoke all` primero para que el comportamiento sea el mismo con cualquiera de los dos valores por defecto. No está verificado si el entorno local sigue el nuevo valor por defecto.
+
+Imágenes: bucket público, nombres de objeto aleatorios; la tabla guarda la ruta. Los objetos públicos se pueden leer por URL sin importar el estado del producto. No existen fotos originales, así que las imágenes son opcionales con el marcador de posición actual como alternativa. `next/image` bloquea las IP locales por defecto (`dangerouslyAllowLocalIP: false` en Next 16.5.3), por lo que el Storage local necesita o una opción solo de desarrollo más `remotePatterns`, o `unoptimized`; conviene `unoptimized` o un ajuste condicionado por env para que la compilación no necesite env. Usar archivos ráster, no SVG, en Storage.
+
+### Supabase local en Windows
+
+- Instalar la CLI como devDependency con versión fija (`npm i -D supabase`, Node 20+) y ejecutar `npx supabase`; Scoop es la otra opción documentada. Docker Desktop es el runtime recomendado; el runtime nativo no figura para Windows.
+- `supabase init` crea la configuración (la documentación ahora dice `config.jsonc`; se puede convertir a TOML). `start`, `status`, `stop`, `db reset`; las migraciones están en `supabase/migrations`; los seeds son por defecto `supabase/seed.sql`, que se ejecuta en el primer inicio y en cada reinicio.
+- Los buckets se pueden declarar en la configuración con `objects_path`, y se crean y llenan al iniciar o reiniciar.
+- Los servicios que no se usan (realtime, edge runtime, studio, auth por ahora) se pueden deshabilitar; analytics está apagado por defecto.
+- Existe pgTAP mediante `supabase test db`; en su lugar, RLS se puede probar en Vitest a través de la API con la clave publicable, que prueba lo que la aplicación realmente hace.
+- Sin verificar: estado del daemon de Docker, tamaño y tiempo de descarga de las imágenes, conflictos de reserva de puertos de Windows, nombres de las variables de salida de `supabase status -o env`, comportamiento exacto de las claves locales en la versión instalada.
+
+Aislamiento de las pruebas: la suite de contrato supone un catálogo por lo demás vacío. Opciones: (a) truncar y sembrar con la clave secreta por suite sobre el único entorno local; (b) un segundo entorno con otros puertos; (c) un esquema duplicado. Se recomienda (a), con cada suite sembrando lo que necesita. Mantener `npm test` sin Docker; agregar `npm run test:db` para las pruebas de contrato y RLS, que deben fallar de forma visible (no omitirse) cuando el entorno está detenido. Entonces e2e depende de Docker: su preparación global siembra el `sampleCatalog` ficticio, lo que mantiene válidas la mayoría de las aserciones existentes.
+
+### Acceso a datos en Next.js
+
+- Cliente `@supabase/supabase-js` solo de servidor con la clave publicable (rol anon, se aplica RLS), `persistSession: false`. Sin `@supabase/ssr` hasta que exista autenticación (etapa 5). La clave secreta solo en los scripts de seed y de pruebas. Documentación: la publicable tiene privilegios bajos, la secreta elude RLS, las claves heredadas anon/service_role están previstas para quedar obsoletas a comienzos de 2027.
+- Variables como `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (sin `NEXT_PUBLIC_`). Leerlas de forma diferida después de `connection()` para que la compilación no necesite env. El usuario crea los archivos `.env*` a mano.
+- supabase-js devuelve `{ error }` en vez de lanzar: el adaptador debe lanzar para respetar el puerto.
+- Mantener `connection()` para renderizar en cada solicitud; sin `loading.tsx` ni Suspense por encima de `notFound()`. Un slug desconocido devuelve null y luego 404; un fallo de la base de datos debe ser 500, nunca 404. Agregar un `error.tsx` en español.
+- Conservar el adaptador en memoria para las pruebas sin Docker. La composición debe fallar cuando falta configuración, sin recurrir nunca en silencio a los datos ficticios.
+
+### Carga de datos reales
+
+El repositorio puede ser público. Nunca versionar el número de teléfono, las claves ni el PDF. Opciones: (a) versionar el seed real (nombres, precios, descripciones neutras reescritas); (b) seed local ignorado por git, versionando solo datos ficticios; (c) volver privado el repositorio primero. Recomendación: las pruebas usan solo datos ficticios; el catálogo real es un comando de seed separado, que se versiona solo después de que el usuario decida sobre la publicación. Valores faltantes: no inventar talles ni colores; el stock necesita un valor provisorio de desarrollo explícito y etiquetado (no presentado como real) con un aviso visible "Catálogo de prueba: precios y disponibilidad sin confirmar". Usar datos reales exige modificar los requisitos de datos de muestra de la especificación.
+
+### Áreas afectadas
+
+- `src/domain/catalog/{product,record,repository,listing}.ts` - marca, subcategoría, imágenes; semántica del filtro
+- `src/adapters/in-memory/*`, nuevo `src/adapters/supabase/*`, `src/composition/catalog.ts`
+- `src/app/**` - tarjeta, galería del detalle, navegación y páginas de categoría, aviso, `error.tsx`; `next.config.ts`
+- `tests/contract`, `tests/domain`, `tests/adapters`, `tests/app`, `tests/e2e`, configuración de Playwright y Vitest
+- nuevo `supabase/` (configuración, migraciones, seed, imágenes); `package.json`; `README.md`; `openspec/config.yaml`
+- especificaciones: `catalog-browsing` (modificada), `project-tooling` (requisitos previos, comandos), nueva `catalog-persistence`
+
+### Recomendación
+
+Persistir primero el modelo actual, demostrar la paridad y después ampliar. Así se validan Docker, los permisos y RLS contra un contrato sin cambios antes de que el modelo se mueva; el costo es una segunda migración.
+
+### Tamaño y división en porciones (estimación, líneas propias, sin lockfile)
+
+| Porción | Contenido | Líneas |
 |---|---|---|
-| A. Stored generated `in_stock` + column grants that omit `stock` + RLS | RLS applies; no views; `stock` cannot be selected, filtered or ordered by anon | `select *` fails; explicit column lists |
-| B. Definer view exposing availability, no base grants | One place for the projection | Views bypass RLS by default; filtering lives in the view |
-| C. Separate stock table with no anon grant + trigger-maintained flag | Strong separation | More moving parts |
-| D. Server reads with secret key | Trivial | Bypasses RLS; rejected |
+| 1 | Herramientas de Supabase, esquema base, permisos, RLS, pruebas de RLS | 300-400 |
+| 2 | Adaptador de Supabase, arnés de contrato, composición, página de error, seed para e2e | 250-400 |
+| 3 | Marca y subcategorías: dominio, ambos adaptadores, migración, navegación | 350-450 |
+| 4 | Imágenes múltiples y Storage, galería, configuración de imágenes | 250-350 |
+| 5 | Seed del catálogo real (58 productos), aviso, especificación y documentación | 400-800, sobre todo datos |
 
-Recommend A. PostgreSQL keeps privileges on generated columns separate from base columns. `security_invoker` views do not help on their own, because the caller still needs base privileges.
+Total: unas 1.550-2.400. Riesgo del presupuesto de 400 líneas: alto. Se recomiendan porciones encadenadas; la porción 5 es candidata a una excepción de tamaño.
 
-RLS: `anon` select only; products where `status = 'published'`; variants where `is_active` and parent published; images of published products. Gotcha (from Postgres behaviour, not tested here): a products policy that queries variants while the variants policy queries products causes infinite policy recursion; use a `security definer` helper in a non-exposed schema, or check "has active variant" only in the adapter (that would let the API return such a product's name).
+### Riesgos
 
-Grants: new Supabase projects no longer expose new `public` tables automatically; migrations must `grant` explicitly to `anon` and `service_role` (seed and tests), and should `revoke all` first so behaviour is the same on either default. Whether the local stack follows the new default is not verified.
+- El daemon de Docker no estaba en ejecución en la última comprobación; toda la etapa queda bloqueada sin él.
+- Filtración de stock o de borradores por permisos o políticas erróneos; necesita pruebas negativas con la clave publicable.
+- Recursión de políticas entre productos y variantes.
+- E2E ahora requiere Docker, y no hay CI.
+- Las marcas de terceros y las afirmaciones de salud necesitan una decisión antes de publicar.
 
-Images: public bucket, random object names; table stores the path. Public objects are readable by URL regardless of product status. No original photos exist, so images are optional with the current placeholder as fallback. `next/image` blocks local IPs by default (`dangerouslyAllowLocalIP: false` in Next 16.5.3), so local Storage needs either a development-only flag plus `remotePatterns`, or `unoptimized`; prefer `unoptimized` or an env-gated setting so the build needs no env. Use raster files, not SVG, in Storage.
+### Listo para la propuesta
 
-### Local Supabase on Windows
+Sí, después de las decisiones de producto siguientes (la propuesta puede empezar con valores por defecto declarados).
 
-- Install CLI as a pinned devDependency (`npm i -D supabase`, Node 20+) and run `npx supabase`; Scoop is the other documented option. Docker Desktop is the recommended runtime; the native runtime is not listed for Windows.
-- `supabase init` creates the config (docs now say `config.jsonc`; convertible to TOML). `start`, `status`, `stop`, `db reset`; migrations in `supabase/migrations`; seeds default to `supabase/seed.sql`, run on first start and every reset.
-- Buckets can be declared in config with `objects_path`, created and filled on start/reset.
-- Unused services (realtime, edge runtime, studio, auth for now) can be disabled; analytics is off by default.
-- pgTAP via `supabase test db` is available; RLS can instead be tested in Vitest through the API with the publishable key, which tests what the app really does.
-- Unverified: Docker daemon state, image download time and size, Windows port reservation conflicts, output variable names of `supabase status -o env`, exact local key behaviour for the installed version.
+1. Jerarquía de indumentaria: tres niveles, o dos con nombres combinados.
+2. Stock desconocido: valor provisorio de desarrollo etiquetado, o un nuevo estado "consultar disponibilidad".
+3. Versionar el catálogo real en un repositorio que puede ser público, mantenerlo local o volver privado el repositorio; conservar o reescribir las descripciones con afirmaciones de salud.
+4. Si se muestran marcas de terceros en el sitio público.
+5. Precios con o sin ",00".
+6. Entrega: aprobar porciones encadenadas (ask-on-risk).
 
-Test isolation: the contract suite assumes an otherwise empty catalog. Options: (a) truncate and seed with the secret key per suite on the single local stack; (b) a second stack with different ports; (c) duplicate schema. Recommend (a), with each suite seeding what it needs. Keep `npm test` Docker-free; add `npm run test:db` for contract and RLS tests, which must fail loudly (not skip) when the stack is down. E2E then depends on Docker: its global setup seeds the fictional `sampleCatalog`, which keeps most existing assertions valid.
-
-### Next.js data access
-
-- Server-only `@supabase/supabase-js` client with the publishable key (anon role, RLS applies), `persistSession: false`. No `@supabase/ssr` until auth (stage 4). Secret key only in seed and test scripts. Docs: publishable is low privilege, secret bypasses RLS, legacy anon/service_role keys are slated for deprecation in early 2027.
-- Variables such as `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (no `NEXT_PUBLIC_`). Read them lazily after `connection()` so the build needs no env. The user creates `.env*` files by hand.
-- supabase-js returns `{ error }` instead of throwing: the adapter must throw to honour the port.
-- Keep `connection()` for per-request rendering; no `loading.tsx` or Suspense above `notFound()`. Unknown slug returns null then 404; a database failure must be 500, never 404. Add a Spanish `error.tsx`.
-- Keep the in-memory adapter for Docker-free tests. Composition should fail when config is missing, never fall back silently to fictional data.
-
-### Seeding real data
-
-The repository may be public. Never commit the phone number, keys or the PDF. Options: (a) commit real seed (names, prices, neutral rewritten descriptions); (b) git-ignored local seed, committing only fictional data; (c) make the repo private first. Recommend: tests use fictional data only; the real catalog is a separate seed command, committed only after the user decides on publication. Missing values: do not invent sizes or colours; stock needs an explicit, labelled development placeholder (not presented as real) with a visible notice "Catalogo de prueba: precios y disponibilidad sin confirmar" (with proper Spanish accents). Using real data requires modifying the sample-data requirements in the spec.
-
-### Affected Areas
-
-- `src/domain/catalog/{product,record,repository,listing}.ts` - brand, subcategory, images; filter semantics
-- `src/adapters/in-memory/*`, new `src/adapters/supabase/*`, `src/composition/catalog.ts`
-- `src/app/**` - card, detail gallery, category nav and pages, notice, `error.tsx`; `next.config.ts`
-- `tests/contract`, `tests/domain`, `tests/adapters`, `tests/app`, `tests/e2e`, Playwright and Vitest config
-- new `supabase/` (config, migrations, seed, images); `package.json`; `README.md`; `openspec/config.yaml`
-- specs: `catalog-browsing` (modified), `project-tooling` (prerequisites, commands), new `catalog-persistence`
-
-### Recommendation
-
-Persist the current model first, prove parity, then extend. This validates Docker, grants and RLS against an unchanged contract before the model moves; the cost is a second migration.
-
-### Size and slicing (estimate, authored lines, lockfile excluded)
-
-| Slice | Content | Lines |
-|---|---|---|
-| 1 | Supabase tooling, base schema, grants, RLS, RLS tests | 300-400 |
-| 2 | Supabase adapter, contract harness, composition, error page, e2e seeding | 250-400 |
-| 3 | Brand and subcategories: domain, both adapters, migration, nav | 350-450 |
-| 4 | Multiple images and Storage, gallery, image config | 250-350 |
-| 5 | Real catalog seed (58 products), notice, spec and docs | 400-800, mostly data |
-
-Total about 1,550-2,400. 400-line budget risk: High. Chained slices recommended; slice 5 is a candidate for a size exception.
-
-### Risks
-
-- Docker daemon not running at last check; the whole stage is blocked without it.
-- Stock leak or draft leak through wrong grants or policies; needs negative tests with the publishable key.
-- Policy recursion between products and variants.
-- E2E now requires Docker, and there is no CI.
-- Third-party brand names and health claims need a decision before publication.
-
-### Ready for Proposal
-
-Yes, after the product decisions below (the proposal can start with stated defaults).
-
-1. Clothing hierarchy: three levels, or two with combined names.
-2. Unknown stock: labelled development placeholder, or a new "consult availability" state.
-3. Commit the real catalog to a repo that may be public, keep it local, or make the repo private; keep or rewrite descriptions with health claims.
-4. Whether to show third-party brands on the public site.
-5. Prices with or without ",00".
-6. Delivery: approve chained slices (ask-on-risk).
-
-### Sources
+### Fuentes
 
 - https://supabase.com/docs/guides/local-development/cli/getting-started
 - https://supabase.com/docs/guides/local-development/cli/config
@@ -141,5 +141,5 @@ Yes, after the product decisions below (the proposal can start with stated defau
 - https://supabase.com/docs/guides/database/postgres/column-level-security
 - https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically
 - https://www.postgresql.org/docs/current/ddl-generated-columns.html
-- https://github.com/orgs/supabase/discussions/12390 (storage seeding, from search summary)
+- https://github.com/orgs/supabase/discussions/12390 (carga inicial de Storage, a partir del resumen de una búsqueda)
 - `node_modules/next/dist/docs/app/api-reference/components/image.md:906-930`, `node_modules/next/dist/shared/lib/image-config.js:115`

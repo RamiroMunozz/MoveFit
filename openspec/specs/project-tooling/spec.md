@@ -1,130 +1,130 @@
-# project-tooling Specification
+# Especificación de project-tooling
 
 ## Purpose
 
-Defines how a contributor installs, runs, checks, tests and builds the MoveFit application, and what the home page shows.
+Define cómo un colaborador instala, ejecuta, verifica, prueba y compila la aplicación MoveFit, y qué muestra la página de inicio.
 
 ## Requirements
 
-### Requirement: Reproducible Installation
+### Requirement: Instalación reproducible
 
-The project MUST install with `npm ci` from a committed lockfile, using only the prerequisites documented in the README.
+El proyecto MUST instalarse con `npm ci` a partir de un lockfile versionado, usando solo los requisitos previos documentados en el README.
 
-#### Scenario: Install from a fresh clone
+#### Scenario: Instalación desde un clon limpio
 
-- GIVEN a fresh clone on a machine with the documented prerequisites
-- WHEN the contributor runs `npm ci`
-- THEN the installation exits successfully
-- AND the lockfile is not modified
+- GIVEN un clon limpio en una máquina con los requisitos previos documentados
+- WHEN el colaborador ejecuta `npm ci`
+- THEN la instalación termina con éxito
+- AND el lockfile no se modifica
 
-### Requirement: Project Commands
+### Requirement: Comandos del proyecto
 
-The project MUST provide npm commands for development, lint, typecheck, unit tests, end-to-end tests and production build. The unit tests MUST run with `npm test` and the end-to-end tests with `npm run test:e2e`. Each check command MUST exit with a non-zero status when it finds a failure.
-(Previously: the development server scenario expected the placeholder home page.)
+El proyecto MUST ofrecer comandos npm para desarrollo, lint, verificación de tipos, pruebas unitarias, pruebas de extremo a extremo y compilación de producción. Las pruebas unitarias MUST ejecutarse con `npm test` y las de extremo a extremo con `npm run test:e2e`. Cada comando de verificación MUST terminar con un estado distinto de cero cuando encuentra un fallo.
+(Antes: el escenario del servidor de desarrollo esperaba la página de inicio provisoria.)
 
-#### Scenario: All checks pass on the scaffold
+#### Scenario: Todas las verificaciones pasan sobre la base del proyecto
 
-- GIVEN an installed project with the documented test prerequisites
-- WHEN the contributor runs lint, typecheck, unit tests, end-to-end tests and build
-- THEN every command exits successfully
+- GIVEN un proyecto instalado con los requisitos previos de prueba documentados
+- WHEN el colaborador ejecuta lint, la verificación de tipos, las pruebas unitarias, las pruebas de extremo a extremo y la compilación
+- THEN todos los comandos terminan con éxito
 
-#### Scenario: Development server serves the application
+#### Scenario: El servidor de desarrollo sirve la aplicación
 
-- GIVEN an installed project
-- WHEN the contributor runs the development command and opens the home page
-- THEN the Spanish home page is served
+- GIVEN un proyecto instalado
+- WHEN el colaborador ejecuta el comando de desarrollo y abre la página de inicio
+- THEN se sirve la página de inicio en español
 
-#### Scenario: A failure is reported
+#### Scenario: Se informa un fallo
 
-- GIVEN a test with a failing assertion
-- WHEN the contributor runs the command that executes it
-- THEN the command exits with a non-zero status
+- GIVEN una prueba con una aserción que falla
+- WHEN el colaborador ejecuta el comando que la corre
+- THEN el comando termina con un estado distinto de cero
 
-### Requirement: Meaningful Initial Tests
+### Requirement: Pruebas iniciales significativas
 
-The unit test command and the end-to-end test command MUST each run at least one test that asserts behavior delivered by the application. These tests MUST NOT depend on business logic that the application does not deliver.
-(Previously: tests asserted the foundation change's behavior, including placeholder home content, and could not depend on invented business logic.)
+El comando de pruebas unitarias y el de pruebas de extremo a extremo MUST ejecutar cada uno al menos una prueba que verifique comportamiento entregado por la aplicación. Esas pruebas MUST NOT depender de lógica de negocio que la aplicación no entrega.
+(Antes: las pruebas verificaban el comportamiento del cambio de base, incluido el contenido provisorio de la página de inicio, y no podían depender de lógica de negocio inventada.)
 
-#### Scenario: Unit tests verify real behavior
+#### Scenario: Las pruebas unitarias verifican comportamiento real
 
-- GIVEN an installed project
-- WHEN the contributor runs `npm test`
-- THEN at least one test executes and passes
-- AND it asserts behavior delivered by the application
+- GIVEN un proyecto instalado
+- WHEN el colaborador ejecuta `npm test`
+- THEN se ejecuta y pasa al menos una prueba
+- AND esa prueba verifica comportamiento entregado por la aplicación
 
-#### Scenario: End-to-end test verifies the home page
+#### Scenario: La prueba de extremo a extremo verifica la página de inicio
 
-- GIVEN an installed project with the required test browser
-- WHEN the contributor runs `npm run test:e2e`
-- THEN at least one test loads the home page and verifies its Spanish content and its way into the catalog
-### Requirement: Spanish Home Page With Catalog Entry
+- GIVEN un proyecto instalado con el navegador de pruebas requerido
+- WHEN el colaborador ejecuta `npm run test:e2e`
+- THEN al menos una prueba carga la página de inicio y verifica su contenido en español y su acceso al catálogo
+### Requirement: Página de inicio en español con acceso al catálogo
 
-The home page MUST show minimal content in neutral, professional Spanish suitable for an Argentina-facing store, and the document MUST declare Spanish as its language. The page MUST offer a way to reach the catalog. It MUST NOT itself show products or prices, MUST NOT offer cart, ordering or other business features beyond that entry, MUST NOT introduce final branding, and MUST NOT show the scaffolder's default content.
-(Previously: a placeholder home page that offered no catalog, pricing or other business features.)
+La página de inicio MUST mostrar un contenido mínimo en un español neutro y profesional, adecuado para una tienda orientada a Argentina, y el documento MUST declarar el español como idioma. La página MUST ofrecer una forma de llegar al catálogo. MUST NOT mostrar por sí misma productos ni precios, MUST NOT ofrecer carrito, pedidos ni otras funciones de negocio más allá de ese acceso, MUST NOT introducir una identidad de marca definitiva y MUST NOT mostrar el contenido predeterminado del generador del proyecto.
+(Antes: una página de inicio provisoria que no ofrecía catálogo, precios ni otras funciones de negocio.)
 
-#### Scenario: Visitor opens the home page
+#### Scenario: Un visitante abre la página de inicio
 
-- GIVEN the application is running
-- WHEN a visitor opens the home page
-- THEN Spanish content with a link to the catalog is visible
-- AND the document language is declared as Spanish
+- GIVEN la aplicación en ejecución
+- WHEN un visitante abre la página de inicio
+- THEN se ve contenido en español con un enlace al catálogo
+- AND el idioma del documento está declarado como español
 
-#### Scenario: No premature or default content
+#### Scenario: Sin contenido prematuro ni predeterminado
 
-- GIVEN the application is running
-- WHEN a visitor inspects the home page and its document title
-- THEN no cart, ordering or final branding is present
-- AND no English default scaffold text is present
+- GIVEN la aplicación en ejecución
+- WHEN un visitante inspecciona la página de inicio y el título del documento
+- THEN no hay carrito, pedidos ni identidad de marca definitiva
+- AND no hay texto predeterminado en inglés del andamiaje
 
-### Requirement: Contributor README
+### Requirement: README para colaboradores
 
-The repository MUST include a short README stating the prerequisites, setup steps (including any test browser installation), available commands and the business-rule directory import rule.
+El repositorio MUST incluir un README breve que indique los requisitos previos, los pasos de preparación (incluida la instalación de cualquier navegador de pruebas), los comandos disponibles y la regla de importaciones del directorio de reglas de negocio.
 
-#### Scenario: Following the README
+#### Scenario: Seguir el README
 
-- GIVEN a contributor with a fresh clone and no prior project knowledge
-- WHEN they follow only the README
-- THEN they can install, run and test the project
-- AND they know which imports the business-rule directory forbids
+- GIVEN un colaborador con un clon limpio y sin conocimiento previo del proyecto
+- WHEN sigue únicamente el README
+- THEN puede instalar, ejecutar y probar el proyecto
+- AND sabe qué importaciones prohíbe el directorio de reglas de negocio
 
-### Requirement: Repository Hygiene
+### Requirement: Higiene del repositorio
 
-Version control MUST ignore env files, installed dependencies, build and test output, and local tool state. No secret or local tool state SHALL be tracked. An env example file MUST NOT be added unless the application needs a variable; if one is added, it MUST be tracked and MUST NOT contain secret values.
+El control de versiones MUST ignorar los archivos env, las dependencias instaladas, la salida de compilación y de pruebas y el estado local de las herramientas. Ningún secreto ni estado local de herramientas SHALL quedar versionado. MUST NOT agregarse un archivo env de ejemplo salvo que la aplicación necesite una variable; si se agrega, MUST estar versionado y MUST NOT contener valores secretos.
 
-#### Scenario: Local files stay untracked
+#### Scenario: Los archivos locales quedan sin versionar
 
-- GIVEN local env files, dependencies, build output, test output and local tool state exist
-- WHEN the contributor inspects the version control status
-- THEN none of them are listed as candidates to commit
+- GIVEN existen archivos env locales, dependencias, salida de compilación, salida de pruebas y estado local de herramientas
+- WHEN el colaborador inspecciona el estado del control de versiones
+- THEN ninguno figura como candidato a confirmar en un commit
 
-### Requirement: Existing Project Files Preserved
+### Requirement: Preservación de los archivos existentes del proyecto
 
-Creating the scaffold MUST NOT delete or overwrite the pre-existing contents of `openspec/`, `.atl/` or `.claude/`, except for the planned update to `openspec/config.yaml`.
+La creación del andamiaje MUST NOT eliminar ni sobrescribir el contenido preexistente de `openspec/`, `.atl/` o `.claude/`, salvo la actualización prevista de `openspec/config.yaml`.
 
-#### Scenario: Scaffolding a non-empty folder
+#### Scenario: Andamiaje sobre una carpeta que no está vacía
 
-- GIVEN the folder already contains planning and tool files
-- WHEN the scaffold is added
-- THEN those files remain present
-- AND apart from the planned configuration update their contents are unchanged
+- GIVEN la carpeta ya contiene archivos de planificación y de herramientas
+- WHEN se agrega el andamiaje
+- THEN esos archivos siguen presentes
+- AND salvo la actualización de configuración prevista, su contenido no cambia
 
-### Requirement: Accurate SDD Testing Configuration
+### Requirement: Configuración de pruebas SDD precisa
 
-`openspec/config.yaml` MUST record the real test, build and quality commands and tool availability, and MUST NOT report the test runner as pending. Capabilities not delivered by this change SHALL remain reported as unavailable.
+`openspec/config.yaml` MUST registrar los comandos reales de pruebas, compilación y calidad y la disponibilidad de las herramientas, y MUST NOT informar el ejecutor de pruebas como pendiente. Las capacidades que este cambio no entrega SHALL seguir informándose como no disponibles.
 
-#### Scenario: Configuration matches the project
+#### Scenario: La configuración coincide con el proyecto
 
-- GIVEN the scaffold is complete
-- WHEN a contributor runs each command recorded in `openspec/config.yaml`
-- THEN each command exists and exits successfully
-- AND no delivered capability is reported as pending or unavailable
+- GIVEN el andamiaje está completo
+- WHEN un colaborador ejecuta cada comando registrado en `openspec/config.yaml`
+- THEN cada comando existe y termina con éxito
+- AND ninguna capacidad entregada figura como pendiente o no disponible
 
-### Requirement: Host Neutrality
+### Requirement: Neutralidad respecto del hosting
 
-The project MUST NOT include host-specific dependencies, configuration or APIs.
+El proyecto MUST NOT incluir dependencias, configuración ni API específicas de un proveedor de hosting.
 
-#### Scenario: Build without a hosting account
+#### Scenario: Compilar sin una cuenta de hosting
 
-- GIVEN a machine with no hosting account, host tooling or secrets
-- WHEN the contributor builds the project
-- THEN the build succeeds
+- GIVEN una máquina sin cuenta de hosting, sin herramientas del proveedor ni secretos
+- WHEN el colaborador compila el proyecto
+- THEN la compilación termina con éxito

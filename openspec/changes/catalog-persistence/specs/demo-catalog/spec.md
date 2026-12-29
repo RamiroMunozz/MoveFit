@@ -1,171 +1,171 @@
-# demo-catalog Specification
+# Especificación de demo-catalog
 
 ## Purpose
 
-Defines how local demo data is loaded, validated, repeated and removed so the project can be shown before the definitive catalog exists. The rules here are working assumptions, not settled user decisions.
+Define cómo se cargan, validan, repiten y eliminan los datos demo locales para poder mostrar el proyecto antes de que exista el catálogo definitivo. Las reglas de este documento son supuestos de trabajo, no decisiones cerradas del usuario.
 
-## Definitions
+## Definiciones
 
-- **Demo file**: the local, uncommitted file that describes the demo products and refers to their photos.
-- **Demo data**: everything the load command stored, including image files.
-- **Example file**: the small fictional demo file committed to the repository.
+- **Archivo demo**: el archivo local y no versionado que describe los productos demo y referencia sus fotos.
+- **Datos demo**: todo lo que almacenó el comando de carga, incluidos los archivos de imagen.
+- **Archivo de ejemplo**: el pequeño archivo demo ficticio versionado en el repositorio.
 
 ## Requirements
 
-### Requirement: Explicit Demo Load
+### Requirement: Carga explícita de la demo
 
-Demo data MUST be loaded only by a separate, explicit command. Installation, database setup, database reset and automated tests of the application MUST NOT load it. The command MUST act only on the local database and MUST refuse any other target.
+Los datos demo MUST cargarse solo mediante un comando separado y explícito. La instalación, la preparación de la base de datos, su reinicio y las pruebas automatizadas de la aplicación MUST NOT cargarlos. El comando MUST actuar solo sobre la base de datos local y MUST rechazar cualquier otro destino.
 
-#### Scenario: Normal setup has no demo data
+#### Scenario: La preparación normal no tiene datos demo
 
-- GIVEN a demo file exists on the machine
-- WHEN the database is set up or reset with the documented commands
-- THEN no demo data is present
+- GIVEN existe un archivo demo en la máquina
+- WHEN la base de datos se prepara o se reinicia con los comandos documentados
+- THEN no hay datos demo
 
-#### Scenario: Loading a valid file
+#### Scenario: Cargar un archivo válido
 
-- GIVEN the local database is running and the example file is valid
-- WHEN the load command is run with it
-- THEN it exits successfully
-- AND the file's published products are browsable
+- GIVEN la base de datos local está en ejecución y el archivo de ejemplo es válido
+- WHEN se ejecuta el comando de carga con él
+- THEN termina con éxito
+- AND los productos publicados del archivo se pueden recorrer
 
-#### Scenario: Non-local target
+#### Scenario: Destino no local
 
-- GIVEN configuration that points to a database that is not on this machine
-- WHEN the load or removal command is run
-- THEN it exits with a non-zero status and changes nothing
+- GIVEN una configuración que apunta a una base de datos que no está en esta máquina
+- WHEN se ejecuta el comando de carga o de eliminación
+- THEN termina con un estado distinto de cero y no cambia nada
 
-#### Scenario: Database not running
+#### Scenario: Base de datos detenida
 
-- GIVEN the local database is stopped
-- WHEN the load command is run
-- THEN it exits with a non-zero status and a clear message
+- GIVEN la base de datos local está detenida
+- WHEN se ejecuta el comando de carga
+- THEN termina con un estado distinto de cero y un mensaje claro
 
-### Requirement: Demo Data Stays Out of Version Control
+### Requirement: Los datos demo quedan fuera del control de versiones
 
-The demo file and the demo photos MUST be ignored by version control. The repository MUST contain the loader, the definition of the file format and the example file. The example file MUST be fictional and MUST NOT need any uncommitted file.
+El control de versiones MUST ignorar el archivo demo y las fotos demo. El repositorio MUST contener el cargador, la definición del formato del archivo y el archivo de ejemplo. El archivo de ejemplo MUST ser ficticio y MUST NOT necesitar ningún archivo no versionado.
 
-#### Scenario: Demo files are not commit candidates
+#### Scenario: Los archivos demo no son candidatos a confirmar
 
-- GIVEN a demo file and demo photos in their documented locations
-- WHEN the version control status is inspected
-- THEN none of them are listed as candidates to commit
+- GIVEN un archivo demo y fotos demo en sus ubicaciones documentadas
+- WHEN se inspecciona el estado del control de versiones
+- THEN ninguno figura como candidato a confirmar en un commit
 
-#### Scenario: Example works on a fresh clone
+#### Scenario: El ejemplo funciona en un clon limpio
 
-- GIVEN a fresh clone with the local database running
-- WHEN the load command is run with the example file
-- THEN it succeeds
+- GIVEN un clon limpio con la base de datos local en ejecución
+- WHEN se ejecuta el comando de carga con el archivo de ejemplo
+- THEN tiene éxito
 
-### Requirement: Whole-File Validation
+### Requirement: Validación del archivo completo
 
-The load command MUST validate the whole file, including the photos it refers to, before writing anything. A file that does not match the format or breaks a catalog rule MUST be rejected with a non-zero status and a message that identifies the problem and where it is. A rejected file MUST leave stored data and files unchanged.
+El comando de carga MUST validar el archivo completo, incluidas las fotos que referencia, antes de escribir nada. Un archivo que no cumpla el formato o que incumpla una regla del catálogo MUST rechazarse con un estado distinto de cero y un mensaje que identifique el problema y dónde está. Un archivo rechazado MUST dejar sin cambios los datos y archivos almacenados.
 
-#### Scenario: Invalid entry after valid ones
+#### Scenario: Entrada no válida después de otras válidas
 
-- GIVEN a file whose first products are valid and a later one has a negative price or a repeated option combination
-- WHEN the load command is run
-- THEN it names the invalid product and the reason
-- AND nothing is stored or changed
+- GIVEN un archivo cuyos primeros productos son válidos y uno posterior tiene un precio negativo o una combinación de opciones repetida
+- WHEN se ejecuta el comando de carga
+- THEN nombra el producto no válido y el motivo
+- AND no se almacena ni se cambia nada
 
-#### Scenario: Missing photo or file
+#### Scenario: Foto o archivo faltante
 
-- GIVEN a demo file that does not exist, or refers to a photo that does not exist
-- WHEN the load command is run
-- THEN it exits with a non-zero status, names the missing file and changes nothing
+- GIVEN un archivo demo que no existe, o que referencia una foto que no existe
+- WHEN se ejecuta el comando de carga
+- THEN termina con un estado distinto de cero, nombra el archivo faltante y no cambia nada
 
-### Requirement: Repeatable Loading
+### Requirement: Carga repetible
 
-Running the load command again with the same file MUST produce the same catalog, without duplicate products, variants, brands, subcategories or images. After any load, the demo data MUST match the file, so products no longer in it are removed.
+Ejecutar de nuevo el comando de carga con el mismo archivo MUST producir el mismo catálogo, sin productos, variantes, marcas, subcategorías ni imágenes duplicados. Después de cualquier carga, los datos demo MUST coincidir con el archivo, por lo que los productos que ya no están en él se eliminan.
 
-#### Scenario: Load twice
+#### Scenario: Cargar dos veces
 
-- GIVEN a valid file already loaded
-- WHEN the load command is run again with the same file
-- THEN it succeeds
-- AND the catalog has the same entries, values and order as after the first run
+- GIVEN un archivo válido ya cargado
+- WHEN se ejecuta de nuevo el comando de carga con el mismo archivo
+- THEN tiene éxito
+- AND el catálogo tiene las mismas entradas, valores y orden que después de la primera ejecución
 
-#### Scenario: Load an edited file
+#### Scenario: Cargar un archivo editado
 
-- GIVEN a loaded file from which one product is then deleted
-- WHEN the load command is run again
-- THEN that product is no longer in the catalog
-- AND the remaining products match the file
+- GIVEN un archivo cargado del que luego se elimina un producto
+- WHEN se ejecuta de nuevo el comando de carga
+- THEN ese producto ya no está en el catálogo
+- AND los productos restantes coinciden con el archivo
 
-### Requirement: Demo Replaces Fictional Data
+### Requirement: La demo reemplaza los datos ficticios
 
-Loading demo data MUST remove the fictional sample products, so visitors never see both together. Loading fictional data MUST be refused while demo data is present. After the demo is removed, the documented seed command MUST restore the fictional catalog. Products from any other origin MUST NOT be removed by these commands.
+Cargar datos demo MUST eliminar los productos de muestra ficticios, de modo que los visitantes nunca vean ambos juntos. La carga de datos ficticios MUST rechazarse mientras haya datos demo. Una vez eliminada la demo, el comando documentado de seed MUST restaurar el catálogo ficticio. Estos comandos MUST NOT eliminar productos de ningún otro origen.
 
-#### Scenario: Demo is shown alone
+#### Scenario: La demo se muestra sola
 
-- GIVEN the fictional sample catalog is loaded
-- WHEN a valid demo file is loaded
-- THEN the listing shows the demo products and no fictional sample product
+- GIVEN el catálogo de muestra ficticio está cargado
+- WHEN se carga un archivo demo válido
+- THEN el listado muestra los productos demo y ningún producto de muestra ficticio
 
-#### Scenario: Seeding over a demo
+#### Scenario: Seed sobre una demo
 
-- GIVEN demo data is loaded
-- WHEN the fictional seed command is run
-- THEN it exits with a non-zero status and the demo data is unchanged
+- GIVEN hay datos demo cargados
+- WHEN se ejecuta el comando de seed ficticio
+- THEN termina con un estado distinto de cero y los datos demo no cambian
 
-#### Scenario: Return to fictional data
+#### Scenario: Volver a los datos ficticios
 
-- GIVEN demo data was loaded and then removed
-- WHEN the fictional seed command is run
-- THEN the fictional sample catalog is browsable again
+- GIVEN se cargaron datos demo y luego se eliminaron
+- WHEN se ejecuta el comando de seed ficticio
+- THEN el catálogo de muestra ficticio se puede recorrer de nuevo
 
-### Requirement: Demo Removal
+### Requirement: Eliminación de la demo
 
-One command MUST remove all demo data, including its stored image files, and MUST leave all other data unchanged. It MUST NOT delete the local demo file or photos. Running it when no demo data exists MUST succeed and change nothing.
+Un solo comando MUST eliminar todos los datos demo, incluidos sus archivos de imagen almacenados, y MUST dejar sin cambios todos los demás datos. MUST NOT eliminar el archivo demo local ni las fotos. Ejecutarlo cuando no existen datos demo MUST tener éxito sin cambiar nada.
 
-#### Scenario: Remove beside other data
+#### Scenario: Eliminar junto a otros datos
 
-- GIVEN demo data and other data, including a brand or subcategory that both use
-- WHEN the removal command is run
-- THEN no demo product, variant or image remains
-- AND the other products and every record they use are unchanged
+- GIVEN datos demo y otros datos, incluida una marca o subcategoría que ambos usan
+- WHEN se ejecuta el comando de eliminación
+- THEN no queda ningún producto, variante ni imagen demo
+- AND los demás productos y todos los registros que usan no cambian
 
-#### Scenario: Nothing to remove
+#### Scenario: Nada que eliminar
 
-- GIVEN no demo data is loaded
-- WHEN the removal command is run
-- THEN it succeeds and nothing changes
+- GIVEN no hay datos demo cargados
+- WHEN se ejecuta el comando de eliminación
+- THEN tiene éxito y no cambia nada
 
-### Requirement: Demo Content
+### Requirement: Contenido de la demo
 
-Demo data MUST contain only what the source catalog states. A product without stated sizes or colors MUST be loaded with the options it has, and none SHALL be invented. Because the source states no stock, stock MUST be an explicit demo placeholder. Descriptions MUST NOT make health or performance claims. Real brands and product photos MAY be used. The demonstration notice is defined in `catalog-browsing`.
+Los datos demo MUST contener solo lo que indica el catálogo de origen. Un producto sin talles ni colores indicados MUST cargarse con las opciones que tiene, y ninguna SHALL inventarse. Como el origen no indica stock, el stock MUST ser un valor provisorio explícito de demostración. Las descripciones MUST NOT hacer afirmaciones sobre salud o rendimiento. Se MAY usar marcas reales y fotos de productos. El aviso de demostración se define en `catalog-browsing`.
 
-#### Scenario: Missing options are not invented
+#### Scenario: Las opciones faltantes no se inventan
 
-- GIVEN a file product with no options
-- WHEN it is loaded and opened
-- THEN no variant selection control is shown
+- GIVEN un producto del archivo sin opciones
+- WHEN se carga y se abre
+- THEN no se muestra ningún control de selección de variante
 
-#### Scenario: Stock is marked as a placeholder
+#### Scenario: El stock está marcado como provisorio
 
-- GIVEN the file format definition and the example file
-- WHEN a contributor reviews them
-- THEN stock quantities are identified as demo placeholders
+- GIVEN la definición del formato del archivo y el archivo de ejemplo
+- WHEN un colaborador los revisa
+- THEN las cantidades de stock están identificadas como valores provisorios de demostración
 
-#### Scenario: Manual content review
+#### Scenario: Revisión manual del contenido
 
-- GIVEN a loaded demo file
-- WHEN it is checked against its source before being shown
-- THEN names, prices and options match the source
-- AND no description makes a health or performance claim
+- GIVEN un archivo demo cargado
+- WHEN se compara con su origen antes de mostrarlo
+- THEN los nombres, precios y opciones coinciden con el origen
+- AND ninguna descripción hace afirmaciones sobre salud o rendimiento
 
-### Requirement: Demo-Independent Tests
+### Requirement: Pruebas independientes de la demo
 
-No automated test SHALL read the local demo file or demo photos, or need them to exist. Automated tests of the loader MUST use fictional data.
+Ninguna prueba automatizada SHALL leer el archivo demo local ni las fotos demo, ni necesitar que existan. Las pruebas automatizadas del cargador MUST usar datos ficticios.
 
-#### Scenario: Tests without a demo file
+#### Scenario: Pruebas sin archivo demo
 
-- GIVEN a checkout with no demo file or photos
-- WHEN every test command is run with its documented prerequisites
-- THEN the tests pass
+- GIVEN un checkout sin archivo demo ni fotos
+- WHEN se ejecuta cada comando de pruebas con sus requisitos previos documentados
+- THEN las pruebas pasan
 
-#### Scenario: Tests with a demo file present
+#### Scenario: Pruebas con un archivo demo presente
 
-- GIVEN a checkout with a local demo file that is invalid
-- WHEN every test command is run
-- THEN the results are the same as without it
+- GIVEN un checkout con un archivo demo local que no es válido
+- WHEN se ejecuta cada comando de pruebas
+- THEN los resultados son los mismos que sin él

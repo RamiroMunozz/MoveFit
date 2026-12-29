@@ -1,229 +1,229 @@
-# Proposal: Catalog Persistence
+# Propuesta: persistencia del catálogo
 
-## Intent
+## Intención
 
-The public catalog is served from a local Supabase database instead of from code, using a data model that the store owner can later manage himself.
+El catálogo público se sirve desde una base de datos Supabase local en lugar de desde el código, con un modelo de datos que más adelante el dueño de la tienda podrá administrar por sí mismo.
 
-Today every product lives in a TypeScript file, so any change needs a developer. The owner will enter the whole real catalog through the admin panel (stage 4). That panel needs a database, access rules and a model that covers brand, subcategories and several images. This change delivers that foundation, plus a local demo catalog so the user can show the project to the owner. **It does not deliver the definitive catalog or a way to edit it.**
+Hoy todos los productos viven en un archivo TypeScript, así que cualquier cambio necesita un desarrollador. El dueño cargará todo el catálogo real desde el panel de administración (etapa 5). Ese panel necesita una base de datos, reglas de acceso y un modelo que contemple marca, subcategorías y varias imágenes. Este cambio entrega esa base, además de un catálogo demo local para que el usuario pueda mostrarle el proyecto al dueño. **No entrega el catálogo definitivo ni una forma de editarlo.**
 
-For visitors, the existing pages keep working. They gain subcategory pages, a brand on products that have one, and an image gallery.
+Para los visitantes, las páginas existentes siguen funcionando. Ganan páginas de subcategoría, la marca en los productos que la tienen y una galería de imágenes.
 
-## Scope
+## Alcance
 
-### In Scope
+### Incluido
 
-- Local Supabase stack with versioned migrations, explicit grants and row-level security (RLS).
-- A Supabase adapter behind the existing `CatalogRepository` port, verified by the same contract suite as the in-memory adapter.
-- Model extended with optional brand, optional subcategory and zero or more ordered images.
-- Subcategory pages and navigation, brand display and image gallery.
-- Product images in Supabase Storage, with the current placeholder as fallback.
-- Drafts that can be stored incomplete and stay hidden from visitors.
-- Fictional seed data in the repository, a separate database test command, and a Spanish error page for data-source failures.
-- A [local demo catalog](#local-demo-catalog): a separate command that loads and removes filler products from a file that is never committed.
+- Entorno local de Supabase con migraciones versionadas, permisos explícitos y seguridad por filas (RLS).
+- Un adaptador de Supabase detrás del puerto `CatalogRepository` existente, verificado por la misma suite de contrato que el adaptador en memoria.
+- Modelo ampliado con marca opcional, subcategoría opcional y cero o más imágenes ordenadas.
+- Páginas y navegación de subcategorías, presentación de la marca y galería de imágenes.
+- Imágenes de productos en Supabase Storage, con el marcador de posición actual como alternativa.
+- Borradores que se pueden guardar incompletos y quedan ocultos para los visitantes.
+- Datos iniciales ficticios en el repositorio, un comando separado de pruebas de base de datos y una página de error en español para los fallos de la fuente de datos.
+- Un [catálogo demo local](#catálogo-demo-local): un comando separado que carga y elimina productos de relleno desde un archivo que nunca se versiona.
 
-### Out of Scope
+### Excluido
 
-| Deferred | Where |
+| Aplazado | Dónde |
 |---|---|
-| Admin panel, login and the owner's write access | Stage 4 |
-| Cart and WhatsApp order | Stage 5 |
-| Visual branding | Stage 6 |
-| Hosted Supabase, deployment | Stage 7, once the project is finished |
-| Definitive catalog data | Entered and corrected by the owner through the panel |
-| Publishing the demo or showing it from another machine | Not authorized; needs its own decision |
-| Bundles ("combos"), search, offer prices | Later, each with its own proposal |
+| Identidad visual de la marca | Etapa 4 |
+| Panel de administración, inicio de sesión y acceso de escritura del dueño | Etapa 5 |
+| Carrito y pedido por WhatsApp | Etapa 6 |
+| Supabase alojado y despliegue | Etapa 7, una vez terminado el proyecto |
+| Datos definitivos del catálogo | El dueño los carga y corrige desde el panel |
+| Publicar la demo o mostrarla desde otra máquina | No autorizado; requiere su propia decisión |
+| Combos, búsqueda, precios de oferta | Más adelante, cada uno con su propia propuesta |
 
-No remote operation is authorized. Online payment remains out of scope for v1.
+No hay ninguna operación remota autorizada. El pago en línea sigue fuera del alcance de la v1.
 
-## Decisions and Assumptions
+## Decisiones y supuestos
 
-### User decisions (settled)
+### Decisiones del usuario (cerradas)
 
-- A local Supabase database behind the existing port, with RLS and product images in Storage.
-- Brand, multiple images and subcategories are part of this change.
-- The owner enters the definitive catalog through the panel: products, sizes, colors, prices, stock and photos.
-- Until then, products from the owner's catalog are loaded as filler where they are complete, so the project can be shown to him.
-- Bundles are deferred.
-- Nothing is published until the project is finished. Progress is shown to the owner through screenshots or videos.
+- Una base de datos Supabase local detrás del puerto existente, con RLS e imágenes de productos en Storage.
+- La marca, las imágenes múltiples y las subcategorías forman parte de este cambio.
+- El dueño carga el catálogo definitivo desde el panel: productos, talles, colores, precios, stock y fotos.
+- Hasta entonces, los productos del catálogo del dueño que estén completos se cargan como relleno, para poder mostrarle el proyecto.
+- Los combos quedan aplazados.
+- Nada se publica hasta que el proyecto esté terminado. El avance se le muestra al dueño con capturas o videos.
 
-The third and fourth decisions **supersede** the "Seeding real data" section and slice 5 of `explore.md`.
+La tercera y la cuarta decisión **reemplazan** la sección de carga de datos reales y la porción 5 de `explore.md`.
 
-### Working assumptions (reversible, not user decisions)
+### Supuestos de trabajo (reversibles, no son decisiones del usuario)
 
-| Assumption | If it is wrong |
+| Supuesto | Si es incorrecto |
 |---|---|
-| Persist the current model first, then extend it | Fewer migrations, but database and model problems appear together |
-| One subcategory level under the three top categories (for example Indumentaria > Mujer, Hombre) | The depth rule, navigation and listing filter change |
-| Subcategory is optional, and listing a parent includes its subcategories' products | Listing rule and contract cases change |
-| Brand is optional | Products without a brand need a value before publication |
-| Images are optional, with the placeholder as fallback | Publishing needs an image check |
-| `npm test` stays Docker-free; database tests use a separate command | Every contributor needs Docker for any test |
-| The demo follows the rules in the next section | The affected rule changes; only slice 6 is touched |
+| Persistir primero el modelo actual y luego ampliarlo | Menos migraciones, pero los problemas de base de datos y de modelo aparecen juntos |
+| Un nivel de subcategoría bajo las tres categorías principales (por ejemplo, Indumentaria > Mujer, Hombre) | Cambian la regla de profundidad, la navegación y el filtro del listado |
+| La subcategoría es opcional, y listar la categoría superior incluye los productos de sus subcategorías | Cambian la regla de listado y los casos del contrato |
+| La marca es opcional | Los productos sin marca necesitan un valor antes de publicarse |
+| Las imágenes son opcionales, con el marcador de posición como alternativa | Publicar necesita una verificación de imágenes |
+| `npm test` sigue sin Docker; las pruebas de base de datos usan un comando separado | Cada colaborador necesita Docker para cualquier prueba |
+| La demo sigue las reglas de la sección siguiente | Cambia la regla afectada; solo se toca la porción 6 |
 
-## Local Demo Catalog
+## Catálogo demo local
 
-The user asked for the demo. **The rules below are working assumptions, not user decisions.**
+El usuario pidió la demo. **Las reglas siguientes son supuestos de trabajo, no decisiones del usuario.**
 
-| Topic | Rule |
+| Tema | Regla |
 |---|---|
-| Loading | A separate, explicit command. Normal setup and automated tests use fictional data only |
-| Privacy | The repository is public, so the demo data file and product photos are git-ignored and stay on this machine |
-| Committed parts | The loader, its validated file format and a small fictional example |
-| Content | Only what the source states. A product without printed sizes or colors loads with the options it has; nothing is invented as fact |
-| Stock | An explicit demo placeholder, because the source has no stock |
-| Descriptions | Rewritten without health or performance claims |
-| Notice | A visible Spanish notice says that products, prices and availability are for demonstration |
-| Repeatable | Running it again gives the same result, without duplicates |
-| Removable | One command removes the demo data before the owner enters definitive data, and leaves other data alone |
-| Reach | This machine only |
+| Carga | Un comando separado y explícito. La preparación normal y las pruebas automatizadas usan solo datos ficticios |
+| Privacidad | El repositorio es público, así que el archivo de datos demo y las fotos de productos están ignorados por git y quedan en esta máquina |
+| Partes versionadas | El cargador, su formato de archivo validado y un pequeño ejemplo ficticio |
+| Contenido | Solo lo que indica el origen. Un producto sin talles ni colores impresos se carga con las opciones que tiene; no se inventa nada como hecho |
+| Stock | Un valor provisorio explícito de demostración, porque el origen no tiene stock |
+| Descripciones | Reescritas sin afirmaciones sobre salud o rendimiento |
+| Aviso | Un aviso visible en español indica que los productos, los precios y la disponibilidad son de demostración |
+| Repetible | Ejecutarlo de nuevo da el mismo resultado, sin duplicados |
+| Removible | Un comando elimina los datos demo antes de que el dueño cargue los datos definitivos, y no toca los demás datos |
+| Alcance | Solo esta máquina |
 
-Design must decide how the site knows that demo data is loaded, so that the correct notice always appears.
+El diseño debe decidir cómo sabe el sitio que hay datos demo cargados, para que siempre aparezca el aviso correcto.
 
-## Owner-Managed Data
+## Datos administrados por el dueño
 
-The model must let stage 4 add an editor without a code change for each new value.
+El modelo debe permitir que la etapa 5 agregue un editor sin cambiar el código por cada valor nuevo.
 
-| Rule | Consequence |
+| Regla | Consecuencia |
 |---|---|
-| Options, values, brands, subcategories, images, stock and publication status are data | No size, color, flavor or brand appears as a code constant or database enum. The set of publication states (draft, published, archived) is fixed; each product's status is data |
-| The three top categories stay fixed in this change | They are rows, and navigation reads them from the repository |
-| A draft may be incomplete | It can be saved without variants, brand, subcategory or images |
-| Publication requires a valid product | Visitors never see a product without an active variant |
-| Display order is stored | Categories, products, variants and images each have a position |
-| Variants keep stable identifiers | They are deactivated rather than deleted, so later carts can refer to them |
+| Las opciones, los valores, las marcas, las subcategorías, las imágenes, el stock y el estado de publicación son datos | Ningún talle, color, sabor ni marca aparece como constante de código ni como enum de la base de datos. El conjunto de estados de publicación (borrador, publicado, archivado) es fijo; el estado de cada producto es un dato |
+| Las tres categorías principales siguen fijas en este cambio | Son filas, y la navegación las lee del repositorio |
+| Un borrador puede estar incompleto | Se puede guardar sin variantes, marca, subcategoría ni imágenes |
+| La publicación exige un producto válido | Los visitantes nunca ven un producto sin una variante activa |
+| El orden de presentación se almacena | Categorías, productos, variantes e imágenes tienen una posición |
+| Las variantes conservan identificadores estables | Se desactivan en lugar de eliminarse, para que los carritos futuros puedan referirse a ellas |
 
-Design must decide which fields a draft may leave empty and where publication completeness is enforced.
+El diseño debe decidir qué campos puede dejar vacíos un borrador y dónde se exige que la publicación esté completa.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `catalog-persistence`: durable catalog storage, public read access limited to published data, no public writes, protection of exact stock and drafts, draft storage, image storage, fictional seed data, and behavior when the data source fails or is not configured.
-- `demo-catalog`: loading, validating, repeating and removing local demo data, keeping it out of version control, and its content rules.
+- `catalog-persistence`: almacenamiento durable del catálogo, acceso público de lectura limitado a los datos publicados, sin escrituras públicas, protección del stock exacto y de los borradores, almacenamiento de borradores, almacenamiento de imágenes, datos iniciales ficticios y comportamiento cuando la fuente de datos falla o no está configurada.
+- `demo-catalog`: carga, validación, repetición y eliminación de los datos demo locales, su exclusión del control de versiones y sus reglas de contenido.
 
 ### Modified Capabilities
 
 - `catalog-browsing`:
-  - "Catalog Organization": three top categories, now with optional subcategories.
-  - "Category Pages" and "Catalog Navigation": subcategory pages, and parent listings that include descendants.
-  - "Product Listing" and "Product Detail": optional brand; ordered images with a placeholder fallback.
-  - "Accessible Browsing": gallery operation and text alternatives.
-  - "Sample Data Notice and Content": the fictional-only rule stays for all repository data. Local demo mode gets its own rule: real brands and product photos are allowed, health and performance claims stay forbidden, and the demonstration notice is mandatory.
-  - "Sample Data Coverage": adds brand, subcategory and image cases, using fictional brands and neutral images.
-- `project-tooling`: "Project Commands", "Reproducible Installation" and "Contributor README" gain the Docker prerequisite, local database commands, database test command and demo commands. "Repository Hygiene" adds demo data and photos to the ignored files.
+  - "Organización del catálogo": tres categorías principales, ahora con subcategorías opcionales.
+  - "Páginas de categoría" y "Navegación del catálogo": páginas de subcategoría, y listados de la categoría superior que incluyen los descendientes.
+  - "Listado de productos" y "Detalle del producto": marca opcional; imágenes ordenadas con un marcador de posición como alternativa.
+  - "Navegación accesible": operación de la galería y textos alternativos.
+  - "Aviso y contenido de los datos de muestra": la regla de solo datos ficticios se mantiene para todos los datos del repositorio. El modo demo local tiene su propia regla: se permiten marcas reales y fotos de productos, las afirmaciones sobre salud y rendimiento siguen prohibidas y el aviso de demostración es obligatorio.
+  - "Cobertura de los datos de muestra": agrega casos de marca, subcategoría e imágenes, con marcas ficticias e imágenes neutras.
+- `project-tooling`: "Comandos del proyecto", "Instalación reproducible" y "README para colaboradores" incorporan el requisito previo de Docker, los comandos de la base de datos local, el comando de pruebas de base de datos y los comandos de la demo. "Higiene del repositorio" agrega los datos y las fotos demo a los archivos ignorados.
 
-**Unchanged:** `domain-isolation` requirements, the two-decimal price format, and the rule that building needs no database or secret.
+**Sin cambios:** los requisitos de `domain-isolation`, el formato de precio con dos decimales y la regla de que compilar no necesita base de datos ni secretos.
 
-## Approach
+## Enfoque
 
-1. **Prove parity first.** Persist the current model and run the unchanged contract suite against both adapters. Extend the model only after both pass.
-2. **Keep the domain independent.** Supabase code stays in `src/adapters/supabase`. Pages keep using the port and do not know the source.
-3. **Read with low privilege.** The server uses the publishable key, so RLS applies. The secret key is used only by local seed, demo and test scripts, never by the application.
-4. **Hide exact stock in the database.** Recommended: a generated `in_stock` column, column grants that omit `stock`, and RLS. The design phase makes the final choice.
-5. **Hide drafts in the database.** Public reads return published products and their active variants only. The application filter is not the only barrier.
-6. **Fail visibly.** Missing configuration or a database failure produces an error, never a 404 and never a silent fallback to sample data.
-7. **Add brand and subcategories, then images.** Each step updates the domain, both adapters, a migration and the pages together.
-8. **Load the demo last.** The loader needs the complete model. It validates the whole file before writing anything, and is tested with the fictional example only.
+1. **Demostrar primero la paridad.** Persistir el modelo actual y ejecutar la suite de contrato sin cambios contra ambos adaptadores. Ampliar el modelo solo después de que ambos pasen.
+2. **Mantener el dominio independiente.** El código de Supabase queda en `src/adapters/supabase`. Las páginas siguen usando el puerto y no conocen la fuente.
+3. **Leer con privilegios bajos.** El servidor usa la clave publicable, así que se aplica RLS. La clave secreta la usan solo los scripts locales de seed, demo y pruebas, nunca la aplicación.
+4. **Ocultar el stock exacto en la base de datos.** Recomendado: una columna generada `in_stock`, permisos por columna que omiten `stock` y RLS. La fase de diseño toma la decisión final.
+5. **Ocultar los borradores en la base de datos.** Las lecturas públicas devuelven solo productos publicados y sus variantes activas. El filtro de la aplicación no es la única barrera.
+6. **Fallar de forma visible.** Una configuración ausente o un fallo de la base de datos produce un error, nunca un 404 ni un reemplazo silencioso por datos de muestra.
+7. **Agregar marca y subcategorías, y después imágenes.** Cada paso actualiza a la vez el dominio, ambos adaptadores, una migración y las páginas.
+8. **Cargar la demo al final.** El cargador necesita el modelo completo. Valida el archivo completo antes de escribir nada y se prueba solo con el ejemplo ficticio.
 
-**TDD:** every behavior starts with an observed failing test. The database command fails loudly when the stack is down; it never skips. Access rules get negative tests through the API with the publishable key. Playwright stays at one worker.
+**TDD:** cada comportamiento empieza con una prueba que se observó fallar. El comando de base de datos falla de forma visible cuando el entorno está detenido; nunca omite pruebas. Las reglas de acceso tienen pruebas negativas a través de la API con la clave publicable. Playwright sigue con un solo worker.
 
-### Slices and size
+### Porciones y tamaño
 
-These are estimates of committed authored lines, excluding the lockfile and the local demo data. The tasks phase makes the binding forecast.
+Son estimaciones de líneas propias confirmadas, sin contar el lockfile ni los datos demo locales. La fase de tareas hace el pronóstico vinculante.
 
-| Slice | Content | Lines |
+| Porción | Contenido | Líneas |
 |---|---|---|
-| 1 | Supabase tooling, base schema, grants, RLS and access tests | 300-400 |
-| 2 | Supabase adapter, contract parity, composition, error page, e2e seeding | 250-400 |
-| 3 | Brand | 150-200 |
-| 4 | Subcategories: listing rule, pages and navigation | 250-350 |
-| 5 | Images: Storage, gallery, fallback, image configuration | 300-400 |
-| 6 | Demo: loader, file format, fictional example, removal, notice and tests | 250-400 |
+| 1 | Herramientas de Supabase, esquema base, permisos, RLS y pruebas de acceso | 300-400 |
+| 2 | Adaptador de Supabase, paridad de contrato, composición, página de error, seed para e2e | 250-400 |
+| 3 | Marca | 150-200 |
+| 4 | Subcategorías: regla de listado, páginas y navegación | 250-350 |
+| 5 | Imágenes: Storage, galería, alternativa, configuración de imágenes | 300-400 |
+| 6 | Demo: cargador, formato de archivo, ejemplo ficticio, eliminación, aviso y pruebas | 250-400 |
 
-Total: about 1,500-2,150 lines, with docs and specs updated in each slice. The change exceeds the 400-line review limit as a whole, so **the user must approve the slicing before apply** (`ask-on-risk`). Slices are commits on `desarrollo`; there are no feature branches.
+Total: unas 1.500-2.150 líneas, con documentación y especificaciones actualizadas en cada porción. El cambio en conjunto supera el límite de revisión de 400 líneas, por lo que **el usuario debe aprobar la división en porciones antes de apply** (`ask-on-risk`). Las porciones son commits en `desarrollo`; no hay ramas de funcionalidad.
 
 ## Affected Areas
 
-| Area | Impact | Description |
-|------|--------|-------------|
-| `supabase/` | New | Local configuration, migrations, fictional seed and neutral images |
-| `src/adapters/supabase/` | New | Adapter for the existing port |
-| `src/domain/catalog/` | Modified | Brand, subcategory and images; listing semantics |
-| `src/adapters/in-memory/` | Modified | Same model; extended fictional data |
-| `src/composition/catalog.ts` | Modified | Source selection without silent fallback |
-| `src/app/` | Modified | Card, gallery, navigation, subcategory pages, `error.tsx` |
-| `next.config.ts` | Modified | Images from local Storage |
-| `tests/`, `vitest.config.mts`, `playwright.config.ts` | Modified | Contract, access and e2e tests; database command |
-| Demo loader and fictional example (location set in design) | New | Validates, loads and removes demo data |
-| `.gitignore` | Modified | Local Supabase state, demo data file and photos |
-| `package.json`, lockfile | Modified | Supabase client and CLI; new scripts |
-| `README.md`, `openspec/config.yaml` | Modified | Prerequisites, commands and current state |
+| Área | Impacto | Descripción |
+|------|---------|-------------|
+| `supabase/` | Nuevo | Configuración local, migraciones, datos iniciales ficticios e imágenes neutras |
+| `src/adapters/supabase/` | Nuevo | Adaptador para el puerto existente |
+| `src/domain/catalog/` | Modificado | Marca, subcategoría e imágenes; semántica del listado |
+| `src/adapters/in-memory/` | Modificado | Mismo modelo; datos ficticios ampliados |
+| `src/composition/catalog.ts` | Modificado | Selección de la fuente sin reemplazo silencioso |
+| `src/app/` | Modificado | Tarjeta, galería, navegación, páginas de subcategoría, `error.tsx` |
+| `next.config.ts` | Modificado | Imágenes desde el Storage local |
+| `tests/`, `vitest.config.mts`, `playwright.config.ts` | Modificado | Pruebas de contrato, de acceso y e2e; comando de base de datos |
+| Cargador de la demo y ejemplo ficticio (ubicación definida en el diseño) | Nuevo | Valida, carga y elimina los datos demo |
+| `.gitignore` | Modificado | Estado local de Supabase, archivo de datos demo y fotos |
+| `package.json`, lockfile | Modificado | Cliente y CLI de Supabase; scripts nuevos |
+| `README.md`, `openspec/config.yaml` | Modificado | Requisitos previos, comandos y estado actual |
 
-## Risks
+## Riesgos
 
-| Risk | Likelihood | Mitigation |
-|------|------------|------------|
-| Docker is not running, which blocks all database work | High | Check it before slice 1. Its daemon was off when last checked |
-| Supabase CLI behaves unexpectedly on this Windows setup | Medium | Verify start, reset and stop before writing the schema |
-| Exact stock or drafts leak through a wrong grant or policy | Medium | Revoke first, grant explicitly, and test denied reads |
-| Product and variant policies refer to each other and recurse | Medium | Design resolves it; an access test covers the case |
-| Photos of a draft can be opened by anyone who has the URL, if the bucket is public | Medium | Design chooses public or private access; if public, use unguessable names and document the limit |
-| End-to-end tests now need Docker, and there is no CI | High | Document it; keep `npm test` Docker-free |
-| The two adapters drift apart | Low | One contract suite runs against both |
-| One subcategory level is too shallow for clothing | Medium | Store the hierarchy as data; confirm with the owner before slice 4 |
-| The model does not suit the panel | Medium | Apply the owner-managed rules above; stage 4 proposal rechecks them |
-| Client data or secrets reach the public repository | Medium | Add the ignore rules before creating the demo file; check tracked files before each commit; no keys, phone numbers or real catalog prices in any artifact |
-| Demo prices or availability are taken for confirmed ones | Medium | Mandatory notice, placeholder stock, local use only |
-| Database or e2e tests erase the demo, because they share one local database | High | Design isolates the data or documents reloading; reload and check the demo before showing it |
-| Removing the demo deletes other data | Low | Removal targets demo records only, and a test covers it |
-| The demo file has transcription errors | Medium | Format validation, plus a manual check against the source |
+| Riesgo | Probabilidad | Mitigación |
+|--------|--------------|------------|
+| Docker no está en ejecución, lo que bloquea todo el trabajo de base de datos | Alta | Verificarlo antes de la porción 1. Su daemon estaba apagado en la última comprobación |
+| La CLI de Supabase se comporta de forma inesperada en este Windows | Media | Verificar inicio, reinicio y detención antes de escribir el esquema |
+| El stock exacto o los borradores se filtran por un permiso o una política erróneos | Media | Revocar primero, conceder explícitamente y probar las lecturas denegadas |
+| Las políticas de productos y variantes se referencian entre sí y entran en recursión | Media | Lo resuelve el diseño; una prueba de acceso cubre el caso |
+| Las fotos de un borrador las puede abrir cualquiera que tenga la URL, si el bucket es público | Media | El diseño elige acceso público o privado; si es público, usar nombres imposibles de adivinar y documentar el límite |
+| Las pruebas de extremo a extremo ahora necesitan Docker, y no hay CI | Alta | Documentarlo; mantener `npm test` sin Docker |
+| Los dos adaptadores divergen | Baja | Una sola suite de contrato se ejecuta contra ambos |
+| Un nivel de subcategoría es demasiado poco para la indumentaria | Media | Guardar la jerarquía como datos; confirmarlo con el dueño antes de la porción 4 |
+| El modelo no se adapta al panel | Media | Aplicar las reglas de datos administrados por el dueño; la propuesta de la etapa 5 vuelve a revisarlas |
+| Datos de clientes o secretos llegan al repositorio público | Media | Agregar las reglas de exclusión antes de crear el archivo demo; revisar los archivos versionados antes de cada commit; ningún artefacto con claves, teléfonos ni precios reales del catálogo |
+| Los precios o la disponibilidad de la demo se toman como confirmados | Media | Aviso obligatorio, stock provisorio, solo uso local |
+| Las pruebas de base de datos o e2e borran la demo, porque comparten una base de datos local | Alta | El diseño aísla los datos o documenta la recarga; recargar y revisar la demo antes de mostrarla |
+| Eliminar la demo borra otros datos | Baja | La eliminación apunta solo a registros demo, y una prueba lo cubre |
+| El archivo demo tiene errores de transcripción | Media | Validación del formato, más una revisión manual contra el origen |
 
-## Rollback Plan
+## Plan de reversión
 
-Only a local database with fictional and demo data is affected. There is no production system or customer data to recover.
+Solo se ve afectada una base de datos local con datos ficticios y demo. No hay sistema en producción ni datos de clientes que recuperar.
 
-- **Demo data:** run the removal command, or rebuild the local database. The local demo file and photos remain until someone deletes them.
-- **One slice:** revert its commits, in reverse order (6 to 1), then rebuild the local database from the remaining migrations. Remove the demo data before reverting slice 6, and keep its ignore rules while the local files exist.
-- **Data source only:** reverting slice 2 returns the site to the in-memory source and makes the e2e tests Docker-free again. Slices 3 to 6 must be reverted first.
-- **Whole change:** revert all slices, stop the local stack, and remove the local env values. Then run lint, typecheck, `npm test`, e2e and build.
-- **Specs:** if the change was archived, also revert the merged deltas.
+- **Datos demo:** ejecutar el comando de eliminación o reconstruir la base de datos local. El archivo demo local y las fotos quedan hasta que alguien los borre.
+- **Una porción:** revertir sus commits en orden inverso (de 6 a 1) y reconstruir la base de datos local con las migraciones restantes. Eliminar los datos demo antes de revertir la porción 6 y conservar sus reglas de exclusión mientras existan los archivos locales.
+- **Solo la fuente de datos:** revertir la porción 2 devuelve el sitio a la fuente en memoria y hace que las pruebas e2e vuelvan a no necesitar Docker. Primero hay que revertir las porciones 3 a 6.
+- **Todo el cambio:** revertir todas las porciones, detener el entorno local y quitar los valores env locales. Luego ejecutar lint, verificación de tipos, `npm test`, e2e y compilación.
+- **Especificaciones:** si el cambio se archivó, revertir también los deltas fusionados.
 
-Rebuilding the local database deletes anything typed into it by hand. **This rollback stops being sufficient once real data exists.** Stage 7 must define backups and forward migrations.
+Reconstruir la base de datos local borra todo lo que se haya escrito en ella a mano. **Esta reversión deja de ser suficiente cuando existan datos reales.** La etapa 7 debe definir copias de respaldo y migraciones hacia adelante.
 
-## Dependencies
+## Dependencias
 
-- Docker Desktop running at apply time.
-- The user creates the `.env*` files by hand, including `.env.example`. Agents never read or write them. Design will list the variable names; `.env.example` holds no secret values.
-- User approval of the slicing before apply.
-- For slice 6, the owner's catalog as the source of the local demo file. The loader and its tests do not need it.
+- Docker Desktop en ejecución durante apply.
+- El usuario crea los archivos `.env*` a mano, incluido `.env.example`. Los agentes nunca los leen ni los escriben. El diseño enumera los nombres de las variables; `.env.example` no tiene valores secretos.
+- Aprobación de la división en porciones por parte del usuario antes de apply.
+- Para la porción 6, el catálogo del dueño como origen del archivo demo local. El cargador y sus pruebas no lo necesitan.
 
-**Roadmap dependency:** the owner can use the panel only once a hosted environment exists. A local database is not reachable by him. The user decided to publish only once the project is finished, so the owner loads the definitive catalog at that point. The demo data must be removed before he starts, and the sample and demo notices retired once definitive products replace that data.
+**Dependencia de la hoja de ruta:** el dueño solo podrá usar el panel cuando exista un entorno alojado. No puede acceder a una base de datos local. El usuario decidió publicar solo cuando el proyecto esté terminado, así que el dueño carga el catálogo definitivo en ese momento. Los datos demo deben eliminarse antes de que empiece, y los avisos de muestra y de demostración deben retirarse cuando los productos definitivos reemplacen esos datos.
 
-## Open Questions
+## Preguntas abiertas
 
-None blocks specs or design.
+Ninguna bloquea las especificaciones ni el diseño.
 
-| Question | For | Default until answered |
+| Pregunta | Para | Valor por defecto hasta la respuesta |
 |---|---|---|
-| Should prices hide ",00"? The real catalog uses whole pesos | Owner | Keep two decimals, as the current spec requires |
-| Is one subcategory level enough, or does clothing also need a split such as tops and bottoms? | Owner | One level. Needed before slice 4 |
+| ¿Los precios deben ocultar ",00"? El catálogo real usa pesos enteros | Dueño | Mantener dos decimales, como exige la especificación actual |
+| ¿Alcanza un nivel de subcategoría, o la indumentaria necesita además una división como prendas superiores e inferiores? | Dueño | Un nivel. Se necesita antes de la porción 4 |
 
-## Success Criteria
+## Criterios de éxito
 
-- [ ] The same contract suite passes against the in-memory and Supabase adapters.
-- [ ] Listing, category and product pages are served from the local database, and a data change appears on the next request without a rebuild.
-- [ ] With the publishable key, reading exact stock, drafts, archived products or inactive variants fails or returns nothing, and every write is rejected.
-- [ ] A draft without variants or images can be stored and is not visible to visitors.
-- [ ] A new brand, subcategory, option or value appears on the site by changing data only.
-- [ ] A parent category lists its own products and those of its subcategories; a subcategory lists only its own.
-- [ ] Products without a brand, subcategory or image display correctly, with the placeholder where needed.
-- [ ] A database failure shows a Spanish error page with a 500 status; an unknown product still returns 404.
-- [ ] `npm test` and the build pass with Docker stopped and no env values; the database test command fails clearly in that state.
-- [ ] Lint, typecheck, `npm test`, database tests, e2e and build pass with the stack running.
-- [ ] Repository data is fictional, the matching notice is visible on every catalog page, and no secret, client data or demo photo is tracked.
-- [ ] The demo command loads a valid file, and running it twice gives the same catalog. An invalid file is rejected with a clear message and changes nothing.
-- [ ] The removal command deletes all demo data and leaves other data unchanged.
-- [ ] With the demo loaded, every catalog page shows the demonstration notice, and no description makes a health or performance claim.
-- [ ] No automated test reads the local demo file or needs it to exist.
-- [ ] RED was observed before GREEN for each new behavior.
-- [ ] Each slice stays within 400 authored lines, or the excess is approved by the user first.
+- [ ] La misma suite de contrato pasa contra los adaptadores en memoria y de Supabase.
+- [ ] Las páginas de listado, categoría y producto se sirven desde la base de datos local, y un cambio de datos aparece en la siguiente solicitud sin recompilar.
+- [ ] Con la clave publicable, leer el stock exacto, borradores, productos archivados o variantes inactivas falla o no devuelve nada, y toda escritura se rechaza.
+- [ ] Un borrador sin variantes ni imágenes se puede almacenar y no es visible para los visitantes.
+- [ ] Una marca, subcategoría, opción o valor nuevos aparecen en el sitio cambiando solo los datos.
+- [ ] Una categoría superior lista sus propios productos y los de sus subcategorías; una subcategoría lista solo los suyos.
+- [ ] Los productos sin marca, subcategoría o imagen se muestran correctamente, con el marcador de posición donde corresponde.
+- [ ] Un fallo de la base de datos muestra una página de error en español con estado 500; un producto desconocido sigue devolviendo 404.
+- [ ] `npm test` y la compilación pasan con Docker detenido y sin valores env; el comando de pruebas de base de datos falla claramente en ese estado.
+- [ ] Lint, verificación de tipos, `npm test`, pruebas de base de datos, e2e y compilación pasan con el entorno en ejecución.
+- [ ] Los datos del repositorio son ficticios, el aviso correspondiente está visible en todas las páginas del catálogo y no se versiona ningún secreto, dato de cliente ni foto demo.
+- [ ] El comando de demo carga un archivo válido, y ejecutarlo dos veces da el mismo catálogo. Un archivo no válido se rechaza con un mensaje claro y no cambia nada.
+- [ ] El comando de eliminación borra todos los datos demo y no cambia los demás datos.
+- [ ] Con la demo cargada, todas las páginas del catálogo muestran el aviso de demostración, y ninguna descripción hace afirmaciones sobre salud o rendimiento.
+- [ ] Ninguna prueba automatizada lee el archivo demo local ni necesita que exista.
+- [ ] Se observó RED antes de GREEN en cada comportamiento nuevo.
+- [ ] Cada porción se mantiene dentro de 400 líneas propias, o el usuario aprueba antes el exceso.

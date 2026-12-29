@@ -1,92 +1,92 @@
-# Delta for project-tooling
+# Delta de project-tooling
 
 ## MODIFIED Requirements
 
-### Requirement: Reproducible Installation
+### Requirement: Instalación reproducible
 
-The project MUST install with `npm ci` from a committed lockfile, using only the prerequisites documented in the README. Docker is a documented prerequisite for the local database, but installation MUST NOT require it to be running.
-(Previously: no Docker prerequisite.)
+El proyecto MUST instalarse con `npm ci` a partir de un lockfile versionado, usando solo los requisitos previos documentados en el README. Docker es un requisito previo documentado para la base de datos local, pero la instalación MUST NOT requerir que esté en ejecución.
+(Antes: no existía el requisito previo de Docker.)
 
-#### Scenario: Install from a fresh clone
+#### Scenario: Instalación desde un clon limpio
 
-- GIVEN a fresh clone on a machine with the documented prerequisites
-- WHEN the contributor runs `npm ci`
-- THEN the installation exits successfully
-- AND the lockfile is not modified
+- GIVEN un clon limpio en una máquina con los requisitos previos documentados
+- WHEN el colaborador ejecuta `npm ci`
+- THEN la instalación termina con éxito
+- AND el lockfile no se modifica
 
-#### Scenario: Install with Docker stopped
+#### Scenario: Instalar con Docker detenido
 
-- GIVEN a fresh clone and Docker not running
-- WHEN the contributor runs `npm ci`
-- THEN the installation exits successfully
+- GIVEN un clon limpio y Docker sin ejecutarse
+- WHEN el colaborador ejecuta `npm ci`
+- THEN la instalación termina con éxito
 
-### Requirement: Project Commands
+### Requirement: Comandos del proyecto
 
-The project MUST provide npm commands for development, lint, typecheck, unit tests, database tests, end-to-end tests, production build, local database start, reset and stop, and demo load and removal. The unit tests MUST run with `npm test` and the end-to-end tests with `npm run test:e2e`. Lint, typecheck, `npm test` and build MUST work with Docker stopped and no env values. Database tests and end-to-end tests MUST require the local database and MUST fail with a clear message, never skip, when it is not running. Each check command MUST exit with a non-zero status when it finds a failure.
-(Previously: no database, database test or demo commands, and no check depended on a local database.)
+El proyecto MUST ofrecer comandos npm para desarrollo, lint, verificación de tipos, pruebas unitarias, pruebas de base de datos, pruebas de extremo a extremo, compilación de producción, inicio, reinicio y detención de la base de datos local, y carga y eliminación de la demo. Las pruebas unitarias MUST ejecutarse con `npm test` y las de extremo a extremo con `npm run test:e2e`. Lint, la verificación de tipos, `npm test` y la compilación MUST funcionar con Docker detenido y sin valores env. Las pruebas de base de datos y las de extremo a extremo MUST requerir la base de datos local y MUST fallar con un mensaje claro, sin omitirse nunca, cuando no está en ejecución. Cada comando de verificación MUST terminar con un estado distinto de cero cuando encuentra un fallo.
+(Antes: no había comandos de base de datos, de pruebas de base de datos ni de demo, y ninguna verificación dependía de una base de datos local.)
 
-#### Scenario: All checks pass on the scaffold
+#### Scenario: Todas las verificaciones pasan sobre la base del proyecto
 
-- GIVEN an installed project with the documented test prerequisites and the local database running
-- WHEN the contributor runs lint, typecheck, unit tests, database tests, end-to-end tests and build
-- THEN every command exits successfully
+- GIVEN un proyecto instalado con los requisitos previos de prueba documentados y la base de datos local en ejecución
+- WHEN el colaborador ejecuta lint, la verificación de tipos, las pruebas unitarias, las pruebas de base de datos, las pruebas de extremo a extremo y la compilación
+- THEN todos los comandos terminan con éxito
 
-#### Scenario: Development server serves the application
+#### Scenario: El servidor de desarrollo sirve la aplicación
 
-- GIVEN an installed project
-- WHEN the contributor runs the development command and opens the home page
-- THEN the Spanish home page is served
+- GIVEN un proyecto instalado
+- WHEN el colaborador ejecuta el comando de desarrollo y abre la página de inicio
+- THEN se sirve la página de inicio en español
 
-#### Scenario: A failure is reported
+#### Scenario: Se informa un fallo
 
-- GIVEN a test with a failing assertion
-- WHEN the contributor runs the command that executes it
-- THEN the command exits with a non-zero status
+- GIVEN una prueba con una aserción que falla
+- WHEN el colaborador ejecuta el comando que la corre
+- THEN el comando termina con un estado distinto de cero
 
-#### Scenario: Docker-free checks
+#### Scenario: Verificaciones sin Docker
 
-- GIVEN Docker is stopped and no env values exist
-- WHEN the contributor runs lint, typecheck, `npm test` and build
-- THEN every command exits successfully
+- GIVEN Docker está detenido y no existen valores env
+- WHEN el colaborador ejecuta lint, la verificación de tipos, `npm test` y la compilación
+- THEN todos los comandos terminan con éxito
 
-#### Scenario: Database tests without a database
+#### Scenario: Pruebas de base de datos sin base de datos
 
-- GIVEN the local database is not running
-- WHEN the contributor runs the database test command
-- THEN it exits with a non-zero status and states that the database is unavailable
-- AND no test is reported as skipped or passed because of it
+- GIVEN la base de datos local no está en ejecución
+- WHEN el colaborador ejecuta el comando de pruebas de base de datos
+- THEN termina con un estado distinto de cero e indica que la base de datos no está disponible
+- AND ninguna prueba se informa como omitida ni como aprobada por ese motivo
 
-### Requirement: Contributor README
+### Requirement: README para colaboradores
 
-The repository MUST include a short README stating the prerequisites (including Docker), setup steps (including the local database, the env variables it needs and any test browser installation), available commands (including database, database test and demo commands), which checks need the local database, and the business-rule directory import rule. It MUST state that resetting the database and running tests may remove loaded demo data, if they do.
-(Previously: no database or demo information.)
+El repositorio MUST incluir un README breve que indique los requisitos previos (incluido Docker), los pasos de preparación (incluidos la base de datos local, las variables env que necesita y la instalación de cualquier navegador de pruebas), los comandos disponibles (incluidos los de base de datos, pruebas de base de datos y demo), qué verificaciones necesitan la base de datos local y la regla de importaciones del directorio de reglas de negocio. MUST indicar que reiniciar la base de datos y ejecutar pruebas puede eliminar los datos demo cargados, si es así.
+(Antes: no había información sobre la base de datos ni la demo.)
 
-#### Scenario: Following the README
+#### Scenario: Seguir el README
 
-- GIVEN a contributor with a fresh clone and no prior project knowledge
-- WHEN they follow only the README
-- THEN they can install, run and test the project
-- AND they know which imports the business-rule directory forbids
+- GIVEN un colaborador con un clon limpio y sin conocimiento previo del proyecto
+- WHEN sigue únicamente el README
+- THEN puede instalar, ejecutar y probar el proyecto
+- AND sabe qué importaciones prohíbe el directorio de reglas de negocio
 
-#### Scenario: Demo instructions
+#### Scenario: Instrucciones de la demo
 
-- GIVEN a contributor with the local database running
-- WHEN they follow only the README
-- THEN they can load the example demo file and remove it
+- GIVEN un colaborador con la base de datos local en ejecución
+- WHEN sigue únicamente el README
+- THEN puede cargar el archivo demo de ejemplo y eliminarlo
 
-### Requirement: Repository Hygiene
+### Requirement: Higiene del repositorio
 
-Version control MUST ignore env files, installed dependencies, build and test output, local tool state, local database state, and the local demo file and photos. No secret, client data, local tool state or demo photo SHALL be tracked. An env example file MUST NOT be added unless the application needs a variable; if one is added, it MUST be tracked and MUST NOT contain secret values.
-(Previously: no local database state or demo files to ignore.)
+El control de versiones MUST ignorar los archivos env, las dependencias instaladas, la salida de compilación y de pruebas, el estado local de las herramientas, el estado local de la base de datos y el archivo y las fotos demo locales. Ningún secreto, dato de cliente, estado local de herramientas ni foto demo SHALL quedar versionado. MUST NOT agregarse un archivo env de ejemplo salvo que la aplicación necesite una variable; si se agrega, MUST estar versionado y MUST NOT contener valores secretos.
+(Antes: no había estado local de base de datos ni archivos demo que ignorar.)
 
-#### Scenario: Local files stay untracked
+#### Scenario: Los archivos locales quedan sin versionar
 
-- GIVEN local env files, dependencies, build output, test output and local tool state exist
-- WHEN the contributor inspects the version control status
-- THEN none of them are listed as candidates to commit
+- GIVEN existen archivos env locales, dependencias, salida de compilación, salida de pruebas y estado local de herramientas
+- WHEN el colaborador inspecciona el estado del control de versiones
+- THEN ninguno figura como candidato a confirmar en un commit
 
-#### Scenario: Database state and demo files stay untracked
+#### Scenario: El estado de la base de datos y los archivos demo quedan sin versionar
 
-- GIVEN a local database has been started and a demo file and photos exist
-- WHEN the contributor inspects the version control status
-- THEN neither database state nor demo files are listed as candidates to commit
+- GIVEN se inició una base de datos local y existen un archivo demo y fotos
+- WHEN el colaborador inspecciona el estado del control de versiones
+- THEN ni el estado de la base de datos ni los archivos demo figuran como candidatos a confirmar en un commit

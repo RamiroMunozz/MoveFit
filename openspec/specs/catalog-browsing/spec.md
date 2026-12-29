@@ -1,323 +1,323 @@
-# catalog-browsing Specification
+# Especificación de catalog-browsing
 
 ## Purpose
 
-Defines how a visitor browses MoveFit's public catalog: the product listing, category pages and product detail, with variants, prices in Argentine pesos (ARS) and availability. In this stage the catalog holds fictional sample data.
+Define cómo un visitante recorre el catálogo público de MoveFit: el listado de productos, las páginas de categoría y el detalle del producto, con variantes, precios en pesos argentinos (ARS) y disponibilidad. En esta etapa el catálogo contiene datos de muestra ficticios.
 
-## Definitions
+## Definiciones
 
-- **Published product**: a product marked as published that has at least one active variant. Only published products exist for visitors.
-- **Active variant**: a variant that is offered to visitors. An inactive variant does not exist for visitors.
-- **Available**: an active variant with stock greater than zero is available. A published product is available when at least one of its active variants is available.
-- **Option**: a named choice that distinguishes variants, such as flavor, weight, size or color. A product has zero, one or two options, in a defined order.
+- **Producto publicado**: un producto marcado como publicado que tiene al menos una variante activa. Para los visitantes solo existen los productos publicados.
+- **Variante activa**: una variante que se ofrece a los visitantes. Una variante inactiva no existe para ellos.
+- **Disponible**: una variante activa con stock mayor que cero está disponible. Un producto publicado está disponible cuando al menos una de sus variantes activas está disponible.
+- **Opción**: una elección con nombre que distingue variantes, como sabor, peso, talle o color. Un producto tiene cero, una o dos opciones, en un orden definido.
 
 ## Requirements
 
-### Requirement: Catalog Organization
+### Requirement: Organización del catálogo
 
-The catalog MUST have exactly three categories, without subcategories: "Suplementos", "Indumentaria" and "Accesorios". Each product MUST belong to exactly one of them. A product with no options MUST have exactly one variant. Active variants of a product MUST NOT repeat the same combination of option values.
+El catálogo MUST tener exactamente tres categorías, sin subcategorías: "Suplementos", "Indumentaria" y "Accesorios". Cada producto MUST pertenecer a exactamente una de ellas. Un producto sin opciones MUST tener exactamente una variante. Las variantes activas de un producto MUST NOT repetir la misma combinación de valores de opción.
 
-#### Scenario: Product appears in one category only
+#### Scenario: El producto aparece en una sola categoría
 
-- GIVEN a published product in "Indumentaria"
-- WHEN a visitor opens each of the three category pages
-- THEN the product appears on the "Indumentaria" page only
+- GIVEN un producto publicado en "Indumentaria"
+- WHEN un visitante abre cada una de las tres páginas de categoría
+- THEN el producto aparece solo en la página de "Indumentaria"
 
-### Requirement: Visibility of Products and Variants
+### Requirement: Visibilidad de productos y variantes
 
-Only published products SHALL be shown in the listing, category pages and product detail. A product that is not published, or has no active variant, MUST be treated as nonexistent. Inactive variants MUST NOT be shown and MUST NOT affect prices, option values or availability.
+Solo los productos publicados SHALL mostrarse en el listado, las páginas de categoría y el detalle del producto. Un producto que no está publicado, o que no tiene ninguna variante activa, MUST tratarse como inexistente. Las variantes inactivas MUST NOT mostrarse y MUST NOT afectar los precios, los valores de opción ni la disponibilidad.
 
-#### Scenario: Unpublished product is hidden
+#### Scenario: Un producto no publicado queda oculto
 
-- GIVEN a product that is not published
-- WHEN a visitor opens the listing and the product's category page
-- THEN the product is not shown
+- GIVEN un producto que no está publicado
+- WHEN un visitante abre el listado y la página de la categoría del producto
+- THEN el producto no se muestra
 
-#### Scenario: Product with only inactive variants
+#### Scenario: Producto con solo variantes inactivas
 
-- GIVEN a product marked as published whose variants are all inactive
-- WHEN a visitor browses the catalog or opens the product's URL
-- THEN the product is not listed
-- AND the URL responds as not found
+- GIVEN un producto marcado como publicado cuyas variantes están todas inactivas
+- WHEN un visitante recorre el catálogo o abre la URL del producto
+- THEN el producto no figura en el listado
+- AND la URL responde como no encontrada
 
-#### Scenario: Inactive variant is ignored
+#### Scenario: Se ignora una variante inactiva
 
-- GIVEN a published product whose cheapest variant is inactive
-- WHEN a visitor views it in the listing and in detail
-- THEN neither the price nor the option values of the inactive variant appear
+- GIVEN un producto publicado cuya variante más barata está inactiva
+- WHEN un visitante lo ve en el listado y en el detalle
+- THEN no aparecen ni el precio ni los valores de opción de la variante inactiva
 
-### Requirement: Product Listing
+### Requirement: Listado de productos
 
-The catalog MUST provide a listing of all published products. Each entry MUST show the product's name, an image, its listing price and, when the product is not available, the text "Sin stock". Each entry MUST lead to that product's detail page. The order of products MUST be the same across visits while the data does not change.
+El catálogo MUST ofrecer un listado de todos los productos publicados. Cada entrada MUST mostrar el nombre del producto, una imagen, su precio de listado y, cuando el producto no está disponible, el texto "Sin stock". Cada entrada MUST llevar a la página de detalle de ese producto. El orden de los productos MUST ser el mismo entre visitas mientras los datos no cambien.
 
-#### Scenario: Visitor opens the listing
+#### Scenario: Un visitante abre el listado
 
-- GIVEN published products in several categories
-- WHEN a visitor opens the listing
-- THEN every published product is shown with its name, image and price
-- AND each entry leads to its product detail
+- GIVEN productos publicados en varias categorías
+- WHEN un visitante abre el listado
+- THEN se muestra cada producto publicado con su nombre, imagen y precio
+- AND cada entrada lleva al detalle de su producto
 
-#### Scenario: Listing without products
+#### Scenario: Listado sin productos
 
-- GIVEN there are no published products
-- WHEN a visitor opens the listing
-- THEN a Spanish message states that there are no products to show
-- AND the response is not an error
+- GIVEN no hay productos publicados
+- WHEN un visitante abre el listado
+- THEN un mensaje en español indica que no hay productos para mostrar
+- AND la respuesta no es un error
 
-### Requirement: Category Pages
+### Requirement: Páginas de categoría
 
-Each category MUST have its own page with a stable URL that can be opened directly and shared. A category page MUST show only that category's published products, with the same entry content as the listing, and MUST identify the category by name. A known category without published products MUST show a Spanish empty message and MUST NOT respond as not found.
+Cada categoría MUST tener su propia página con una URL estable que se pueda abrir directamente y compartir. Una página de categoría MUST mostrar solo los productos publicados de esa categoría, con el mismo contenido por entrada que el listado, y MUST identificar la categoría por su nombre. Una categoría conocida sin productos publicados MUST mostrar un mensaje vacío en español y MUST NOT responder como no encontrada.
 
-#### Scenario: Open a shared category URL
+#### Scenario: Abrir una URL de categoría compartida
 
-- GIVEN the URL of the "Suplementos" page
-- WHEN a visitor opens it directly, without having visited another page
-- THEN the page is titled for "Suplementos"
-- AND it shows only the published products of that category
+- GIVEN la URL de la página de "Suplementos"
+- WHEN un visitante la abre directamente, sin haber visitado otra página
+- THEN la página lleva el título de "Suplementos"
+- AND muestra solo los productos publicados de esa categoría
 
-#### Scenario: Category with no published products
+#### Scenario: Categoría sin productos publicados
 
-- GIVEN a category whose products are all unpublished or that has none
-- WHEN a visitor opens its page
-- THEN a Spanish empty message is shown
-- AND navigation to the rest of the catalog remains available
+- GIVEN una categoría cuyos productos están todos sin publicar o que no tiene ninguno
+- WHEN un visitante abre su página
+- THEN se muestra un mensaje vacío en español
+- AND la navegación al resto del catálogo sigue disponible
 
-### Requirement: Price Display in ARS
+### Requirement: Presentación de precios en ARS
 
-Prices MUST be shown in Argentine pesos with Argentine formatting: peso sign, "." as thousands separator, "," as decimal separator and two decimals. Prices MUST be held as whole, non-negative amounts of centavos, and the shown value MUST equal the stored amount exactly. A price that is not a whole, non-negative number of centavos MUST be rejected and never shown.
+Los precios MUST mostrarse en pesos argentinos con el formato de Argentina: signo de peso, "." como separador de miles, "," como separador decimal y dos decimales. Los precios MUST guardarse como cantidades enteras y no negativas de centavos, y el valor mostrado MUST ser exactamente igual al monto almacenado. Un precio que no sea una cantidad entera y no negativa de centavos MUST rechazarse y no mostrarse nunca.
 
-#### Scenario: Argentine formatting
+#### Scenario: Formato argentino
 
-- GIVEN a variant priced at 1250050 centavos
-- WHEN its price is shown
-- THEN it reads as 12.500,50 pesos with the peso sign
+- GIVEN una variante con un precio de 1250050 centavos
+- WHEN se muestra su precio
+- THEN se lee como 12.500,50 pesos con el signo de peso
 
-#### Scenario: Invalid price
+#### Scenario: Precio no válido
 
-- GIVEN a price that is negative or has a fraction of a centavo
-- WHEN the catalog processes it
-- THEN it is rejected
+- GIVEN un precio negativo o con una fracción de centavo
+- WHEN el catálogo lo procesa
+- THEN se rechaza
 
-### Requirement: Listing Price
+### Requirement: Precio en el listado
 
-A listing entry's price MUST be derived from the product's available variants. When the product is not available, it MUST be derived from all its active variants. If the considered variants share one price, that price MUST be shown alone. If they differ, the lowest MUST be shown preceded by "Desde". A price range MUST NOT be shown.
+El precio de una entrada del listado MUST obtenerse de las variantes disponibles del producto. Cuando el producto no está disponible, MUST obtenerse de todas sus variantes activas. Si las variantes consideradas comparten un mismo precio, MUST mostrarse ese precio solo. Si difieren, MUST mostrarse el más bajo precedido de "Desde". MUST NOT mostrarse un rango de precios.
 
-#### Scenario: Variants with different prices
+#### Scenario: Variantes con precios distintos
 
-- GIVEN a product with available variants priced at 10.000 and 12.000 pesos
-- WHEN it is shown in a listing
-- THEN the entry reads "Desde" followed by the 10.000 pesos price
+- GIVEN un producto con variantes disponibles a 10.000 y 12.000 pesos
+- WHEN se muestra en un listado
+- THEN la entrada muestra "Desde" seguido del precio de 10.000 pesos
 
-#### Scenario: All variants share a price
+#### Scenario: Todas las variantes comparten un precio
 
-- GIVEN a product whose available variants all cost 8.000 pesos
-- WHEN it is shown in a listing
-- THEN the 8.000 pesos price is shown without "Desde"
+- GIVEN un producto cuyas variantes disponibles cuestan todas 8.000 pesos
+- WHEN se muestra en un listado
+- THEN se muestra el precio de 8.000 pesos sin "Desde"
 
-#### Scenario: Cheapest variant is out of stock
+#### Scenario: La variante más barata está sin stock
 
-- GIVEN a product with a 9.000 pesos variant without stock and an 11.000 pesos variant with stock
-- WHEN it is shown in a listing
-- THEN the 11.000 pesos price is shown without "Desde"
+- GIVEN un producto con una variante de 9.000 pesos sin stock y una variante de 11.000 pesos con stock
+- WHEN se muestra en un listado
+- THEN se muestra el precio de 11.000 pesos sin "Desde"
 
-#### Scenario: Every variant is out of stock
+#### Scenario: Todas las variantes están sin stock
 
-- GIVEN a product whose active variants cost 9.000 and 11.000 pesos and none has stock
-- WHEN it is shown in a listing
-- THEN the entry reads "Desde" followed by the 9.000 pesos price
-- AND it is marked "Sin stock"
+- GIVEN un producto cuyas variantes activas cuestan 9.000 y 11.000 pesos y ninguna tiene stock
+- WHEN se muestra en un listado
+- THEN la entrada muestra "Desde" seguido del precio de 9.000 pesos
+- AND queda marcada con "Sin stock"
 
-### Requirement: Product Detail
+### Requirement: Detalle del producto
 
-Each published product MUST have a detail page with a stable URL that can be opened directly and shared. The page MUST show the product's name, description, image, category and the price and availability of the selected variant. The price MUST be that variant's own price, without "Desde". Availability MUST be shown as "Disponible" or "Sin stock". An out-of-stock product MUST keep its detail page.
+Cada producto publicado MUST tener una página de detalle con una URL estable que se pueda abrir directamente y compartir. La página MUST mostrar el nombre, la descripción, la imagen y la categoría del producto, y el precio y la disponibilidad de la variante seleccionada. El precio MUST ser el propio de esa variante, sin "Desde". La disponibilidad MUST mostrarse como "Disponible" o "Sin stock". Un producto agotado MUST conservar su página de detalle.
 
-#### Scenario: Open a shared product URL
+#### Scenario: Abrir una URL de producto compartida
 
-- GIVEN the URL of a published product
-- WHEN a visitor opens it directly
-- THEN its name, description, image, price and availability are shown
+- GIVEN la URL de un producto publicado
+- WHEN un visitante la abre directamente
+- THEN se muestran su nombre, descripción, imagen, precio y disponibilidad
 
-#### Scenario: Every variant is out of stock
+#### Scenario: Todas las variantes están sin stock
 
-- GIVEN a published product with no available variant
-- WHEN a visitor opens its detail page
-- THEN the page is served with a price and "Sin stock"
-- AND its option values can still be selected
+- GIVEN un producto publicado sin ninguna variante disponible
+- WHEN un visitante abre su página de detalle
+- THEN la página se sirve con un precio y "Sin stock"
+- AND sus valores de opción todavía se pueden seleccionar
 
-#### Scenario: Product with a single default variant
+#### Scenario: Producto con una única variante predeterminada
 
-- GIVEN a published product without options
-- WHEN a visitor opens its detail page
-- THEN no variant selection control is shown
-- AND the price and availability of its variant are shown
+- GIVEN un producto publicado sin opciones
+- WHEN un visitante abre su página de detalle
+- THEN no se muestra ningún control de selección de variante
+- AND se muestran el precio y la disponibilidad de su variante
 
-### Requirement: Variant Selection
+### Requirement: Selección de variantes
 
-For a product with options, the detail page MUST let the visitor select a value for each option, showing the option's name and only values used by active variants. Selecting a value MUST update the shown price and availability to the resulting variant. A combination that exists but has no stock MUST remain selectable and show "Sin stock". An option value MAY be labeled "Sin stock" only when no active variant it can lead to is available: any variant with that value for the first option, or the variant combining it with the selected first value for the second option.
+En un producto con opciones, la página de detalle MUST permitir que el visitante seleccione un valor para cada opción, mostrando el nombre de la opción y solo los valores que usan las variantes activas. Al seleccionar un valor MUST actualizarse el precio y la disponibilidad mostrados según la variante resultante. Una combinación que existe pero no tiene stock MUST seguir siendo seleccionable y mostrar "Sin stock". Un valor de opción MAY etiquetarse como "Sin stock" solo cuando ninguna variante activa a la que puede conducir está disponible: cualquier variante con ese valor en la primera opción, o la variante que lo combina con el primer valor seleccionado en el caso de la segunda opción.
 
-#### Scenario: Selection updates price and availability
+#### Scenario: La selección actualiza precio y disponibilidad
 
-- GIVEN a product whose variants differ in price and stock
-- WHEN the visitor selects a different option value
-- THEN the price and availability change to those of the newly selected variant
+- GIVEN un producto cuyas variantes difieren en precio y stock
+- WHEN el visitante selecciona otro valor de opción
+- THEN el precio y la disponibilidad cambian a los de la variante recién seleccionada
 
-#### Scenario: Selecting an out-of-stock variant
+#### Scenario: Seleccionar una variante sin stock
 
-- GIVEN an existing variant without stock
-- WHEN the visitor selects it
-- THEN its price and "Sin stock" are shown
+- GIVEN una variante existente sin stock
+- WHEN el visitante la selecciona
+- THEN se muestran su precio y "Sin stock"
 
-#### Scenario: Value with stock in another combination
+#### Scenario: Valor con stock en otra combinación
 
-- GIVEN a flavor without stock in the selected weight but with stock in another weight
-- WHEN the visitor views the flavor options
-- THEN that flavor is not labeled "Sin stock"
+- GIVEN un sabor sin stock en el peso seleccionado pero con stock en otro peso
+- WHEN el visitante ve las opciones de sabor
+- THEN ese sabor no lleva la etiqueta "Sin stock"
 
-### Requirement: Initial Variant Selection
+### Requirement: Selección inicial de variante
 
-When a detail page opens, the first available variant in the product's defined variant order MUST be selected. If none is available, the first active variant MUST be selected. A shared product URL is not required to preserve another visitor's selection.
+Al abrir una página de detalle, MUST quedar seleccionada la primera variante disponible según el orden de variantes definido para el producto. Si ninguna está disponible, MUST seleccionarse la primera variante activa. No se exige que una URL de producto compartida conserve la selección de otro visitante.
 
-#### Scenario: First variant is out of stock
+#### Scenario: La primera variante está sin stock
 
-- GIVEN a product whose first active variant has no stock and whose second has stock
-- WHEN a visitor opens its detail page
-- THEN the second variant is selected and shown as "Disponible"
+- GIVEN un producto cuya primera variante activa no tiene stock y cuya segunda sí
+- WHEN un visitante abre su página de detalle
+- THEN la segunda variante queda seleccionada y se muestra como "Disponible"
 
-#### Scenario: No variant is available
+#### Scenario: Ninguna variante está disponible
 
-- GIVEN a product with no available variant
-- WHEN a visitor opens its detail page
-- THEN its first active variant is selected
+- GIVEN un producto sin ninguna variante disponible
+- WHEN un visitante abre su página de detalle
+- THEN queda seleccionada su primera variante activa
 
-### Requirement: Nonexistent Option Combinations
+### Requirement: Combinaciones de opciones inexistentes
 
-The page MUST always have an existing active variant selected. All values of the first option MUST be selectable. A value of the second option that does not combine with the selected first value MUST be shown as not selectable. When a change of the first value makes the selected second value impossible, the page MUST select the first available variant with the new first value, or the first active one if none is available.
+La página MUST tener siempre seleccionada una variante activa existente. Todos los valores de la primera opción MUST poder seleccionarse. Un valor de la segunda opción que no se combina con el primer valor seleccionado MUST mostrarse como no seleccionable. Cuando un cambio del primer valor vuelve imposible el segundo valor seleccionado, la página MUST seleccionar la primera variante disponible con el nuevo primer valor, o la primera activa si ninguna está disponible.
 
-#### Scenario: Missing combination cannot be selected
+#### Scenario: No se puede seleccionar una combinación faltante
 
-- GIVEN a product with variants "S / Negro", "S / Azul" and "M / Negro"
-- WHEN the visitor has "M" selected
-- THEN "Azul" is shown as not selectable
-- AND "S" remains selectable
+- GIVEN un producto con las variantes "S / Negro", "S / Azul" y "M / Negro"
+- WHEN el visitante tiene seleccionado "M"
+- THEN "Azul" se muestra como no seleccionable
+- AND "S" sigue siendo seleccionable
 
-#### Scenario: Selection adjusts to an existing combination
+#### Scenario: La selección se ajusta a una combinación existente
 
-- GIVEN the same product with "S / Azul" selected
-- WHEN the visitor selects "M"
-- THEN "M / Negro" becomes selected
-- AND its price and availability are shown
+- GIVEN el mismo producto con "S / Azul" seleccionado
+- WHEN el visitante selecciona "M"
+- THEN queda seleccionada "M / Negro"
+- AND se muestran su precio y disponibilidad
 
-### Requirement: Exact Stock Is Not Disclosed
+### Requirement: El stock exacto no se divulga
 
-The catalog MUST communicate only whether a variant or product is available. Exact stock quantities MUST NOT be sent to the visitor's browser, either as visible content or as page data.
+El catálogo MUST comunicar únicamente si una variante o un producto está disponible. Las cantidades exactas de stock MUST NOT enviarse al navegador del visitante, ni como contenido visible ni como datos de la página.
 
-#### Scenario: Inspecting what the browser receives
+#### Scenario: Inspeccionar lo que recibe el navegador
 
-- GIVEN a variant with a distinctive stock quantity
-- WHEN a visitor loads its detail page and the content and data received are inspected
-- THEN the quantity is not present
-- AND only availability is indicated
+- GIVEN una variante con una cantidad de stock distintiva
+- WHEN un visitante carga su página de detalle y se inspeccionan el contenido y los datos recibidos
+- THEN la cantidad no está presente
+- AND solo se indica la disponibilidad
 
-### Requirement: Not-Found Responses
+### Requirement: Respuestas de página no encontrada
 
-A URL for an unknown category, an unknown product or a product that is not published MUST respond with HTTP status 404 and a page in Spanish that offers a way back to the catalog. The response MUST NOT reveal whether an unpublished product exists.
+Una URL de una categoría desconocida, de un producto desconocido o de un producto no publicado MUST responder con el estado HTTP 404 y una página en español que ofrezca una forma de volver al catálogo. La respuesta MUST NOT revelar si existe un producto no publicado.
 
-#### Scenario: Unknown product or category
+#### Scenario: Producto o categoría desconocidos
 
-- GIVEN no product or category matches a URL
-- WHEN a visitor opens it
-- THEN the response status is 404
-- AND a Spanish not-found page with a link to the catalog is shown
+- GIVEN ningún producto ni categoría coincide con una URL
+- WHEN un visitante la abre
+- THEN el estado de la respuesta es 404
+- AND se muestra una página de no encontrado en español con un enlace al catálogo
 
-#### Scenario: Unpublished product by direct URL
+#### Scenario: Producto no publicado por URL directa
 
-- GIVEN a product that is not published
-- WHEN a visitor opens its URL
-- THEN the response is the same not-found response as for an unknown product
+- GIVEN un producto que no está publicado
+- WHEN un visitante abre su URL
+- THEN la respuesta es la misma respuesta de no encontrado que para un producto desconocido
 
-### Requirement: Catalog Navigation
+### Requirement: Navegación del catálogo
 
-The home page MUST link to the catalog. The listing and category pages MUST link to all three categories and to the full listing. A product detail page MUST link to its category and to the full listing.
+La página de inicio MUST enlazar al catálogo. El listado y las páginas de categoría MUST enlazar a las tres categorías y al listado completo. Una página de detalle de producto MUST enlazar a su categoría y al listado completo.
 
-#### Scenario: From the home page to a product
+#### Scenario: De la página de inicio a un producto
 
-- GIVEN a visitor on the home page
-- WHEN they follow links only
-- THEN they can reach the listing, each of the three categories and a product detail
+- GIVEN un visitante en la página de inicio
+- WHEN solo sigue enlaces
+- THEN puede llegar al listado, a cada una de las tres categorías y a un detalle de producto
 
-#### Scenario: Returning from a product
+#### Scenario: Volver desde un producto
 
-- GIVEN a visitor who opened a shared product URL
-- WHEN they use the page's category link
-- THEN that category's page is shown
+- GIVEN un visitante que abrió una URL de producto compartida
+- WHEN usa el enlace de categoría de la página
+- THEN se muestra la página de esa categoría
 
-### Requirement: Sample Data Notice and Content
+### Requirement: Aviso y contenido de los datos de muestra
 
-The listing, category pages and product detail pages MUST show a visible notice in Spanish stating that the products and prices are examples. Sample products MUST be fictional, MUST NOT use real third-party brands and MUST NOT make health or performance claims. Images MUST be neutral placeholders.
+El listado, las páginas de categoría y las de detalle de producto MUST mostrar un aviso visible en español que indique que los productos y los precios son ejemplos. Los productos de muestra MUST ser ficticios, MUST NOT usar marcas reales de terceros y MUST NOT hacer afirmaciones sobre salud o rendimiento. Las imágenes MUST ser marcadores de posición neutros.
 
-#### Scenario: Notice on catalog pages
+#### Scenario: Aviso en las páginas del catálogo
 
-- GIVEN the application with sample data
-- WHEN a visitor opens the listing, any category page or any product detail
-- THEN the sample-data notice is visible
+- GIVEN la aplicación con datos de muestra
+- WHEN un visitante abre el listado, cualquier página de categoría o cualquier detalle de producto
+- THEN el aviso de datos de muestra está visible
 
-### Requirement: Sample Data Coverage
+### Requirement: Cobertura de los datos de muestra
 
-The sample data MUST include at least one published product in each category, a product with two options, a product without options, a product whose variants differ in price, a product with no available variant, a missing option combination and an unpublished product.
+Los datos de muestra MUST incluir al menos un producto publicado en cada categoría, un producto con dos opciones, un producto sin opciones, un producto cuyas variantes difieran en precio, un producto sin ninguna variante disponible, una combinación de opciones faltante y un producto no publicado.
 
-#### Scenario: Behaviors can be demonstrated
+#### Scenario: Los comportamientos se pueden demostrar
 
-- GIVEN the application with sample data
-- WHEN the catalog and its sample products are reviewed
-- THEN each listed case is present
+- GIVEN la aplicación con datos de muestra
+- WHEN se revisan el catálogo y sus productos de muestra
+- THEN está presente cada uno de los casos enumerados
 
-### Requirement: Accessible Browsing
+### Requirement: Navegación accesible
 
-Catalog pages MUST declare Spanish as their language. All links and variant selection MUST be operable with the keyboard alone, with a visible focus indicator. Each selection group MUST expose its option name, and each value its selected and not-selectable state, to assistive technology. Changes of price and availability after a selection MUST be announced to screen readers. No state SHALL be conveyed by color alone. Every product image MUST have a Spanish text alternative that identifies the product.
+Las páginas del catálogo MUST declarar el español como idioma. Todos los enlaces y la selección de variantes MUST poder operarse solo con el teclado, con un indicador de foco visible. Cada grupo de selección MUST exponer a las tecnologías de asistencia el nombre de su opción, y cada valor su estado de seleccionado y de no seleccionable. Los cambios de precio y disponibilidad tras una selección MUST anunciarse a los lectores de pantalla. Ningún estado SHALL transmitirse solo mediante el color. Cada imagen de producto MUST tener un texto alternativo en español que identifique el producto.
 
-#### Scenario: Keyboard-only variant selection
+#### Scenario: Selección de variantes solo con teclado
 
-- GIVEN a product with options and a visitor using only the keyboard
-- WHEN they move to an option group and choose another value
-- THEN the selection changes and price and availability update
-- AND the focus position stays visible
+- GIVEN un producto con opciones y un visitante que usa solo el teclado
+- WHEN se desplaza a un grupo de opciones y elige otro valor
+- THEN cambia la selección y se actualizan el precio y la disponibilidad
+- AND la posición del foco sigue visible
 
-#### Scenario: Screen reader information
+#### Scenario: Información para lectores de pantalla
 
-- GIVEN a product detail page with options
-- WHEN its controls and image are inspected through the accessibility tree
-- THEN each group has its option name and each value reports its state
-- AND the image has a text alternative
-- AND price and availability updates are announced
+- GIVEN una página de detalle de un producto con opciones
+- WHEN se inspeccionan sus controles y su imagen mediante el árbol de accesibilidad
+- THEN cada grupo tiene el nombre de su opción y cada valor informa su estado
+- AND la imagen tiene un texto alternativo
+- AND las actualizaciones de precio y disponibilidad se anuncian
 
-### Requirement: Mobile Usability
+### Requirement: Usabilidad en móviles
 
-The home page and catalog pages MUST be usable on a viewport 360 CSS pixels wide: content MUST fit without horizontal scrolling, and links and variant controls used to navigate or select SHOULD be at least 24 by 24 CSS pixels.
+La página de inicio y las páginas del catálogo MUST poder usarse en un viewport de 360 píxeles CSS de ancho: el contenido MUST caber sin desplazamiento horizontal, y los enlaces y controles de variante usados para navegar o seleccionar SHOULD medir al menos 24 por 24 píxeles CSS.
 
-#### Scenario: Browsing on a narrow screen
+#### Scenario: Recorrido en una pantalla angosta
 
-- GIVEN a viewport 360 CSS pixels wide
-- WHEN a visitor browses from the home page to a product and selects a variant
-- THEN no page requires horizontal scrolling
-- AND every step can be completed by touch
+- GIVEN un viewport de 360 píxeles CSS de ancho
+- WHEN un visitante navega desde la página de inicio hasta un producto y selecciona una variante
+- THEN ninguna página requiere desplazamiento horizontal
+- AND cada paso se puede completar con toques
 
-### Requirement: Current Catalog Data
+### Requirement: Datos del catálogo actualizados
 
-Catalog pages MUST show the catalog data as it is when the page is requested, not as it was when the application was built. Building the application MUST NOT require a database or secret.
+Las páginas del catálogo MUST mostrar los datos tal como están en el momento en que se solicita la página, no como estaban cuando se compiló la aplicación. Compilar la aplicación MUST NOT requerir una base de datos ni un secreto.
 
-#### Scenario: Pages are not frozen at build time
+#### Scenario: Las páginas no quedan fijadas al compilar
 
-- GIVEN a production build made without a database or secret
-- WHEN the build's route report is inspected
-- THEN the listing, category and product detail pages are reported as rendered per request
+- GIVEN una compilación de producción hecha sin base de datos ni secretos
+- WHEN se inspecciona el informe de rutas de la compilación
+- THEN las páginas de listado, categoría y detalle de producto figuran como renderizadas en cada solicitud
 
-### Requirement: Source-Independent Catalog Behavior
+### Requirement: Comportamiento del catálogo independiente de la fuente
 
-The behavior in this specification MUST NOT depend on where catalog data is stored. The expectations on a catalog data source MUST be verifiable by automated tests that do not depend on the current in-memory source, so another source can be verified against the same tests.
+El comportamiento de esta especificación MUST NOT depender de dónde se almacenan los datos del catálogo. Las expectativas sobre una fuente de datos del catálogo MUST poder verificarse con pruebas automatizadas que no dependan de la fuente actual en memoria, de modo que otra fuente pueda verificarse con las mismas pruebas.
 
-#### Scenario: Verifying a data source
+#### Scenario: Verificar una fuente de datos
 
-- GIVEN the data source test suite
-- WHEN it runs against the in-memory source
-- THEN all tests pass
-- AND no test relies on details specific to that source
+- GIVEN la suite de pruebas de fuentes de datos
+- WHEN se ejecuta contra la fuente en memoria
+- THEN todas las pruebas pasan
+- AND ninguna prueba depende de detalles propios de esa fuente

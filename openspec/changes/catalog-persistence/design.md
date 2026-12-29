@@ -1,90 +1,94 @@
-# Design: Catalog Persistence
+# Diseño: persistencia del catálogo
 
-## Technical Approach
+## Enfoque técnico
 
-A Supabase adapter implements the existing `CatalogRepository` port with the publishable key. Postgres decides what is public: column grants hide stock, and row-level security (RLS) hides everything unpublished. The adapter still builds products through `createProduct`.
+Un adaptador de Supabase implementa el puerto `CatalogRepository` existente con la clave publicable. Postgres decide qué es público: los permisos por columna ocultan el stock y la seguridad por filas (RLS) oculta todo lo no publicado. El adaptador sigue construyendo los productos con `createProduct`.
 
-One TypeScript writer stores fictional, test and demo data over a direct local Postgres connection, in one transaction. Every stored row says where it came from (`origin`), which drives the notice, demo removal and the guard that stops tests from erasing a loaded demo.
+Un único escritor en TypeScript almacena los datos ficticios, de prueba y demo mediante una conexión directa a la base de datos Postgres local, en una sola transacción. Cada fila almacenada indica de dónde proviene (`origin`), lo que gobierna el aviso, la eliminación de la demo y la guarda que impide que las pruebas borren una demo cargada.
 
-Everything here is for local use. Hosting is the last roadmap stage (7), so hosted concerns appear only as [notes](#notes-for-later-stages).
+Todo lo de aquí es de uso local. El hosting es la última etapa de la hoja de ruta (7), así que los temas de alojamiento aparecen solo como [notas](#notas-para-etapas-posteriores).
 
-**Evidence.** *Docs* means `node_modules/next/dist/docs/app/` for the installed Next.js 16.5.3. *Source* means installed package code. *Explore* means the sources listed in `explore.md`. Nothing was executed and no web access was available. Supabase, PostgREST, Storage and Postgres behavior tagged **[V#]** must be [verified in apply](#checks-to-run-in-apply).
+**Evidencia.** *Documentación* significa `node_modules/next/dist/docs/app/` de Next.js 16.5.3 instalado. *Código fuente* significa el código de los paquetes instalados. *Exploración* significa las fuentes enumeradas en `explore.md`. No se ejecutó nada y no había acceso web. El comportamiento de Supabase, PostgREST, Storage y Postgres marcado **[V#]** debe [verificarse en apply](#verificaciones-a-ejecutar-en-apply).
 
-### Decisions at a glance
+### Regla de idioma
 
-| # | Question | Answer |
+Los textos del proyecto se escriben en español. Los nombres ya existentes en inglés (código, tablas, columnas, comandos) se mantienen. Los nombres nuevos propios se escriben en español, en ASCII (sin acentos ni ñ), con snake_case en SQL y el estilo de mayúsculas existente en el resto; se conservan los nombres que exige el framework (`error.tsx`, `route.ts`, `page.tsx`). Si se amplía un tipo existente en inglés, solo el campo nuevo va en español. El [glosario de nombres](#glosario-de-nombres-nuevos) fija las equivalencias.
+
+### Decisiones de un vistazo
+
+| # | Pregunta | Respuesta |
 |---|---|---|
-| 1 | Schema | Five tables in the end; options and values are `text[]`; variant ids are `uuid` |
-| 2 | Hidden stock and drafts | Column grants to `anon` only, RLS, one private helper function |
-| 3 | Drafts | Only a name is required; a check and a deferred trigger guard publication |
-| 4 | Subcategories | `/categorias/<category>/<subcategory>`; wrong parent is 404 |
-| 5 | Images | Private bucket, served by the app at `/imagenes/...` |
-| 6 | Notice | Derived from visible demo rows through the port |
-| 7 | Test isolation | One database; tests refuse to run over demo or hand-entered data |
-| 8 | Demo | JSON file in `/demo/`; a load replaces the previous demo and the fictional data |
-| 9 | Failure | 500 with a Spanish page; never 404, never sample data |
-| 10 | Tests | One contract suite, two adapters; `npm run test:db` needs Docker |
-| 11 | Stage 4 | Adds a role check, grants and policies; no table changes |
+| 1 | Esquema | Cinco tablas al final; opciones y valores son `text[]`; los ids de variante son `uuid` |
+| 2 | Stock oculto y borradores | Permisos por columna solo para `anon`, RLS, una función auxiliar privada |
+| 3 | Borradores | Solo se exige el nombre; un check y un trigger diferido protegen la publicación |
+| 4 | Subcategorías | `/categorias/<categoria>/<subcategoria>`; categoría superior equivocada da 404 |
+| 5 | Imágenes | Bucket privado, servidas por la aplicación en `/imagenes/...` |
+| 6 | Aviso | Derivado de las filas demo visibles a través del puerto |
+| 7 | Aislamiento de pruebas | Una base de datos; las pruebas se niegan a correr sobre datos demo o ingresados a mano |
+| 8 | Demo | Archivo JSON en `/demo/`; una carga reemplaza la demo anterior y los datos ficticios |
+| 9 | Fallo | 500 con una página en español; nunca 404, nunca datos de muestra |
+| 10 | Pruebas | Una suite de contrato, dos adaptadores; `npm run test:db` necesita Docker |
+| 11 | Etapa 5 | Agrega una verificación de rol, permisos y políticas; sin cambios de tablas |
 
-## Architecture Decisions
+## Decisiones de arquitectura
 
-### Decision 1: Schema
+### Decisión 1: Esquema
 
-**Choice**: small tables, with rules expressed as constraints. Slice numbers show when each part arrives.
+**Elección**: tablas pequeñas, con las reglas expresadas como restricciones. Los números de porción indican cuándo llega cada parte.
 
-| Table | Columns | Slice |
+| Tabla | Columnas | Porción |
 |---|---|---|
 | `categories` | `id uuid`, `slug`, `name`, `position`, `origin` | 1 |
-| | `parent_id`, `parent_is_top`, `is_top` | 4 |
-| `products` | `id uuid`, `slug` null, `name`, `description` default `''`, `category_id` null, `status`, `option_names text[]`, `position`, `origin` | 1 |
-| | `brand_id` null | 3 |
-| | `subcategory_id` null, `category_is_top` | 4 |
-| `variants` | `id uuid`, `product_id`, `option_values text[]`, `price_centavos numeric`, `stock numeric`, `in_stock` generated, `is_active`, `position` | 1 |
-| `brands` | `id uuid`, `name`, `origin` | 3 |
-| `product_images` | `id uuid`, `product_id`, `path`, `alt` null, `position` | 5 |
+| | `padre_id`, `padre_es_principal`, `es_principal` | 4 |
+| `products` | `id uuid`, `slug` null, `name`, `description` por defecto `''`, `category_id` null, `status`, `option_names text[]`, `position`, `origin` | 1 |
+| | `marca_id` null | 3 |
+| | `subcategoria_id` null, `categoria_es_principal` | 4 |
+| `variants` | `id uuid`, `product_id`, `option_values text[]`, `price_centavos numeric`, `stock numeric`, `in_stock` generada, `is_active`, `position` | 1 |
+| `marcas` | `id uuid`, `nombre`, `origen` | 3 |
+| `imagenes_producto` | `id uuid`, `producto_id`, `ruta`, `texto_alternativo` null, `posicion` | 5 |
 
-Constraints:
+Restricciones:
 
-| Rule | Enforcement |
+| Regla | Cómo se exige |
 |---|---|
-| Status is draft, published or archived | `check` on `text` |
-| Origin is `store`, `sample` or `demo`; default `store` | `check` on `text` |
-| Whole, non-negative price within JavaScript's safe range | `numeric not null check (price_centavos = trunc(price_centavos) and price_centavos between 0 and 9007199254740991)` |
-| Whole, non-negative stock | `numeric not null default 0 check (stock = trunc(stock) and stock between 0 and 1000000)` |
-| Availability | `in_stock boolean generated always as (stock > 0) stored` |
-| Zero to two options, one-dimensional, no null or empty text | `check` on each array |
-| Active variants do not repeat a combination; no options means one active variant | Partial unique index on `(product_id, option_values) where is_active` |
-| Slug format, when present | `check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$')` |
-| Product slug is unique | `unique`; several drafts may have none |
-| Brand name is unique, ignoring case | Unique index on `lower(name)` |
+| El estado es borrador, publicado o archivado (`draft`, `published`, `archived`) | `check` sobre `text` |
+| El origen es `store`, `sample` o `demo`; por defecto `store` | `check` sobre `text` |
+| Precio entero, no negativo y dentro del rango seguro de JavaScript | `numeric not null check (price_centavos = trunc(price_centavos) and price_centavos between 0 and 9007199254740991)` |
+| Stock entero y no negativo | `numeric not null default 0 check (stock = trunc(stock) and stock between 0 and 1000000)` |
+| Disponibilidad | `in_stock boolean generated always as (stock > 0) stored` |
+| De cero a dos opciones, de una dimensión, sin nulos ni texto vacío | `check` en cada arreglo |
+| Las variantes activas no repiten una combinación; sin opciones significa una variante activa | Índice único parcial sobre `(product_id, option_values) where is_active` |
+| Formato del slug, cuando existe | `check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$')` |
+| El slug del producto es único | `unique`; varios borradores pueden no tener ninguno |
+| El nombre de la marca es único, sin distinguir mayúsculas | Índice único sobre `lower(nombre)` |
 
-**Why `numeric`**: writing `100.5` to an integer column rounds it before any check runs, so the fraction would be stored as a different value. An unconstrained `numeric` keeps the fraction and the check rejects it. The upper bounds also reject `NaN` and infinity.
+**Por qué `numeric`**: escribir `100.5` en una columna integer lo redondea antes de que corra cualquier check, así que la fracción se almacenaría como otro valor. Un `numeric` sin restricciones conserva la fracción y el check la rechaza. Los límites superiores también rechazan `NaN` e infinito.
 
-**Effect on readers**: the API returns `numeric` as a JSON number **[V1]**, so the adapter's row type stays `price_centavos: number` and `centavos()` validates it again. The local `postgres` client returns `numeric` as text, so tools and tests convert it before comparing.
+**Efecto en quienes leen**: la API devuelve `numeric` como número JSON **[V1]**, así que el tipo de fila del adaptador sigue siendo `price_centavos: number` y `centavos()` lo vuelve a validar. El cliente local `postgres` devuelve `numeric` como texto, así que las herramientas y las pruebas lo convierten antes de comparar.
 
-**Positions** are plain integers and need not be unique, so reordering never fights a constraint. Reads order by `position, id`, which is always deterministic.
+**Las posiciones** son enteros simples y no necesitan ser únicas, así que reordenar nunca choca con una restricción. Las lecturas ordenan por `position, id`, que siempre es determinista.
 
-**Variant ids** come from `gen_random_uuid()`, or from the loader. The sample catalog uses readable text ids today, so slice 2 replaces them with fixed UUIDs in the sample data and in the e2e tests. Variants are deactivated, not deleted. Deleting a product cascades to its variants and image rows; only the local tools do that.
+**Los ids de variante** provienen de `gen_random_uuid()` o del cargador. Hoy el catálogo de muestra usa ids de texto legibles, así que la porción 2 los reemplaza por UUID fijos en los datos de muestra y en las pruebas e2e. Las variantes se desactivan, no se eliminan. Eliminar un producto borra en cascada sus variantes y filas de imagen; solo las herramientas locales hacen eso.
 
-**The three top categories** are inserted by the base migration, so every database has them, with origin `store`. The writer inserts any that are missing, with the names and positions in the sample catalog, and leaves existing ones unchanged. A database test checks that the migration and the sample catalog agree. Nothing except a test run deletes a top category.
+**Las tres categorías principales** las inserta la migración base, así que toda base de datos las tiene, con origen `store`. El escritor inserta las que falten, con los nombres y posiciones del catálogo de muestra, y deja las existentes sin cambios. Una prueba de base de datos verifica que la migración y el catálogo de muestra coincidan. Nada salvo una ejecución de pruebas elimina una categoría principal.
 
-**Alternatives considered**
+**Alternativas consideradas**
 
-- Normalized option and value tables: more joins and policies, with no benefit until images depend on a color.
-- Postgres enums: adding a value needs a migration.
-- Text variant ids, to avoid touching the e2e tests: the panel would have to invent them.
-- Unique positions: swapping two products would need a deferred constraint.
+- Tablas normalizadas de opciones y valores: más uniones y políticas, sin beneficio hasta que las imágenes dependan de un color.
+- Enums de Postgres: agregar un valor exige una migración.
+- Ids de variante de texto, para no tocar las pruebas e2e: el panel tendría que inventarlos.
+- Posiciones únicas: intercambiar dos productos necesitaría una restricción diferida.
 
-### Decision 2: Grants and row-level security
+### Decisión 2: Permisos y seguridad por filas
 
-**Choice**: revoke everything, then grant named columns to `anon`. `authenticated` and `service_role` get nothing on catalog tables in this change.
+**Elección**: revocar todo y luego conceder columnas nombradas a `anon`. `authenticated` y `service_role` no reciben nada sobre las tablas del catálogo en este cambio.
 
 ```sql
 create schema private;
 revoke all on schema private from public;
 grant usage on schema private to anon;
 
--- The only definition of "visitors may see this product".
+-- La única definición de "los visitantes pueden ver este producto".
 create function private.is_visible(target uuid) returns boolean
 language sql stable security definer set search_path = ''
 as $$
@@ -118,552 +122,582 @@ create policy "visitors read active variants" on public.variants
   for select to anon using (is_active and private.is_visible(product_id));
 ```
 
-Later slices follow the same pattern:
+Las porciones posteriores siguen el mismo patrón:
 
-| Slice | Grant to `anon` | Policy |
+| Porción | Permiso para `anon` | Política |
 |---|---|---|
-| 3 | `brands (id, name)`, `products (brand_id)` | A brand is visible if a visible product uses it |
-| 4 | `categories (parent_id, is_top)`, `products (subcategory_id, category_is_top)` | Unchanged |
-| 5 | `product_images (id, product_id, path, alt, position)` | `private.is_visible(product_id)` |
+| 3 | `marcas (id, nombre)`, `products (marca_id)` | Una marca es visible si la usa un producto visible |
+| 4 | `categories (padre_id, es_principal)`, `products (subcategoria_id, categoria_es_principal)` | Sin cambios |
+| 5 | `imagenes_producto (id, producto_id, ruta, texto_alternativo, posicion)` | `private.is_visible(producto_id)` |
 
-**No recursion**: policies never query each other's tables directly. The helper is owned by the migration role, which owns the tables, so RLS does not apply inside it **[V2]**. The brand policy reads `products`, whose policy only calls the helper.
+**Sin recursión**: las políticas nunca consultan directamente las tablas de las otras. El helper pertenece al rol de la migración, que es dueño de las tablas, así que RLS no se aplica dentro de él **[V2]**. La política de marcas lee `products`, cuya política solo llama al helper.
 
-**Exposure of the helper**: `private` is not among the API's exposed schemas, so it cannot be called as an RPC **[V2]**. It has an empty `search_path`, uses qualified names, and returns only a boolean about an id the caller already knows.
+**Exposición del helper**: `private` no está entre los esquemas que la API expone, así que no se puede llamar como RPC **[V2]**. Tiene `search_path` vacío, usa nombres calificados y solo devuelve un booleano sobre un id que quien llama ya conoce.
 
-**Stock** has no grant, so selecting, filtering and sorting on it are all denied. `select=*` is denied too, so the adapter names its columns. If Postgres requires a column grant for `is_active` because the policy mentions it **[V2]**, grant it: visitors only ever see rows where it is true.
+**El stock** no tiene permiso, así que seleccionar, filtrar y ordenar por él están denegados. `select=*` también se deniega, así que el adaptador nombra sus columnas. Si Postgres exige un permiso de columna sobre `is_active` porque la política la menciona **[V2]**, concederlo: los visitantes solo ven filas donde es verdadera.
 
-**Storage** (slice 5): the bucket `product-images` is private, limited to 5 MB and to JPEG, PNG and WebP. SVG is excluded.
+**Storage** (porción 5): el bucket `imagenes-producto` es privado, limitado a 5 MB y a JPEG, PNG y WebP. SVG queda excluido.
 
 ```sql
-create policy "visitors read images of visible products" on storage.objects
+create policy "visitantes leen imagenes de productos visibles" on storage.objects
   for select to anon using (
-    bucket_id = 'product-images' and exists (
-      select 1 from public.product_images i where i.path = storage.objects.name
+    bucket_id = 'imagenes-producto' and exists (
+      select 1 from public.imagenes_producto i where i.ruta = storage.objects.name
     )
   );
 ```
 
-The subquery runs under the visitor's own RLS, so a draft's image matches nothing. There are no insert, update or delete policies.
+La subconsulta se ejecuta bajo la RLS del propio visitante, así que la imagen de un borrador no coincide con nada. No hay políticas de inserción, actualización ni eliminación.
 
-**Structural guard**: a database test reads the system catalogs. It fails if any `public` table lacks RLS, or if the privileges of `anon` differ from an explicit list. A forgotten revoke in a later migration is caught there.
+**Guarda estructural**: una prueba de base de datos lee los catálogos del sistema. Falla si alguna tabla de `public` carece de RLS, o si los privilegios de `anon` difieren de una lista explícita. Un revoke olvidado en una migración posterior se detecta allí.
 
-**Alternatives considered**
+**Alternativas consideradas**
 
-- Definer views: filtering would live in the view, bypassing RLS (*explore*).
-- A separate stock table with a trigger: more moving parts for the same result.
-- Policies that query each other: infinite recursion.
-- Checking active variants only in the adapter: the API would reveal the product.
-- Granting reads to `authenticated` now: in stage 4 any signed-in account would inherit them.
+- Vistas "definer": el filtrado viviría en la vista, eludiendo RLS (*exploración*).
+- Una tabla de stock separada con un trigger: más piezas móviles para el mismo resultado.
+- Políticas que se consultan entre sí: recursión infinita.
+- Verificar las variantes activas solo en el adaptador: la API revelaría el producto.
+- Conceder lecturas a `authenticated` ahora: en la etapa 5 cualquier cuenta con sesión iniciada las heredaría.
 
-### Decision 3: Drafts, publication and malformed products
+### Decisión 3: Borradores, publicación y productos mal formados
 
-**A draft needs only a name.** Status, position and origin have values from the writer or defaults. Slug, description, category, subcategory, brand, options, variants and images may be missing.
+**Un borrador solo necesita un nombre.** El estado, la posición y el origen tienen valores del escritor o por defecto. El slug, la descripción, la categoría, la subcategoría, la marca, las opciones, las variantes y las imágenes pueden faltar.
 
-Publication is guarded in layers:
+La publicación se protege por capas:
 
-| Layer | Behavior |
+| Capa | Comportamiento |
 |---|---|
-| `check` on `products` | A published product must have a slug, a category and a non-blank description |
-| Deferred constraint trigger on `products` and `variants` | At commit, every **active** variant of a **published** product has one value per option; otherwise the write fails |
-| `private.is_visible` | A published product without active variants is stored but hidden, as the spec requires |
-| `createProduct` in the adapter | Last defense against data the database did not catch |
+| `check` en `products` | Un producto publicado debe tener slug, categoría y una descripción no vacía |
+| Trigger de restricción diferido en `products` y `variants` | Al confirmar, cada variante **activa** de un producto **publicado** tiene un valor por opción; si no, la escritura falla |
+| `private.is_visible` | Un producto publicado sin variantes activas se almacena pero queda oculto, como exige la especificación |
+| `createProduct` en el adaptador | Última defensa contra datos que la base de datos no detectó |
 
-The trigger is deferred so an option and its variants can change in one transaction. It ignores inactive variants, so old variants can keep their previous shape and id when an option is added. Its function lives in `private` as `security definer` with an empty `search_path`, so the result does not depend on who writes.
+El trigger es diferido para que una opción y sus variantes puedan cambiar en una transacción. Ignora las variantes inactivas, así que las variantes viejas pueden conservar su forma e id anteriores cuando se agrega una opción. Su función vive en `private` como `security definer` con `search_path` vacío, para que el resultado no dependa de quién escribe.
 
-**A malformed product does not break the listing.** When `createProduct` rejects a row:
+**Un producto mal formado no rompe el listado.** Cuando `createProduct` rechaza una fila:
 
-- Listings omit that product and report it to the server log with its slug.
-- The product's own page fails with 500. A 404 would claim that it does not exist.
+- Los listados omiten ese producto y lo informan en el log del servidor con su slug.
+- La página propia del producto falla con 500. Un 404 afirmaría que no existe.
 
-The adapter takes an `onInvalidProduct(slug, error)` callback that defaults to `console.error`, so tests can observe it. The in-memory adapter keeps failing when it is created, because its data is committed code.
+El adaptador recibe un callback `onInvalidProduct(slug, error)` que por defecto es `console.error`, para que las pruebas puedan observarlo. El adaptador en memoria sigue fallando al crearse, porque sus datos son código versionado.
 
-**Alternatives considered**: failing the whole listing (one bad row closes the shop); omitting silently (hides a fault); rejecting publication without an active variant (contradicts the spec, which defines that state as hidden).
+**Alternativas consideradas**: hacer fallar todo el listado (una fila mala cierra la tienda); omitir en silencio (oculta una falla); rechazar la publicación sin una variante activa (contradice la especificación, que define ese estado como oculto).
 
-### Decision 4: Subcategories
+### Decisión 4: Subcategorías
 
-**Choice**: a product stores its top category and, optionally, a subcategory. Composite foreign keys enforce the rules without triggers.
+**Elección**: un producto guarda su categoría principal y, opcionalmente, una subcategoría. Las claves foráneas compuestas hacen cumplir las reglas sin triggers.
 
 ```sql
 alter table public.categories
-  add column parent_id uuid,
-  add column parent_is_top boolean not null default true check (parent_is_top),
-  add column is_top boolean generated always as (parent_id is null) stored,
-  add unique (id, is_top),
-  add unique (id, parent_id),
-  -- The parent must itself be a top category: one level only.
-  add constraint categories_one_level foreign key (parent_id, parent_is_top)
-    references public.categories (id, is_top);
+  add column padre_id uuid,
+  add column padre_es_principal boolean not null default true check (padre_es_principal),
+  add column es_principal boolean generated always as (padre_id is null) stored,
+  add unique (id, es_principal),
+  add unique (id, padre_id),
+  -- La categoría superior debe ser a su vez principal: un solo nivel.
+  add constraint categorias_un_nivel foreign key (padre_id, padre_es_principal)
+    references public.categories (id, es_principal);
 
 alter table public.products
-  drop constraint products_category, -- slice 1; replaced below
-  add column subcategory_id uuid,
-  add column category_is_top boolean not null default true check (category_is_top),
-  add constraint products_top_category foreign key (category_id, category_is_top)
-    references public.categories (id, is_top),
-  add constraint products_subcategory foreign key (subcategory_id, category_id)
-    references public.categories (id, parent_id),
-  add check (subcategory_id is null or category_id is not null);
+  drop constraint products_category, -- porción 1; se reemplaza abajo
+  add column subcategoria_id uuid,
+  add column categoria_es_principal boolean not null default true check (categoria_es_principal),
+  add constraint products_categoria_principal foreign key (category_id, categoria_es_principal)
+    references public.categories (id, es_principal),
+  add constraint products_subcategoria foreign key (subcategoria_id, category_id)
+    references public.categories (id, padre_id),
+  add check (subcategoria_id is null or category_id is not null);
 ```
 
-Postgres skips a composite foreign key when one of its columns is null, which is what makes the parent and subcategory optional. If a generated column cannot be referenced this way **[V7]**, a trigger replaces `is_top`.
+Postgres omite una clave foránea compuesta cuando una de sus columnas es nula, y eso es lo que hace opcionales a la categoría superior y a la subcategoría. Si una columna generada no puede referenciarse así **[V7]**, un trigger reemplaza a `es_principal`.
 
-Two foreign keys from `products` to `categories` remain, so an embedded read is ambiguous without a hint. The adapter always names the constraint: `category:categories!products_top_category(...)` and `subcategory:categories!products_subcategory(...)`.
+Quedan dos claves foráneas de `products` a `categories`, así que una lectura incrustada es ambigua sin una indicación. El adaptador siempre nombra la restricción: `category:categories!products_categoria_principal(...)` y `subcategoria:categories!products_subcategoria(...)`.
 
-| Topic | Rule |
+| Tema | Regla |
 |---|---|
-| URLs | `/categorias/indumentaria` and `/categorias/indumentaria/mujer` |
-| 404 | Unknown category or subcategory; a subcategory under the wrong parent; a subcategory slug used as a top category |
-| Slug uniqueness | Unique among siblings: `unique nulls not distinct (parent_id, slug)` replaces the slice 1 constraint. It needs PostgreSQL 15 or later **[V0]** |
-| Category order | `position` among siblings |
-| Product order | One global order. A category or subcategory page is that order, filtered |
-| Parent listing | Products whose category matches, with or without a subcategory; each appears once |
-| Subcategory listing | Products whose subcategory matches |
+| URL | `/categorias/indumentaria` y `/categorias/indumentaria/mujer` |
+| 404 | Categoría o subcategoría desconocida; una subcategoría bajo la categoría superior equivocada; un slug de subcategoría usado como categoría principal |
+| Unicidad del slug | Único entre hermanas: `unique nulls not distinct (padre_id, slug)` reemplaza la restricción de la porción 1. Necesita PostgreSQL 15 o posterior **[V0]** |
+| Orden de categorías | `position` entre hermanas |
+| Orden de productos | Un único orden global. Una página de categoría o subcategoría es ese orden, filtrado |
+| Listado de la categoría superior | Productos cuya categoría coincide, con o sin subcategoría; cada uno aparece una vez |
+| Listado de subcategoría | Productos cuya subcategoría coincide |
 
-The port returns top categories with their subcategories nested. The filter takes `categorySlug` and an optional `subcategorySlug`, so a subcategory cannot be requested without its parent.
+El puerto devuelve las categorías principales con sus subcategorías anidadas. El filtro recibe `categorySlug` y un `slugSubcategoria` opcional, así que no se puede pedir una subcategoría sin su categoría superior.
 
-Navigation shows the three top categories, plus the subcategories of the current one. A subcategory page is titled `Mujer - Indumentaria | MoveFit`. Its heading is the subcategory name, and the navigation marks and links the parent. The home page shows top categories only. A product page shows and links its category and, when it has one, its subcategory; without one it shows no empty label.
+La navegación muestra las tres categorías principales, más las subcategorías de la actual. Una página de subcategoría se titula `Mujer - Indumentaria | MoveFit`. Su encabezado es el nombre de la subcategoría, y la navegación marca y enlaza la categoría superior. La página de inicio muestra solo las categorías principales. Una página de producto muestra y enlaza su categoría y, cuando la tiene, su subcategoría; sin ella no muestra ninguna etiqueta vacía.
 
-**Alternatives considered**
+**Alternativas consideradas**
 
-- Flat URLs (`/categorias/mujer`): slugs would have to be unique across the site, and the URL would not show the parent.
-- One `category_id` pointing at the deepest level: every parent listing must resolve descendants, and a mismatch between category and subcategory cannot be expressed or tested.
-- Ordering a parent page by subcategory: the owner could not feature a product.
+- URL planas (`/categorias/mujer`): los slugs tendrían que ser únicos en todo el sitio, y la URL no mostraría la categoría superior.
+- Un único `category_id` que apunte al nivel más profundo: cada listado de categoría superior debe resolver los descendientes, y una discrepancia entre categoría y subcategoría no puede expresarse ni probarse.
+- Ordenar una página de categoría superior por subcategoría: el dueño no podría destacar un producto.
 
-### Decision 5: Images
+### Decisión 5: Imágenes
 
-**Choice**: a private bucket and a small route handler, `src/app/imagenes/[...path]/route.ts`. It reads the file through Storage with the publishable key, so the policy in Decision 2 applies to every image.
+**Elección**: un bucket privado y un pequeño route handler, `src/app/imagenes/[...ruta]/route.ts`. Lee el archivo a través de Storage con la clave publicable, así que la política de la Decisión 2 se aplica a cada imagen.
 
 ```text
 <Image src="/imagenes/demo/<hash>.webp"> -> /_next/image -> /imagenes/... -> Storage (RLS)
 ```
 
-This solves three problems at once:
+Esto resuelve tres problemas a la vez:
 
-- **Draft photos stay private.** A public bucket serves any object by URL, whatever the product status (*explore*).
-- **`next/image` works locally with no configuration.** The optimizer rejects upstream private IPs by default, but it resolves relative URLs through the app's own request handler (*source*: `server/image-optimizer.js`, `fetchInternalImage`) **[V8]**.
-- **The build needs no env value**, and `next.config.ts` does not change.
+- **Las fotos de borradores siguen siendo privadas.** Un bucket público sirve cualquier objeto por URL, sea cual sea el estado del producto (*exploración*).
+- **`next/image` funciona en local sin configuración.** El optimizador rechaza por defecto las IP privadas de origen, pero resuelve las URL relativas a través del manejador de solicitudes de la propia aplicación (*código fuente*: `server/image-optimizer.js`, `fetchInternalImage`) **[V8]**.
+- **La compilación no necesita ningún valor env**, y `next.config.ts` no cambia.
 
-| Topic | Rule |
+| Tema | Regla |
 |---|---|
-| Path | `<origin>/<sha256>.<ext>`, checked by the database and the route: `^(store\|sample\|demo)/[0-9a-f]{64}\.(jpg\|png\|webp)$` |
-| Names | The SHA-256 of the file's content, for every origin. Sample files are committed under their hash, and a test checks that it matches |
-| Response | Stored content type, `X-Content-Type-Options: nosniff`, `Cache-Control: public, max-age=3600` |
-| Not stored or not visible | 404, without saying which |
-| Storage failure | 500 |
-| Alternative text | `<product>: <alt>` when `alt` is set, otherwise `<product>, imagen 2 de 3` |
-| No images | The current placeholder, with its current text |
+| Ruta | `<origin>/<sha256>.<ext>`, verificada por la base de datos y por la ruta: `^(store\|sample\|demo)/[0-9a-f]{64}\.(jpg\|png\|webp)$` |
+| Nombres | El SHA-256 del contenido del archivo, para todos los orígenes. Los archivos de muestra se versionan con su hash como nombre, y una prueba verifica que coincida |
+| Respuesta | Tipo de contenido almacenado, `X-Content-Type-Options: nosniff`, `Cache-Control: public, max-age=3600` |
+| No almacenada o no visible | 404, sin decir cuál |
+| Fallo de Storage | 500 |
+| Texto alternativo | `<producto>: <texto_alternativo>` cuando `texto_alternativo` está definido; si no, `<producto>, imagen 2 de 3` |
+| Sin imágenes | El marcador de posición actual, con su texto actual |
 
-**A record whose file is missing** leaves the page intact. The image request returns 404 and the browser shows the alternative text inside the image area, which has a fixed shape. This needs no client code. The loader checks files before writing, so it should happen only if someone deletes a file.
+**Un registro cuyo archivo falta** deja la página intacta. La solicitud de la imagen devuelve 404 y el navegador muestra el texto alternativo dentro del área de imagen, que tiene una forma fija. No necesita código de cliente. El cargador verifica los archivos antes de escribir, así que solo debería ocurrir si alguien borra un archivo.
 
-**Limits to document**: an image that was public can stay reachable at a known URL after its product is archived, in two ways.
+**Límites a documentar**: una imagen que fue pública puede seguir siendo accesible en una URL conocida después de archivar su producto, de dos maneras.
 
-- The optimizer caches results for at least four hours and cannot invalidate them (*docs*: `components/image.md`, `minimumCacheTTL`).
-- Anyone who can read an object may be able to create a signed URL for it with the publishable key, with an expiry they choose **[V8]**.
+- El optimizador guarda resultados en caché al menos cuatro horas y no puede invalidarlos (*documentación*: `components/image.md`, `minimumCacheTTL`).
+- Cualquiera que pueda leer un objeto quizá pueda crear para él una URL firmada con la clave publicable, con el vencimiento que elija **[V8]**.
 
-Neither URL can be guessed, and neither reaches the image of a product that was never published.
+Ninguna de las dos URL se puede adivinar, y ninguna llega a la imagen de un producto que nunca se publicó.
 
-**Gallery**: it follows the variant selector, using links and no client component. `?imagen=3` selects an image. Each control is named "Imagen 3 de 3" and the selected one has `aria-current="true"`. Links use `replace`, `scroll={false}` and `prefetch={false}`. Image links keep `variante`, and option links keep `imagen`, through one `productHref` helper. A missing, invalid or repeated `imagen` shows the first image. One image means no controls.
+**Galería**: sigue al selector de variantes, con enlaces y sin componente de cliente. `?imagen=3` selecciona una imagen. Cada control se llama "Imagen 3 de 3" y el seleccionado tiene `aria-current="true"`. Los enlaces usan `replace`, `scroll={false}` y `prefetch={false}`. Los enlaces de imagen conservan `variante`, y los de opción conservan `imagen`, mediante un único helper `hrefProducto`. Un `imagen` ausente, no válido o repetido muestra la primera imagen. Con una sola imagen no hay controles.
 
-**Fallback if [V8] fails**: a public bucket with hashed names, still behind the route, with the limit documented as the spec allows.
+**Alternativa si falla [V8]**: un bucket público con nombres por hash, igualmente detrás de la ruta, con el límite documentado como permite la especificación.
 
-**Alternatives considered**
+**Alternativas consideradas**
 
-- Signed URLs: they change on every request, which defeats the image cache, and they still point at a private IP.
-- `dangerouslyAllowLocalIP`: Next.js documents it as an SSRF risk.
-- `unoptimized`: full-size photos on phones, and drafts would still need a private bucket.
-- A client-side carousel: more code, and it fails without JavaScript.
+- URL firmadas: cambian en cada solicitud, lo que anula la caché de imágenes, y siguen apuntando a una IP privada.
+- `dangerouslyAllowLocalIP`: Next.js lo documenta como un riesgo de SSRF.
+- `unoptimized`: fotos a tamaño completo en los teléfonos, y los borradores igual necesitarían un bucket privado.
+- Un carrusel del lado del cliente: más código, y falla sin JavaScript.
 
-### Decision 6: The notice comes from the data
+### Decisión 6: El aviso sale de los datos
 
-**Choice**: the port gains `isDemo(): Promise<boolean>`, true when at least one **visible** product has origin `demo`.
+**Elección**: el puerto incorpora `esDemo(): Promise<boolean>`, verdadero cuando al menos un producto **visible** tiene origen `demo`.
 
-| Catalog | Notice |
+| Catálogo | Aviso |
 |---|---|
-| Any visible demo product, alone or beside others | "Catálogo de demostración: los productos, los precios y la disponibilidad no están confirmados." |
-| Anything else, including an empty catalog | "Catálogo de muestra: los productos y precios son ejemplos." |
+| Cualquier producto demo visible, solo o junto a otros | "Catálogo de demostración: los productos, los precios y la disponibilidad no están confirmados." |
+| Cualquier otro caso, incluido un catálogo vacío | "Catálogo de muestra: los productos y precios son ejemplos." |
 
-`src/app/(catalog)/layout.tsx` becomes async and chooses the text. There is no separate flag to forget: removing the demo rows changes the notice on the next request. `origin` never becomes a field of `Product`, so components cannot depend on it.
+`src/app/(catalog)/layout.tsx` pasa a ser async y elige el texto. No hay una marca aparte que se pueda olvidar: eliminar las filas demo cambia el aviso en la siguiente solicitud. `origin` nunca se convierte en un campo de `Product`, así que los componentes no pueden depender de él.
 
-A layout stays mounted during client navigation, so a tab opened before a load can show the old notice. **Reload the page after loading or removing the demo, and before a screenshot.**
+Un layout sigue montado durante la navegación en el cliente, así que una pestaña abierta antes de una carga puede mostrar el aviso viejo. **Recargar la página después de cargar o eliminar la demo, y antes de una captura.**
 
-**Alternatives considered**: an env variable (goes stale); a settings row (must be kept in sync); an `origin` on every public product (leaks a storage fact into the domain model).
+**Alternativas consideradas**: una variable env (queda desactualizada); una fila de configuración (hay que mantenerla sincronizada); un `origin` en cada producto público (filtra un hecho de almacenamiento al modelo de dominio).
 
-### Decision 7: One database, protected by a guard
+### Decisión 7: Una base de datos, protegida por una guarda
 
-**Choice**: database and e2e tests use the same local stack as development. Before touching anything, they check who owns the data.
+**Elección**: las pruebas de base de datos y e2e usan el mismo entorno local que el desarrollo. Antes de tocar nada, verifican de quién son los datos.
 
-| Found by `test:db` or `test:e2e` | Behavior |
+| Lo que encuentran `test:db` o `test:e2e` | Comportamiento |
 |---|---|
-| Any `store` product, brand or subcategory | **Stop and change nothing.** The message says that hand-entered data was found, lists up to five names, and says to keep it and not run the tests on this database. It never suggests a reset |
-| Otherwise, any `demo` product | **Stop and change nothing.** The message says to run `demo:remove`, then the tests, then `demo:load` |
-| Neither | Clear the whole catalog, run, then restore the fictional catalog |
+| Algún producto, marca o subcategoría `store` | **Detenerse y no cambiar nada.** El mensaje indica que se encontraron datos ingresados a mano, enumera hasta cinco nombres e indica conservarlos y no ejecutar las pruebas en esta base de datos. Nunca sugiere un reinicio |
+| En otro caso, algún producto `demo` | **Detenerse y no cambiar nada.** El mensaje indica ejecutar `demo:remove`, luego las pruebas y después `demo:load` |
+| Ninguno | Vaciar todo el catálogo, ejecutar y luego restaurar el catálogo ficticio |
 
-The guard ignores top categories, because every database has them. Clearing deletes them too, since the contract suite needs its own. Restoring puts the three back with their names and positions.
+La guarda ignora las categorías principales, porque toda base de datos las tiene. El vaciado también las elimina, ya que la suite de contrato necesita las suyas. La restauración devuelve las tres con sus nombres y posiciones.
 
-A demo is reproduced from its file, so removing it loses nothing. **Hand edits to `sample` or `demo` rows are disposable**: any load, removal or test run may discard them. Data worth keeping must have origin `store`, which is the default for a row added by hand.
+Una demo se reproduce a partir de su archivo, así que eliminarla no pierde nada. **Las ediciones a mano en filas `sample` o `demo` son descartables**: cualquier carga, eliminación o ejecución de pruebas puede descartarlas. Los datos que valga la pena conservar deben tener origen `store`, que es el valor por defecto de una fila agregada a mano.
 
-Test rows of origin `store` have names that start with "Test fixture". If a killed run leaves some behind, the listed names identify them, and `db:reset` with its confirmation flag clears them.
+Las filas de prueba de origen `store` tienen nombres que empiezan con "Test fixture". Si una ejecución interrumpida deja algunas, los nombres enumerados las identifican, y `db:reset` con su opción de confirmación las borra.
 
-**`db:reset` is guarded too**, because it deletes everything:
+**`db:reset` también está protegido**, porque borra todo:
 
-| State | Without the flag | With `-- --delete-store-data` |
+| Estado | Sin la opción | Con `-- --borrar-datos-store` |
 |---|---|---|
-| No `store` product, brand or subcategory | Reset | Reset |
-| `store` rows exist | Refuse, list up to five names, exit non-zero | Reset |
-| Catalog tables do not exist | Reset: there is nothing to lose | Reset |
-| Database unreachable, or the check fails for another reason | Refuse, say that hand-entered data could not be ruled out, exit non-zero | Skip the check and let the CLI report its own result |
+| Sin producto, marca ni subcategoría `store` | Reinicia | Reinicia |
+| Existen filas `store` | Se niega, enumera hasta cinco nombres, termina con estado distinto de cero | Reinicia |
+| Las tablas del catálogo no existen | Reinicia: no hay nada que perder | Reinicia |
+| Base de datos inalcanzable, o la verificación falla por otro motivo | Se niega, indica que no se pudo descartar que haya datos ingresados a mano, termina con estado distinto de cero | Omite la verificación y deja que la CLI informe su propio resultado |
 
-The local-only check applies in every case. Running the Supabase CLI directly bypasses this guard, and the README says so.
+La verificación de solo local se aplica en todos los casos. Ejecutar directamente la CLI de Supabase elude esta guarda, y el README lo dice.
 
-| Alternative | Why not |
+| Alternativa | Por qué no |
 |---|---|
-| A second Supabase stack | Doubles containers and memory on a limited machine, and duplicates configuration and ports |
-| A separate database in the same Postgres | The API and Storage services are bound to one database |
-| A separate schema | Migrations, policies and grants would need a schema parameter |
-| Reload without a guard | A test run would silently erase the demo just before a screenshot |
+| Un segundo entorno de Supabase | Duplica contenedores y memoria en una máquina limitada, y duplica configuración y puertos |
+| Una base de datos separada en el mismo Postgres | Los servicios de API y Storage están ligados a una sola base de datos |
+| Un esquema separado | Las migraciones, políticas y permisos necesitarían un parámetro de esquema |
+| Recargar sin guarda | Una ejecución de pruebas borraría en silencio la demo justo antes de una captura |
 
-Test files run one at a time (`fileParallelism: false`), and Playwright stays at one worker.
+Los archivos de prueba se ejecutan de a uno (`fileParallelism: false`), y Playwright sigue con un solo worker.
 
-### Decision 8: Writer and demo loader
+### Decisión 8: Escritor y cargador de la demo
 
-**Choice**: `scripts/catalog/` holds the local tools, run with `tsx`. They connect directly to Postgres with the `postgres` package, because supabase-js cannot group several writes in one transaction.
+**Elección**: `scripts/catalog/` contiene las herramientas locales, que se ejecutan con `tsx`. Se conectan directamente a Postgres con el paquete `postgres`, porque supabase-js no puede agrupar varias escrituras en una transacción.
 
-**File**: `demo/catalog.json`, with photos in `demo/images/`. `/demo/` is git-ignored before any file is created. The committed example is in `scripts/catalog/demo-example/`.
+**Archivo**: `demo/catalogo.json`, con fotos en `demo/imagenes/`. `/demo/` queda ignorado por git antes de crear cualquier archivo. El ejemplo versionado está en `scripts/catalog/ejemplo-demo/`.
 
 ```json
 {
-  "formatVersion": 1,
-  "placeholderStock": 10,
-  "subcategories": [
-    { "category": "indumentaria", "slug": "mujer", "name": "Mujer" }
+  "versionFormato": 1,
+  "stockProvisorio": 10,
+  "subcategorias": [
+    { "categoria": "indumentaria", "slug": "mujer", "nombre": "Mujer" }
   ],
-  "products": [
+  "productos": [
     {
       "slug": "remera-ejemplo",
-      "name": "Remera de ejemplo",
-      "brand": "Marca Ejemplo",
-      "category": "indumentaria",
-      "subcategory": "mujer",
-      "description": "Remera lisa de ejemplo.",
-      "options": ["Color"],
-      "variants": [{ "values": ["Negro"], "priceArs": 10000 }],
-      "images": [{ "file": "remera.png", "alt": "vista de frente" }]
+      "nombre": "Remera de ejemplo",
+      "marca": "Marca Ejemplo",
+      "categoria": "indumentaria",
+      "subcategoria": "mujer",
+      "descripcion": "Remera lisa de ejemplo.",
+      "opciones": ["Color"],
+      "variantes": [{ "valores": ["Negro"], "precioArs": 10000 }],
+      "imagenes": [{ "archivo": "remera.png", "textoAlternativo": "vista de frente" }]
     }
   ]
 }
 ```
 
-- `placeholderStock` is the only stock in the format, and it applies to every variant. Unknown keys are rejected, so nobody can enter a stock quantity as if it were real.
-- `priceArs` is a whole number of pesos, as in the source. The loader multiplies it by 100.
-- `brand`, `subcategory`, `options` and `images` may be omitted. Array order is display order.
+- `stockProvisorio` es el único stock del formato y se aplica a todas las variantes. Las claves desconocidas se rechazan, así que nadie puede ingresar una cantidad de stock como si fuera real.
+- `precioArs` es un número entero de pesos, como en el origen. El cargador lo multiplica por 100.
+- `marca`, `subcategoria`, `opciones` e `imagenes` se pueden omitir. El orden de los arreglos es el orden de presentación.
 
-**Load sequence**
+**Secuencia de carga**
 
-1. Refuse a non-local target, then check that the database, the API and Storage respond.
-2. Validate everything: shape (Zod), then slugs, category references, `createProduct` rules, forbidden claims in descriptions, and that each photo exists, is at most 5 MB and has the content its extension states. Report every problem with its location, for example `products[4].variants[1].priceArs`.
-3. Refuse if a product slug is already used by a `store` product. Brands and subcategories are never conflicts, because they are reused.
-4. Upload photos that are not stored yet. Names are content hashes, so an existing object is already correct.
-5. In one transaction:
-   - delete `sample` and `demo` products, with their variants and image rows;
-   - delete `sample` and `demo` brands and subcategories that no remaining product uses;
-   - insert the file's rows, reusing a stored brand with the same `lower(name)` and a stored subcategory with the same parent and slug.
-6. After the commit, delete `demo/` objects that no row uses.
+1. Rechazar un destino no local y luego verificar que la base de datos, la API y Storage respondan.
+2. Validar todo: forma (Zod), luego slugs, referencias de categoría, reglas de `createProduct`, afirmaciones prohibidas en las descripciones y que cada foto exista, pese como máximo 5 MB y tenga el contenido que indica su extensión. Informar cada problema con su ubicación, por ejemplo `productos[4].variantes[1].precioArs`.
+3. Negarse si un producto `store` ya usa un slug de producto. Las marcas y subcategorías nunca son conflictos, porque se reutilizan.
+4. Subir las fotos que todavía no estén almacenadas. Los nombres son hashes del contenido, así que un objeto existente ya es correcto.
+5. En una transacción:
+   - eliminar los productos `sample` y `demo`, con sus variantes y filas de imagen;
+   - eliminar las marcas y subcategorías `sample` y `demo` que no use ningún producto restante;
+   - insertar las filas del archivo, reutilizando una marca almacenada con el mismo `lower(nombre)` y una subcategoría almacenada con la misma categoría superior y slug.
+6. Después de confirmar, eliminar los objetos `demo/` que no use ninguna fila.
 
-**Shared brands and subcategories**: one that a `store` product uses survives a load or removal exactly as it was, including its name, position and origin. The next load reuses it without changing it. If the file gives it a different name or position, the load succeeds and warns that the stored one was kept.
+**Marcas y subcategorías compartidas**: una que use un producto `store` sobrevive a una carga o eliminación exactamente como estaba, incluidos su nombre, posición y origen. La siguiente carga la reutiliza sin cambiarla. Si el archivo le da otro nombre o posición, la carga tiene éxito y advierte que se conservó la almacenada.
 
-If step 4 or 5 fails, the transaction rolls back, the objects uploaded in this run are deleted, and the previous catalog is intact. If only step 6 fails, the catalog is correct and the command exits non-zero. Unused objects are not readable by visitors, and the next run removes them.
+Si falla el paso 4 o 5, la transacción se revierte, los objetos subidos en esta ejecución se eliminan y el catálogo anterior queda intacto. Si solo falla el paso 6, el catálogo es correcto y el comando termina con estado distinto de cero. Los visitantes no pueden leer los objetos sin usar, y la siguiente ejecución los elimina.
 
-**The demo view shows only demo products** (a working assumption). A load removes the fictional products, and `npm run db:seed` restores them after `demo:remove`. `db:seed` refuses to run while demo products exist, so the two never mix. No loader or removal command deletes a `store` row; if `store` products exist, the load warns that they will also be visible.
+**La vista demo muestra solo productos demo** (un supuesto de trabajo). Una carga elimina los productos ficticios, y `npm run db:seed` los restaura después de `demo:remove`. `db:seed` se niega a ejecutarse mientras existan productos demo, así que ambos nunca se mezclan. Ningún comando del cargador ni de eliminación borra una fila `store`; si existen productos `store`, la carga advierte que también serán visibles.
 
-**`db:seed` replaces only `sample` data.** It deletes `sample` products, then `sample` brands and subcategories that no remaining product uses, and inserts the fictional catalog with the same reuse and slug rules.
+**`db:seed` reemplaza solo los datos `sample`.** Elimina los productos `sample`, luego las marcas y subcategorías `sample` que no use ningún producto restante e inserta el catálogo ficticio con las mismas reglas de reutilización y de slugs.
 
-**After a load, the demo products equal the file.** Products dropped from the file disappear. Product and variant ids are derived from the origin, slug and option values, so reloading an unedited file gives the same ids, URLs and order.
+**Después de una carga, los productos demo son iguales al archivo.** Los productos quitados del archivo desaparecen. Los ids de producto y de variante se derivan del origen, el slug y los valores de opción, así que recargar un archivo sin editar da los mismos ids, URL y orden.
 
-**Removal** deletes demo products, then demo brands and subcategories that no remaining product uses, then the `demo/` objects. A brand or subcategory still used by another product stays unchanged. With nothing to remove, it succeeds. It never touches the local file or photos.
+**La eliminación** borra los productos demo, luego las marcas y subcategorías demo que no use ningún producto restante y después los objetos `demo/`. Una marca o subcategoría que otro producto todavía usa queda sin cambios. Cuando no hay nada que eliminar, tiene éxito. Nunca toca el archivo local ni las fotos.
 
-**Local only**: `SUPABASE_URL` and `SUPABASE_DB_URL` must both have the host `127.0.0.1`, `localhost` or `[::1]`, and the database URL must have no query string, because one could redirect the connection. There is no override flag.
+**Solo local**: `SUPABASE_URL` y `SUPABASE_DB_URL` deben tener ambas el host `127.0.0.1`, `localhost` o `[::1]`, y la URL de la base de datos no debe tener cadena de consulta, porque podría redirigir la conexión. No hay una opción para saltárselo.
 
-**Stack not running**: `db:seed`, `demo:load` and `demo:remove` run the same reachability check as the tests before anything else. They exit non-zero with the same message. Inside `db:reset`, the seed step waits up to 60 seconds, because services may still be restarting **[V0]**.
+**Entorno detenido**: `db:seed`, `demo:load` y `demo:remove` ejecutan antes que nada la misma verificación de disponibilidad que las pruebas. Terminan con estado distinto de cero y el mismo mensaje. Dentro de `db:reset`, el paso de seed espera hasta 60 segundos, porque los servicios todavía pueden estar reiniciándose **[V0]**.
 
-**Forbidden claims** are a short committed list of Spanish terms, checked in descriptions. It catches slips; the spec's manual review is still required.
+**Las afirmaciones prohibidas** son una lista breve y versionada de términos en español, que se buscan en las descripciones. Atrapa descuidos; la revisión manual de la especificación sigue siendo obligatoria.
 
-**Alternatives considered**
+**Alternativas consideradas**
 
-- A SQL function called through the API: demo code would live in the schema permanently.
-- `supabase/seed.sql` for fictional data: it would duplicate the TypeScript sample catalog and drift. The SQL seed is disabled.
-- YAML, CSV or a TypeScript file: a new parser, no nesting, or executable data.
-- Updating rows in place: more code than replacing them, with the same result.
+- Una función SQL llamada a través de la API: el código de la demo viviría en el esquema para siempre.
+- `supabase/seed.sql` para los datos ficticios: duplicaría el catálogo de muestra en TypeScript y divergiría. El seed SQL está deshabilitado.
+- YAML, CSV o un archivo TypeScript: un parser nuevo, sin anidamiento, o datos ejecutables.
+- Actualizar filas en el lugar: más código que reemplazarlas, con el mismo resultado.
 
-### Decision 9: Composition, configuration and failure
+### Decisión 9: Composición, configuración y fallos
 
 ```ts
 // src/composition/catalog.ts
 let catalog: CatalogRepository | undefined;
 
 export async function getCatalog(): Promise<CatalogRepository> {
-  await connection(); // Prices and stock must never be frozen at build time.
+  await connection(); // Precios y stock nunca deben quedar fijos al compilar.
   return (catalog ??= createSupabaseCatalog(
     createSupabaseClient(readSupabaseConfig(process.env)),
   ));
 }
 ```
 
-Configuration is read on the first request, never on import, so the build needs none. Slice 5 adds `getImageStore()` in the same way.
+La configuración se lee en la primera solicitud, nunca al importar, así que la compilación no necesita ninguna. La porción 5 agrega `obtenerAlmacenImagenes()` de la misma manera.
 
-| Variable | File | Used by |
+| Variable | Archivo | La usa |
 |---|---|---|
-| `SUPABASE_URL` | `.env.local` | Application and tools |
-| `SUPABASE_PUBLISHABLE_KEY` | `.env.local` | Application and access tests |
-| `SUPABASE_SECRET_KEY` | `.env.tools.local` | Tools and tests, for Storage only |
-| `SUPABASE_DB_URL` | `.env.tools.local` | Tools and tests |
+| `SUPABASE_URL` | `.env.local` | La aplicación y las herramientas |
+| `SUPABASE_PUBLISHABLE_KEY` | `.env.local` | La aplicación y las pruebas de acceso |
+| `SUPABASE_SECRET_KEY` | `.env.tools.local` | Las herramientas y las pruebas, solo para Storage |
+| `SUPABASE_DB_URL` | `.env.tools.local` | Las herramientas y las pruebas |
 
-Two files keep the secret out of the application process: Next.js loads `.env.local`, not `.env.tools.local`. The user creates both files, and an `.env.example` with the four names and no secret values. No variable has the `NEXT_PUBLIC_` prefix.
+Dos archivos mantienen el secreto fuera del proceso de la aplicación: Next.js carga `.env.local`, no `.env.tools.local`. El usuario crea ambos archivos y un `.env.example` con los cuatro nombres y sin valores secretos. Ninguna variable tiene el prefijo `NEXT_PUBLIC_`.
 
-`readSupabaseConfig` names a missing variable without printing any value, and it rejects a publishable key that starts with `sb_secret_`. The client uses `persistSession: false` and a custom `fetch` that adds `cache: "no-store"` and `AbortSignal.timeout(5000)`. Next.js documents that `no-store` fetches on every request (*docs*: `functions/fetch.md`). A unit test passes a recording `fetch` and checks that both database and Storage calls use it **[V4]**.
+`readSupabaseConfig` nombra una variable faltante sin imprimir ningún valor, y rechaza una clave publicable que empiece con `sb_secret_`. El cliente usa `persistSession: false` y un `fetch` propio que agrega `cache: "no-store"` y `AbortSignal.timeout(5000)`. Next.js documenta que `no-store` obtiene los datos en cada solicitud (*documentación*: `functions/fetch.md`). Una prueba unitaria pasa un `fetch` que registra las llamadas y verifica que las de base de datos y las de Storage lo usen **[V4]**.
 
-| Situation | Response |
+| Situación | Respuesta |
 |---|---|
-| Missing configuration, unreachable database, timeout, API error | 500, `src/app/error.tsx` |
-| Unknown or hidden product, category or subcategory | 404, `not-found.tsx` |
-| Category with no products | 200 with the empty message |
+| Configuración ausente, base de datos inalcanzable, tiempo de espera agotado, error de la API | 500, `src/app/error.tsx` |
+| Producto, categoría o subcategoría desconocidos u ocultos | 404, `not-found.tsx` |
+| Categoría sin productos | 200 con el mensaje vacío |
 
-supabase-js returns errors instead of throwing (*explore*), so one `unwrap` helper throws for every query.
+supabase-js devuelve los errores en vez de lanzarlos (*exploración*), así que un helper `unwrap` lanza en cada consulta.
 
-There is **one** error file, `src/app/error.tsx`. An error file does not wrap the layout of its own segment (*docs*: `file-conventions/error.md`), and the catalog layout now reads data. The root-level file covers the home page, that layout and every page. It is a client component, shows neutral Spanish text with "Reintentar" (`retry()`), and never shows `error.message`. *Source* suggests that a render error sets status 500; the HTML before JavaScript runs is unknown **[V5]**. If the status or the page does not meet the spec, slice 2b stops for a redesign or a spec decision.
+Hay **un solo** archivo de error, `src/app/error.tsx`. Un archivo de error no envuelve el layout de su propio segmento (*documentación*: `file-conventions/error.md`), y el layout del catálogo ahora lee datos. El archivo de nivel raíz cubre la página de inicio, ese layout y todas las páginas. Es un componente de cliente, muestra texto neutro en español con "Reintentar" (`retry()`) y nunca muestra `error.message`. El *código fuente* sugiere que un error de renderizado fija el estado 500; el HTML previo a la ejecución de JavaScript se desconoce **[V5]**. Si el estado o la página no cumplen la especificación, la porción 2b se detiene para un rediseño o una decisión sobre la especificación.
 
-**Alternatives considered**: falling back to sample data (hides an outage behind invented prices); validating env values on import (breaks the build); choosing the source with an env variable (a wrong value would show fictional products).
+**Alternativas consideradas**: recurrir a los datos de muestra (oculta una caída detrás de precios inventados); validar los valores env al importar (rompe la compilación); elegir la fuente con una variable env (un valor erróneo mostraría productos ficticios).
 
-### Decision 10: Domain and port changes
+### Decisión 10: Cambios en el dominio y en el puerto
 
 ```ts
 // product.ts
 export interface Category { readonly slug: string; readonly name: string }
-export interface TopCategory extends Category {          // slice 4
-  readonly subcategories: readonly Category[];
+export interface CategoriaPrincipal extends Category {   // porción 4
+  readonly subcategorias: readonly Category[];
 }
-export interface ProductImage {                          // slice 5
-  readonly path: string;
-  readonly alt: string | null;
+export interface ImagenProducto {                        // porción 5
+  readonly ruta: string;
+  readonly textoAlternativo: string | null;
 }
 export interface Product {
-  // existing fields, plus:
-  readonly brand: string | null;                         // slice 3
-  readonly subcategory: Category | null;                 // slice 4
-  readonly images: readonly ProductImage[];              // slice 5
+  // campos existentes, más:
+  readonly marca: string | null;                         // porción 3
+  readonly subcategoria: Category | null;                // porción 4
+  readonly imagenes: readonly ImagenProducto[];          // porción 5
 }
 
 // record.ts
 export interface ProductRecord {
-  // existing fields, plus:
-  readonly brand: string | null;                         // slice 3
-  readonly subcategorySlug: string | null;               // slice 4
-  readonly images: readonly ProductImage[];              // slice 5
+  // campos existentes, más:
+  readonly marca: string | null;                         // porción 3
+  readonly slugSubcategoria: string | null;              // porción 4
+  readonly imagenes: readonly ImagenProducto[];          // porción 5
 }
 export type DataOrigin = "store" | "sample" | "demo";
 export interface CatalogSeed {
-  readonly origin: DataOrigin;                           // slice 2
-  readonly categories: readonly TopCategory[];
+  readonly origin: DataOrigin;                           // porción 2
+  readonly categories: readonly CategoriaPrincipal[];
   readonly products: readonly ProductRecord[];
 }
 
 // repository.ts
 export interface CatalogRepository {
-  listCategories(): Promise<readonly TopCategory[]>;
-  listProducts(filter?: {                                // slice 4
+  listCategories(): Promise<readonly CategoriaPrincipal[]>;
+  listProducts(filter?: {                                // porción 4
     readonly categorySlug: string;
-    readonly subcategorySlug?: string;
+    readonly slugSubcategoria?: string;
   }): Promise<readonly Product[]>;
   getProductBySlug(slug: string): Promise<Product | null>;
-  isDemo(): Promise<boolean>;                            // slice 6
+  esDemo(): Promise<boolean>;                            // porción 6
 }
-export interface ProductImageStore {                     // slice 5
-  /** Null when the image is not stored or not visible. */
-  read(path: string): Promise<{ body: Blob; contentType: string } | null>;
+export interface AlmacenImagenes {                       // porción 5
+  /** Null cuando la imagen no está almacenada o no es visible. */
+  leer(ruta: string): Promise<{ contenido: Blob; tipoContenido: string } | null>;
 }
 ```
 
-Until slice 4, `categorySlug` stays optional as it is today, so slice 2 runs the contract suite unchanged. Making it required breaks the suite's `slugs(categorySlug?)` helper, which passes `{ categorySlug: undefined }`. Slice 4 changes that helper to pass no filter when there is no slug; its assertions stay the same.
+Hasta la porción 4, `categorySlug` sigue siendo opcional como hoy, así que la porción 2 ejecuta la suite de contrato sin cambios. Volverlo obligatorio rompe el helper `slugs(categorySlug?)` de la suite, que pasa `{ categorySlug: undefined }`. La porción 4 cambia ese helper para que no pase filtro cuando no hay slug; sus aserciones quedan igual.
 
-The domain imports nothing new. `publishProduct` stays for the in-memory adapter and for validating the demo file. The Supabase adapter never sees stock, so it maps `in_stock` to `availability` and calls `createProduct`.
+El dominio no importa nada nuevo. `publishProduct` se mantiene para el adaptador en memoria y para validar el archivo demo. El adaptador de Supabase nunca ve el stock, así que convierte `in_stock` en `availability` y llama a `createProduct`.
 
-## Data Flow
+## Glosario de nombres nuevos
+
+Nombres de lo que todavía no se construyó, con su equivalencia respecto del diseño anterior en inglés.
+
+| Anterior | Nuevo |
+|---|---|
+| `brands` (tabla: `id`, `name`, `origin`) | `marcas` (`id`, `nombre`, `origen`) |
+| `product_images` (tabla: `product_id`, `path`, `alt`, `position`) | `imagenes_producto` (`producto_id`, `ruta`, `texto_alternativo`, `posicion`) |
+| `brand_id`, `subcategory_id`, `parent_id` | `marca_id`, `subcategoria_id`, `padre_id` |
+| `parent_is_top`, `is_top`, `category_is_top` | `padre_es_principal`, `es_principal`, `categoria_es_principal` |
+| `categories_one_level`, `products_top_category`, `products_subcategory` | `categorias_un_nivel`, `products_categoria_principal`, `products_subcategoria` |
+| Bucket `product-images`; política "visitors read images of visible products" | `imagenes-producto`; "visitantes leen imagenes de productos visibles" |
+| `TopCategory`, `subcategories` | `CategoriaPrincipal`, `subcategorias` |
+| `ProductImage` (`path`, `alt`) | `ImagenProducto` (`ruta`, `textoAlternativo`) |
+| `brand`, `subcategory`, `images`, `subcategorySlug` (campos) | `marca`, `subcategoria`, `imagenes`, `slugSubcategoria` |
+| `ProductImageStore.read` (`body`, `contentType`) | `AlmacenImagenes.leer` (`contenido`, `tipoContenido`) |
+| `getImageStore`, `isDemo`, `productHref` | `obtenerAlmacenImagenes`, `esDemo`, `hrefProducto` |
+| `--delete-store-data` | `--borrar-datos-store` |
+| `categorias/[slug]/[subcategory]`, `imagenes/[...path]` | `categorias/[slug]/[subcategoria]`, `imagenes/[...ruta]` |
+| `image-store.ts`, `product-gallery.tsx`, `product-href.ts` | `almacen-imagenes.ts`, `galeria-producto.tsx`, `href-producto.ts` |
+| `images.ts`, `demo-file.ts` (en `scripts/catalog/`) | `imagenes.ts`, `archivo-demo.ts` |
+| `sample-images/`, `demo-example/` | `imagenes-muestra/`, `ejemplo-demo/` |
+| `demo/catalog.json`, `demo/images/` | `demo/catalogo.json`, `demo/imagenes/` |
+| Migraciones `*_brands.sql`, `*_subcategories.sql`, `*_images.sql` | `*_marcas.sql`, `*_subcategorias.sql`, `*_imagenes.sql` |
+| `reset-guard.test.ts`, `demo-file.test.ts`, `images.test.ts` | `guarda-reinicio.test.ts`, `archivo-demo.test.ts`, `imagenes.test.ts` |
+| `failure.spec.ts`, `live-data.spec.ts`, `images.spec.ts`, `gallery.spec.ts`, `demo-notice.spec.ts` | `falla.spec.ts`, `datos-en-vivo.spec.ts`, `imagenes.spec.ts`, `galeria.spec.ts`, `aviso-demo.spec.ts` |
+| Claves del archivo demo: `formatVersion`, `placeholderStock`, `subcategories`, `products` | `versionFormato`, `stockProvisorio`, `subcategorias`, `productos` |
+| `category`, `name`, `brand`, `subcategory`, `description` | `categoria`, `nombre`, `marca`, `subcategoria`, `descripcion` |
+| `options`, `variants`, `values`, `priceArs`, `images`, `file`, `alt` | `opciones`, `variantes`, `valores`, `precioArs`, `imagenes`, `archivo`, `textoAlternativo` |
+
+## Flujo de datos
 
 ```text
-Visitor -> page or layout -> getCatalog() -> Supabase adapter -> API -> Postgres
-                                 |            (publishable key)     (grants, RLS)
-                                 +-> createProduct -> Product (no stock)
-        -> /_next/image -> /imagenes/... -> image store -> Storage (RLS)
+Visitante -> página o layout -> getCatalog() -> adaptador Supabase -> API -> Postgres
+                                   |             (clave publicable)    (permisos, RLS)
+                                   +-> createProduct -> Product (sin stock)
+          -> /_next/image -> /imagenes/... -> almacén de imágenes -> Storage (RLS)
 
-db:seed, demo:load, tests -> writer -> Postgres (one transaction, local only)
-                                   +-> Storage  (secret key, local only)
+db:seed, demo:load, pruebas -> escritor -> Postgres (una transacción, solo local)
+                                       +-> Storage  (clave secreta, solo local)
 ```
 
-## Commands
+## Comandos
 
-| Command | Action | Needs the stack |
+| Comando | Acción | Necesita el entorno |
 |---|---|---|
-| `npm run db:start` / `db:stop` | Start or stop local Supabase | Docker |
-| `npm run db:reset` | Rebuild from migrations, then `db:seed`. **Deletes everything, including the demo.** Refuses while `store` rows exist, unless run with `-- --delete-store-data` | Yes |
-| `npm run db:seed` | Load or restore the fictional catalog; replaces only `sample` data | Yes |
-| `npm run test:db` | Access, schema, contract, image and demo tests | Yes |
-| `npm run test:e2e` | Prepare fictional data, build, then run Playwright | Yes |
-| `npm run demo:load` | Load `demo/catalog.json`; another path can follow `--` | Yes |
-| `npm run demo:remove` | Remove all demo data | Yes |
-| `npm test`, `lint`, `typecheck`, `build` | Unchanged | No |
+| `npm run db:start` / `db:stop` | Inicia o detiene Supabase local | Docker |
+| `npm run db:reset` | Reconstruye desde las migraciones y luego ejecuta `db:seed`. **Borra todo, incluida la demo.** Se niega mientras existan filas `store`, salvo que se ejecute con `-- --borrar-datos-store` | Sí |
+| `npm run db:seed` | Carga o restaura el catálogo ficticio; reemplaza solo los datos `sample` | Sí |
+| `npm run test:db` | Pruebas de acceso, esquema, contrato, imágenes y demo | Sí |
+| `npm run test:e2e` | Prepara los datos ficticios, compila y ejecuta Playwright | Sí |
+| `npm run demo:load` | Carga `demo/catalogo.json`; se puede indicar otra ruta después de `--` | Sí |
+| `npm run demo:remove` | Elimina todos los datos demo | Sí |
+| `npm test`, `lint`, `typecheck`, `build` | Sin cambios | No |
 
-To show the demo: `demo:load`, open the site, check the notice, and take the screenshots. To go back: `demo:remove`, then `db:seed`.
+Para mostrar la demo: `demo:load`, abrir el sitio, verificar el aviso y tomar las capturas. Para volver: `demo:remove` y luego `db:seed`.
 
-## File Changes
+## Cambios de archivos
 
-| File | Action | Slice |
+| Archivo | Acción | Porción |
 |---|---|---|
-| `supabase/config.toml` (or the name the CLI creates), `supabase/migrations/*_base.sql` | Create | 1 |
-| `vitest.db.config.mts`, `tests/db/{global-setup,schema.test,access.test}.ts` | Create | 1 |
-| `scripts/catalog/env.ts`, `tests/scripts/env.test.ts` | Create: variables, local-only and reachability checks | 1 |
-| `vitest.config.mts` | Modify: exclude `tests/db/**` | 1 |
-| `package.json`, lockfile, `.gitignore` | Modify | 1, 2, 6 |
-| `src/adapters/supabase/{config,client,catalog}.ts`, `tests/adapters/supabase/*.test.ts` | Create | 2 |
-| `scripts/catalog/{store,cli}.ts`, `tests/db/catalog.test.ts` | Create: writer, test and reset guards, contract runner | 2 |
-| `src/domain/catalog/record.ts`, `src/adapters/in-memory/sample-catalog.ts` | Modify: `origin`, UUID ids | 2 |
-| `src/composition/catalog.ts` | Modify | 2, 5 |
-| `src/app/error.tsx`, `tests/e2e/{failure,live-data}.spec.ts` | Create | 2 |
-| `playwright.config.ts`, `tests/e2e/product.spec.ts` | Modify | 2 |
-| `supabase/migrations/*_brands.sql` | Create | 3 |
-| `src/domain/catalog/*`, both adapters, `store.ts`, contract, sample data | Modify | 3, 4, 5, 6 |
-| `src/app/_components/{product-card,product-detail}.tsx` | Modify | 3, 4, 5 |
-| `supabase/migrations/*_subcategories.sql` | Create | 4 |
-| `src/app/(catalog)/categorias/[slug]/[subcategory]/page.tsx` | Create | 4 |
-| `src/app/_components/category-nav.tsx`, category page | Modify | 4 |
-| `supabase/migrations/*_images.sql`, `src/adapters/supabase/image-store.ts` | Create | 5 |
-| `src/app/imagenes/[...path]/route.ts`, `src/app/_components/{product-gallery.tsx,product-href.ts}` | Create | 5 |
-| `src/app/_components/option-selector.tsx`, product page | Modify | 5 |
-| `scripts/catalog/images.ts`, `scripts/catalog/sample-images/*.png`, `tests/db/images.test.ts` | Create | 5 |
-| `scripts/catalog/demo-file.ts`, `scripts/catalog/demo-example/**` | Create | 6 |
-| `tests/scripts/demo-file.test.ts`, `tests/db/demo.test.ts` | Create | 6 |
-| `src/app/(catalog)/layout.tsx` | Modify: notice | 6 |
-| `README.md`, `openspec/config.yaml` | Modify | Each slice |
+| `supabase/config.toml` (o el nombre que cree la CLI), `supabase/migrations/*_base.sql` | Crear | 1 |
+| `vitest.db.config.mts`, `tests/db/{global-setup,schema.test,access.test}.ts` | Crear | 1 |
+| `scripts/catalog/env.ts`, `tests/scripts/env.test.ts` | Crear: variables, verificaciones de solo local y de disponibilidad | 1 |
+| `vitest.config.mts` | Modificar: excluir `tests/db/**` | 1 |
+| `package.json`, lockfile, `.gitignore` | Modificar | 1, 2, 6 |
+| `src/adapters/supabase/{config,client,catalog}.ts`, `tests/adapters/supabase/*.test.ts` | Crear | 2 |
+| `scripts/catalog/{store,cli}.ts`, `tests/db/catalog.test.ts` | Crear: escritor, guardas de pruebas y de reinicio, ejecutor del contrato | 2 |
+| `src/domain/catalog/record.ts`, `src/adapters/in-memory/sample-catalog.ts` | Modificar: `origin`, ids UUID | 2 |
+| `src/composition/catalog.ts` | Modificar | 2, 5 |
+| `src/app/error.tsx`, `tests/e2e/{falla,datos-en-vivo}.spec.ts` | Crear | 2 |
+| `playwright.config.ts`, `tests/e2e/product.spec.ts` | Modificar | 2 |
+| `supabase/migrations/*_marcas.sql` | Crear | 3 |
+| `src/domain/catalog/*`, ambos adaptadores, `store.ts`, contrato, datos de muestra | Modificar | 3, 4, 5, 6 |
+| `src/app/_components/{product-card,product-detail}.tsx` | Modificar | 3, 4, 5 |
+| `supabase/migrations/*_subcategorias.sql` | Crear | 4 |
+| `src/app/(catalog)/categorias/[slug]/[subcategoria]/page.tsx` | Crear | 4 |
+| `src/app/_components/category-nav.tsx`, página de categoría | Modificar | 4 |
+| `supabase/migrations/*_imagenes.sql`, `src/adapters/supabase/almacen-imagenes.ts` | Crear | 5 |
+| `src/app/imagenes/[...ruta]/route.ts`, `src/app/_components/{galeria-producto.tsx,href-producto.ts}` | Crear | 5 |
+| `src/app/_components/option-selector.tsx`, página de producto | Modificar | 5 |
+| `scripts/catalog/imagenes.ts`, `scripts/catalog/imagenes-muestra/*.png`, `tests/db/imagenes.test.ts` | Crear | 5 |
+| `scripts/catalog/archivo-demo.ts`, `scripts/catalog/ejemplo-demo/**` | Crear | 6 |
+| `tests/scripts/archivo-demo.test.ts`, `tests/db/demo.test.ts` | Crear | 6 |
+| `src/app/(catalog)/layout.tsx` | Modificar: aviso | 6 |
+| `README.md`, `openspec/config.yaml` | Modificar | Cada porción |
 
-`next.config.ts` does not change, although the proposal expected it to. The fictional seed is TypeScript plus images under `scripts/catalog/`, not SQL under `supabase/`.
+`next.config.ts` no cambia, aunque la propuesta lo esperaba. El seed ficticio es TypeScript más imágenes en `scripts/catalog/`, no SQL en `supabase/`.
 
-**New packages**, pinned: `@supabase/supabase-js` (runtime); `supabase`, `postgres`, `tsx` and `zod` (development). Zod 4.6.7 is already in the lockfile as a transitive development dependency.
+**Paquetes nuevos**, con versión fija: `@supabase/supabase-js` (ejecución); `supabase`, `postgres`, `tsx` y `zod` (desarrollo). Zod 4.6.7 ya está en el lockfile como dependencia transitiva de desarrollo.
 
-## Testing Strategy
+## Estrategia de pruebas
 
-| Layer | Command | Proves |
+| Capa | Comando | Demuestra |
 |---|---|---|
-| Unit | `npm test` | Domain rules, configuration errors, row mapping, malformed rows, local-only check, demo file validation, contract on the in-memory adapter |
-| Database | `npm run test:db` | Constraints, grants, RLS, Storage access, contract on the Supabase adapter, loader |
-| Browser | `npm run test:e2e` | Pages, 404 and 500, live data, gallery, navigation |
+| Unitaria | `npm test` | Reglas de dominio, errores de configuración, conversión de filas, filas mal formadas, verificación de solo local, validación del archivo demo, contrato sobre el adaptador en memoria |
+| Base de datos | `npm run test:db` | Restricciones, permisos, RLS, acceso a Storage, contrato sobre el adaptador de Supabase, cargador |
+| Navegador | `npm run test:e2e` | Páginas, 404 y 500, datos en vivo, galería, navegación |
 
-**Contract seeding**: the database runner passes `create(seed)` by clearing the catalog, calling the writer, and returning the adapter built with the publishable key. The runner clears its data at the end, and the global teardown restores the fictional catalog. Slice 2 changes no assertion. Later slices add cases and keys for both adapters at once.
+**Siembra del contrato**: el ejecutor de base de datos pasa `create(seed)` vaciando el catálogo, llamando al escritor y devolviendo el adaptador construido con la clave publicable. El ejecutor borra sus datos al final, y el teardown global restaura el catálogo ficticio. La porción 2 no cambia ninguna aserción. Las porciones posteriores agregan casos y claves para ambos adaptadores a la vez.
 
-**Images in the contract** are records only. Real files are covered by `images.test.ts` and e2e, with the neutral sample images.
+**Las imágenes del contrato** son solo registros. Los archivos reales los cubren `imagenes.test.ts` y e2e, con las imágenes neutras de muestra.
 
-**Access tests** use the publishable key through the API, as an attacker would. Each negative test first proves with the direct connection that the hidden row exists, so an empty result means "denied" and not "missing".
+**Las pruebas de acceso** usan la clave publicable a través de la API, como lo haría un atacante. Cada prueba negativa primero demuestra, con la conexión directa, que la fila oculta existe, de modo que un resultado vacío signifique "denegado" y no "inexistente".
 
-**Stack down**: `global-setup.ts` and the e2e preparation check the database and the API first, then exit non-zero with "The local database is not running. Start Docker and run npm run db:start." Nothing is skipped.
+**Entorno detenido**: `global-setup.ts` y la preparación e2e verifican primero la base de datos y la API, y luego terminan con estado distinto de cero con "La base de datos local no está en ejecución. Inicie Docker y ejecute npm run db:start." Nada se omite.
 
-**Failure tests** need an application that cannot reach its data. Playwright starts two more servers from the same build: port 3101 points at a closed port, and port 3102 has empty configuration values. They wait on `port`, because Playwright's `url` check does not accept a 500 (*source*: `playwright/types/test.d.ts`). The build moves from Playwright's server command to the `test:e2e` script, because top-level servers start before `globalSetup` (*source*: the `webServer` comment in the same file).
+**Las pruebas de fallo** necesitan una aplicación que no pueda alcanzar sus datos. Playwright inicia dos servidores más a partir de la misma compilación: el puerto 3101 apunta a un puerto cerrado, y el 3102 tiene valores de configuración vacíos. Esperan sobre `port`, porque la verificación `url` de Playwright no acepta un 500 (*código fuente*: `playwright/types/test.d.ts`). La compilación pasa del comando de servidor de Playwright al script `test:e2e`, porque los servidores de nivel superior arrancan antes de `globalSetup` (*código fuente*: el comentario de `webServer` en el mismo archivo).
 
-**Demo tests** use the committed example and inline fictional data in a temporary folder. They never read `/demo/`.
+**Las pruebas de la demo** usan el ejemplo versionado y datos ficticios en línea en una carpeta temporal. Nunca leen `/demo/`.
 
-### Observed RED order
+### Orden de RED observado
 
-RED is a failed assertion, or a missing module for the first test of a unit. A stopped stack is not RED.
+RED es una aserción fallida, o un módulo faltante en la primera prueba de una unidad. Un entorno detenido no es RED.
 
-| Slice | Order |
+| Porción | Orden |
 |---|---|
-| 1 | Local-only check; each constraint, including fractional price and stock; draft with only a name; incomplete publication; option mismatch at commit; **table exists but `anon` cannot read it**; published rows readable; draft, archived, inactive and all-inactive hidden; stock select, filter and sort denied; every write denied; privilege list |
-| 2 | Configuration errors; row mapping; malformed row omitted in lists and thrown by slug; contract on Supabase; test guard messages for demo and store rows; seed leaves store rows alone and restores missing top categories; seed with the stack down; each row of the `db:reset` table; price and status change on the next request; 500 for both faulty servers; 404 unchanged |
-| 3 | Domain field; contract; duplicate brand; draft-only brand hidden; card and detail |
-| 4 | Domain and contract for parent and child lists; depth and wrong-category writes rejected; subcategory page; wrong parent 404; navigation; product page shows and links its subcategory, and shows no label without one |
-| 5 | Domain and contract; draft image record and file hidden; upload and delete denied; route 200 and 404; placeholder; gallery keeps the variant; keyboard; missing file keeps the page at 200 with its text |
-| 6 | Each file error with its location; invalid file changes nothing; load; load twice; edited file drops products; sample replaced; seed refused over a demo; shared brand and subcategory survive load, removal and a second load; load and removal with the stack down; notice in each state |
+| 1 | Verificación de solo local; cada restricción, incluidos precio y stock fraccionarios; borrador con solo el nombre; publicación incompleta; desajuste de opciones al confirmar; **la tabla existe pero `anon` no puede leerla**; filas publicadas legibles; borrador, archivado, inactiva y todas inactivas ocultos; selección, filtro y orden por stock denegados; toda escritura denegada; lista de privilegios |
+| 2 | Errores de configuración; conversión de filas; fila mal formada omitida en listas y lanzada por slug; contrato sobre Supabase; mensajes de la guarda de pruebas para filas demo y store; el seed no toca las filas store y restaura las categorías principales faltantes; seed con el entorno detenido; cada fila de la tabla de `db:reset`; cambio de precio y estado en la siguiente solicitud; 500 en ambos servidores defectuosos; 404 sin cambios |
+| 3 | Campo de dominio; contrato; marca duplicada; marca solo de borrador oculta; tarjeta y detalle |
+| 4 | Dominio y contrato para las listas de categoría superior e hija; escrituras de profundidad y de categoría equivocada rechazadas; página de subcategoría; categoría superior equivocada 404; navegación; la página de producto muestra y enlaza su subcategoría, y no muestra etiqueta sin ella |
+| 5 | Dominio y contrato; registro y archivo de imagen de borrador ocultos; subida y eliminación denegadas; ruta 200 y 404; marcador de posición; la galería conserva la variante; teclado; archivo faltante mantiene la página en 200 con su texto |
+| 6 | Cada error de archivo con su ubicación; un archivo no válido no cambia nada; carga; cargar dos veces; un archivo editado quita productos; datos sample reemplazados; seed rechazado sobre una demo; marca y subcategoría compartidas sobreviven a carga, eliminación y segunda carga; carga y eliminación con el entorno detenido; aviso en cada estado |
 
-The reset guard's decision is a function of the database state and the flag, so its tests never run a real reset.
+La decisión de la guarda de reinicio es una función del estado de la base de datos y de la opción, así que sus pruebas nunca ejecutan un reinicio real.
 
-For policies, write the negative test against a temporarily permissive state first, or it passes without proving anything. Record which tests are guards that passed on their first run.
+Para las políticas, escribir primero la prueba negativa contra un estado temporalmente permisivo, o pasa sin demostrar nada. Registrar qué pruebas son guardas que pasaron en su primera ejecución.
 
-## Threat Matrix
+## Matriz de amenazas
 
-This change adds pages, one route handler and local scripts. None of it classifies files, runs Git or automates pull requests.
+Este cambio agrega páginas, un route handler y scripts locales. Nada de eso clasifica archivos, ejecuta Git ni automatiza pull requests.
 
-| Boundary | Applicability |
+| Límite | Aplicabilidad |
 |---|---|
-| Documentation-like paths | N/A: nothing classifies or executes files; demo files are data |
-| Git repository selection | N/A: no code invokes Git |
-| Commit state | N/A: commits are manual steps |
-| Push state | N/A: no push is authorized or automated |
-| PR commands | N/A: no PR automation |
+| Rutas que parecen documentación | N/A: nada clasifica ni ejecuta archivos; los archivos demo son datos |
+| Selección de repositorio Git | N/A: ningún código invoca Git |
+| Estado de commit | N/A: los commits son pasos manuales |
+| Estado de push | N/A: no hay push autorizado ni automatizado |
+| Comandos de PR | N/A: sin automatización de PR |
 
-Relevant input boundaries:
+Límites de entrada relevantes:
 
-| Input | Handling |
+| Entrada | Tratamiento |
 |---|---|
-| `[slug]`, `[subcategory]` | Exact match through the query builder; never concatenated into a filter string |
-| `/imagenes/[...path]` | Full regular expression match, then RLS. No user-supplied host or bucket |
-| `variante`, `imagen` | Single known value; otherwise the default |
-| Demo `images[].file` | Plain file name only. Separators and `..` are rejected, so it cannot read outside `images/` |
-| Tool target | Local hosts only |
-| `db:reset` subprocess | One fixed `supabase db reset` command with no user text in it. Unknown arguments are rejected |
-| Error page | Generic text; details go to the server log |
+| `[slug]`, `[subcategoria]` | Coincidencia exacta mediante el constructor de consultas; nunca se concatenan en una cadena de filtro |
+| `/imagenes/[...ruta]` | Coincidencia completa con la expresión regular, luego RLS. Sin host ni bucket provistos por el usuario |
+| `variante`, `imagen` | Un único valor conocido; si no, el predeterminado |
+| `imagenes[].archivo` de la demo | Solo nombre de archivo. Se rechazan separadores y `..`, así que no puede leer fuera de `imagenes/` |
+| Destino de las herramientas | Solo hosts locales |
+| Subproceso de `db:reset` | Un único comando fijo `supabase db reset` sin texto del usuario. Los argumentos desconocidos se rechazan |
+| Página de error | Texto genérico; los detalles van al log del servidor |
 
-## Delivery
+## Entrega
 
-Slices are commits on `desarrollo`. These are authored lines, including tests and docs. The tasks phase makes the binding forecast.
+Las porciones son commits en `desarrollo`. Son líneas propias, incluidas pruebas y documentación. La fase de tareas hace el pronóstico vinculante.
 
-| Slice | Content | Estimate |
+| Porción | Contenido | Estimación |
 |---|---|---|
-| 1 | Tooling, base schema, access tests | 380 |
-| 2a | Adapter, writer, contract | 350 |
-| 2b | Composition, error page, e2e preparation, guarded reset | 330 |
-| 3 | Brand | 180 |
-| 4 | Subcategories | 350 |
-| 5a | Image storage, adapter, route | 300 |
-| 5b | Card, gallery, sample images | 230 |
-| 6a | Demo file, validation and example | 290 |
-| 6b | Load, removal, notice | 330 |
+| 1 | Herramientas, esquema base, pruebas de acceso | 380 |
+| 2a | Adaptador, escritor, contrato | 350 |
+| 2b | Composición, página de error, preparación e2e, reinicio protegido | 330 |
+| 3 | Marca | 180 |
+| 4 | Subcategorías | 350 |
+| 5a | Almacenamiento de imágenes, adaptador, ruta | 300 |
+| 5b | Tarjeta, galería, imágenes de muestra | 230 |
+| 6a | Archivo demo, validación y ejemplo | 290 |
+| 6b | Carga, eliminación, aviso | 330 |
 
-In slice 1, `db:reset` is the plain CLI command, because no tool stores data yet. Slice 2b replaces it with the guarded one.
+En la porción 1, `db:reset` es el comando simple de la CLI, porque todavía ninguna herramienta almacena datos. La porción 2b lo reemplaza por el protegido.
 
-The total is about 2,740 lines, above the proposal's 1,500-2,150. Slices 2, 5 and 6 would each exceed 400 lines, so the design splits them. **The user must approve this before apply.**
+El total es de unas 2.740 líneas, por encima de las 1.500-2.150 de la propuesta. Las porciones 2, 5 y 6 superarían cada una las 400 líneas, así que el diseño las divide. **El usuario debe aprobarlo antes de apply.**
 
-## Migration / Rollout
+## Migración y despliegue
 
-No existing data is migrated, and nothing is deployed. Each slice adds a forward migration, and `db:reset` applies them all. Rollback follows the proposal: remove the demo, revert commits in reverse order, then reset.
+No se migran datos existentes y no se despliega nada. Cada porción agrega una migración hacia adelante, y `db:reset` las aplica todas. La reversión sigue la propuesta: eliminar la demo, revertir los commits en orden inverso y luego reiniciar.
 
-### Notes for later stages
+### Notas para etapas posteriores
 
-**Stage 4 (panel)** can add write access by migration alone:
+**La etapa 5 (panel)** puede agregar acceso de escritura solo con una migración:
 
-- A `private.is_owner()` check, grants to `authenticated`, and owner-only policies, including the `store/` prefix in Storage.
-- The public site keeps using the publishable key without a session, so an owner who is signed in still sees what visitors see.
-- Do not grant `delete` on `variants`.
-- Saving a product with its variants needs one transaction, probably through a database function.
-- Recheck the test guard: hand-entered local data will then be common.
+- Una verificación `private.is_owner()`, permisos para `authenticated` y políticas solo para el dueño, incluido el prefijo `store/` en Storage.
+- El sitio público sigue usando la clave publicable sin sesión, así que un dueño con sesión iniciada igual ve lo que ven los visitantes.
+- No conceder `delete` sobre `variants`.
+- Guardar un producto con sus variantes necesita una transacción, probablemente mediante una función de base de datos.
+- Revisar la guarda de pruebas: los datos locales ingresados a mano serán entonces habituales.
 
-**Stage 7 (hosting)**: check image cache settings, backups, default grants on a hosted project, and retiring the notices. The sample notice shows whenever there is no demo, so it must be retired before definitive data is public.
+**Etapa 7 (hosting)**: revisar la configuración de caché de imágenes, las copias de respaldo, los permisos por defecto en un proyecto alojado y el retiro de los avisos. El aviso de muestra aparece siempre que no haya demo, así que hay que retirarlo antes de que los datos definitivos sean públicos.
 
-The API may cap the rows it returns **[V3]**. The current catalog is far below the documented default, but pagination is needed before it grows close to it.
+La API puede limitar las filas que devuelve **[V3]**. El catálogo actual está muy por debajo del valor documentado por defecto, pero hace falta paginar antes de que se acerque a él.
 
-## Checks to Run in Apply
+## Verificaciones a ejecutar en apply
 
-| ID | Slice | Check | If it fails |
+| ID | Porción | Verificación | Si falla |
 |---|---|---|---|
-| V0 | 1, first | Docker runs; the pinned CLI installs with `npm ci`; `start`, `status`, `db reset` and `stop` work; `db reset` acts only on the local stack; `stop` keeps the data. Record the config file name, key names, PostgreSQL version (15 or later), readiness after a reset, memory use, and which unused services can be disabled. `git status` shows no local Supabase state: ignore `supabase/.temp/` and `supabase/.branches/` in the root `.gitignore`, plus whatever else appears | Stop and report before writing the schema |
-| V1 | 1 | The API returns `numeric` price as a JSON number | Convert and validate it in the adapter's row mapping |
-| V2 | 1 | Helper bypasses RLS, is not callable through the API, and policies work without a grant on `is_active` | Grant `is_active`; review ownership |
-| V3 | 1 | The publishable key maps to `anon` locally; the row limit in the configuration | Use the local key that does; document it |
-| V4 | 1-2 | `tsx` resolves `@/`; `postgres` runs one transaction; `process.loadEnvFile` keeps variables already set; the custom `fetch` reaches both database and Storage calls | Use relative imports; pass values explicitly; wrap the calls that skip it |
-| V5 | 2 | Status 500 and visible Spanish text, for page, layout and missing configuration; 404 still works with an async layout | **Stop slice 2b** for a redesign or a spec decision, and report what appears without JavaScript |
-| V6 | 2 | An empty variable is not replaced from `.env.local`; three servers fit in memory | Run the faulty servers one at a time |
-| V7 | 4 | Generated column as a foreign key target; embedding through named composite keys | Trigger; join categories in the adapter |
-| V8 | 5 | Bucket creation by migration; private download with the publishable key under RLS; the optimizer reads `/imagenes/...`; how Storage reports "missing" and "denied"; whether `db reset` clears files; whether the publishable key can create a signed URL for a visible image, and that it cannot for a draft's | Declare the bucket in the configuration; public bucket fallback |
+| V0 | 1, primero | Docker está en ejecución; la CLI con versión fija se instala con `npm ci`; `start`, `status`, `db reset` y `stop` funcionan; `db reset` actúa solo sobre el entorno local; `stop` conserva los datos. Registrar el nombre del archivo de configuración, los nombres de las claves, la versión de PostgreSQL (15 o posterior), la disponibilidad después de un reinicio, el uso de memoria y qué servicios sin uso se pueden deshabilitar. `git status` no muestra estado local de Supabase: ignorar `supabase/.temp/` y `supabase/.branches/` en el `.gitignore` raíz, más lo que aparezca | Detenerse e informar antes de escribir el esquema |
+| V1 | 1 | La API devuelve el precio `numeric` como número JSON | Convertirlo y validarlo en la conversión de filas del adaptador |
+| V2 | 1 | El helper elude RLS, no se puede llamar a través de la API y las políticas funcionan sin un permiso sobre `is_active` | Conceder `is_active`; revisar la propiedad |
+| V3 | 1 | La clave publicable corresponde a `anon` en local; el límite de filas en la configuración | Usar la clave local que sí lo haga; documentarlo |
+| V4 | 1-2 | `tsx` resuelve `@/`; `postgres` ejecuta una transacción; `process.loadEnvFile` conserva las variables ya definidas; el `fetch` propio alcanza las llamadas de base de datos y de Storage | Usar importaciones relativas; pasar los valores explícitamente; envolver las llamadas que lo omiten |
+| V5 | 2 | Estado 500 y texto visible en español, para página, layout y configuración ausente; el 404 sigue funcionando con un layout async | **Detener la porción 2b** para un rediseño o una decisión sobre la especificación, e informar qué aparece sin JavaScript |
+| V6 | 2 | Una variable vacía no se reemplaza desde `.env.local`; tres servidores entran en memoria | Ejecutar los servidores defectuosos de a uno |
+| V7 | 4 | Columna generada como destino de clave foránea; incrustación mediante claves compuestas nombradas | Trigger; unir las categorías en el adaptador |
+| V8 | 5 | Creación del bucket por migración; descarga privada con la clave publicable bajo RLS; el optimizador lee `/imagenes/...`; cómo informa Storage "inexistente" y "denegado"; si `db reset` borra los archivos; si la clave publicable puede crear una URL firmada para una imagen visible, y que no pueda para la de un borrador | Declarar el bucket en la configuración; alternativa de bucket público |
 
-## Open Questions
+## Preguntas abiertas
 
-None blocks the tasks phase.
+Ninguna bloquea la fase de tareas.
 
-- [ ] User: approve nine commits of up to about 380 lines instead of six slices.
-- [ ] Owner: is one subcategory level enough for clothing? Needed before slice 4. Default: yes.
-- [ ] Assumption to confirm when convenient: loading the demo replaces the fictional products, so screenshots show only demo products.
+- [ ] Usuario: aprobar nueve commits de hasta unas 380 líneas en lugar de seis porciones.
+- [ ] Dueño: ¿alcanza un nivel de subcategoría para la indumentaria? Se necesita antes de la porción 4. Valor por defecto: sí.
+- [ ] Supuesto a confirmar cuando convenga: cargar la demo reemplaza los productos ficticios, así que las capturas muestran solo productos demo.

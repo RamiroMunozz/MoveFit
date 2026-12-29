@@ -1,148 +1,154 @@
 # MoveFit
 
-Web application for MoveFit, a store for supplements, sportswear and sports
-accessories. It serves a public catalog in Spanish with fictional sample data.
-There is no cart, ordering or admin panel yet. A local database with the catalog
-tables and their access rules exists; the pages do not read from it.
+Aplicación web de MoveFit, una tienda de suplementos, indumentaria deportiva y
+accesorios deportivos. Sirve un catálogo público en español con datos de muestra
+ficticios. Todavía no hay carrito, pedidos ni panel de administración. Existe una
+base de datos local con las tablas del catálogo y sus reglas de acceso; las
+páginas no leen de ella.
 
-## Prerequisites
+## Requisitos previos
 
-- Node.js `^22.12.0 || ^24.0.0 || >=26.0.0`, with npm
+- Node.js `^22.12.0 || ^24.0.0 || >=26.0.0`, con npm
 - Git
-- Docker, only for the local database, `npm run db:seed` and `npm run test:db`
+- Docker, solo para la base de datos local, `npm run db:seed` y `npm run test:db`
 
-The application and `npm test` need no environment variables or secrets. No
-hosting account is needed.
+La aplicación y `npm test` no necesitan variables de entorno ni secretos. No hace
+falta ninguna cuenta de hosting.
 
-## Setup
+## Preparación
 
 ```sh
 npm ci
 npx playwright install chromium
 ```
 
-`npm ci` installs the exact versions in `package-lock.json`. The second command
-downloads the browser for the end-to-end tests; run it once, and again after
-upgrading Playwright.
+`npm ci` instala las versiones exactas de `package-lock.json`. El segundo comando
+descarga el navegador para las pruebas de extremo a extremo; ejecútelo una vez, y
+de nuevo después de actualizar Playwright.
 
-## Commands
+## Comandos
 
-| Command | What it does |
-|---------|--------------|
-| `npm run dev` | Development server at `http://localhost:3000` |
-| `npm run build` | Production build |
-| `npm run start` | Serves the production build; run `npm run build` first |
-| `npm run lint` | ESLint, including the domain import rule; warnings fail |
-| `npm run typecheck` | Generates Next.js types, then runs TypeScript |
-| `npm test` | Vitest tests that need no database, single run |
-| `npm run test:db` | Vitest tests against the local database, which must be running |
-| `npm run db:start` | Starts the local Supabase stack in Docker |
-| `npm run db:stop` | Stops it and keeps its data |
-| `npm run db:reset` | **Deletes all local database data** and applies the migrations again |
-| `npm run db:seed` | Loads or restores the fictional catalog in the local database |
-| `npm run test:e2e` | Playwright tests in Chromium |
+| Comando | Qué hace |
+|---------|----------|
+| `npm run dev` | Servidor de desarrollo en `http://localhost:3000` |
+| `npm run build` | Compilación de producción |
+| `npm run start` | Sirve la compilación de producción; antes ejecute `npm run build` |
+| `npm run lint` | ESLint, incluida la regla de importaciones del dominio; las advertencias fallan |
+| `npm run typecheck` | Genera los tipos de Next.js y luego ejecuta TypeScript |
+| `npm test` | Pruebas de Vitest que no necesitan base de datos, una sola ejecución |
+| `npm run test:db` | Pruebas de Vitest contra la base de datos local, que debe estar en ejecución |
+| `npm run db:start` | Inicia el entorno local de Supabase en Docker |
+| `npm run db:stop` | Lo detiene y conserva sus datos |
+| `npm run db:reset` | **Borra todos los datos de la base local** y aplica las migraciones de nuevo |
+| `npm run db:seed` | Carga o restaura el catálogo ficticio en la base de datos local |
+| `npm run test:e2e` | Pruebas de Playwright en Chromium |
 
-Only `npm run test:db` needs the local database; every other check runs with
-Docker stopped. It fails, without skipping, when the database is not running or
-refuses a configured value, and it says which variable to check.
+Solo `npm run test:db` necesita la base de datos local; las demás verificaciones
+se ejecutan con Docker detenido. Falla, sin omitir pruebas, cuando la base de
+datos no está en ejecución o rechaza un valor configurado, e indica qué variable
+revisar.
 
-`npm run test:e2e` builds the application and serves it on
-`http://127.0.0.1:3100`, so that port must be free.
+`npm run test:e2e` compila la aplicación y la sirve en
+`http://127.0.0.1:3100`, así que ese puerto debe estar libre.
 
-## Local database
+## Base de datos local
 
-With Docker running, `npm run db:start` starts Supabase on this machine; the
-first run downloads its images. `npx supabase status` then shows the values for
-two files that are not committed:
+Con Docker en ejecución, `npm run db:start` inicia Supabase en esta máquina; la
+primera ejecución descarga sus imágenes. Luego `npx supabase status` muestra los
+valores para dos archivos que no se versionan:
 
-| File | Variable | Label in `status` |
-|------|----------|-------------------|
+| Archivo | Variable | Etiqueta en `status` |
+|---------|----------|----------------------|
 | `.env.local` | `SUPABASE_URL` | Project URL |
 | `.env.local` | `SUPABASE_PUBLISHABLE_KEY` | Publishable |
 | `.env.tools.local` | `SUPABASE_SECRET_KEY` | Secret |
 | `.env.tools.local` | `SUPABASE_DB_URL` | Database URL |
 
-`.env.example` lists the four names without values. Only local addresses are
-accepted. Next.js loads `.env.local` but not `.env.tools.local`, so the secret
-stays out of the application.
+`.env.example` enumera los cuatro nombres sin valores. Solo se aceptan direcciones
+locales. Next.js carga `.env.local` pero no `.env.tools.local`, así que el secreto
+queda fuera de la aplicación.
 
-`npm run db:seed` writes the fictional sample catalog, so run it after a reset. It
-replaces only rows whose origin is `sample`, adds missing top categories and
-leaves every other row as it is. If a row that is not sample data already uses
-one of its product slugs, it changes nothing and says which.
+`npm run db:seed` escribe el catálogo de muestra ficticio, así que ejecútelo
+después de un reinicio. Reemplaza solo las filas cuyo origen es `sample`, agrega
+las categorías principales que falten y deja las demás filas como están. Si una
+fila que no es de muestra ya usa uno de sus slugs de producto, no cambia nada e
+indica cuál.
 
-`npm run test:db` uses the same database. Before it touches anything it stops if
-it finds data entered by hand (a `store` product, an added category or a changed
-top category) or demo data, and changes nothing. Otherwise it **deletes the whole
-catalog**, runs, and loads the fictional catalog again. Edits made by hand to
-`sample` rows are lost.
+`npm run test:db` usa la misma base de datos. Antes de tocar nada se detiene si
+encuentra datos ingresados a mano (un producto `store`, una categoría agregada o
+una categoría principal modificada) o datos demo, y no cambia nada. En caso
+contrario **borra todo el catálogo**, se ejecuta y vuelve a cargar el catálogo
+ficticio. Las ediciones hechas a mano en filas `sample` se pierden.
 
-Migrations are in `supabase/migrations/`. After adding one, run
-`npm run db:reset`. Running `npx supabase db reset` directly does the same, so it
-**also deletes all local data**.
+Las migraciones están en `supabase/migrations/`. Después de agregar una, ejecute
+`npm run db:reset`. Ejecutar `npx supabase db reset` directamente hace lo mismo,
+así que **también borra todos los datos locales**.
 
-The database decides what visitors may read, using the publishable key: the
-public columns of categories, published products and their active variants. Stock
-quantities, drafts, archived products and inactive variants are not readable, and
-nothing is writable. A product is visible only if it is published and has an
-active variant. Every row records its `origin` (`store`, `sample` or `demo`);
-a row added by hand is `store`.
+La base de datos decide qué pueden leer los visitantes, mediante la clave
+publicable: las columnas públicas de las categorías, los productos publicados y
+sus variantes activas. Las cantidades de stock, los borradores, los productos
+archivados y las variantes inactivas no se pueden leer, y nada se puede escribir.
+Un producto es visible solo si está publicado y tiene una variante activa. Cada
+fila registra su `origin` (`store`, `sample` o `demo`); una fila agregada a mano
+es `store`.
 
-A new table in `public` receives Supabase's default grants. Revoke them, enable
-row-level security and grant only what visitors need; `npm run test:db` fails
-otherwise.
+Una tabla nueva en `public` recibe los permisos por defecto de Supabase.
+Revóquelos, habilite la seguridad por filas y conceda solo lo que necesitan los
+visitantes; de lo contrario `npm run test:db` falla.
 
-The Supabase CLI reports usage data unless you turn it off with
+La CLI de Supabase informa datos de uso salvo que se desactive con
 `npx supabase telemetry disable`.
 
-## Catalog
+## Catálogo
 
-| URL | Page |
-|-----|------|
-| `/` | Home, with links into the catalog |
-| `/productos` | Every published product |
-| `/categorias/<slug>` | One category: `suplementos`, `indumentaria` or `accesorios` |
-| `/productos/<slug>` | Product detail; `?variante=<id>` selects a variant |
+| URL | Página |
+|-----|--------|
+| `/` | Inicio, con enlaces al catálogo |
+| `/productos` | Todos los productos publicados |
+| `/categorias/<slug>` | Una categoría: `suplementos`, `indumentaria` o `accesorios` |
+| `/productos/<slug>` | Detalle del producto; `?variante=<id>` selecciona una variante |
 
-Unknown and unpublished products respond 404. Catalog pages are rendered for each
-request. Option values are links, so selecting works without JavaScript. Only
-availability reaches the browser, never stock quantities.
+Los productos desconocidos y los no publicados responden 404. Las páginas del
+catálogo se renderizan en cada solicitud. Los valores de opción son enlaces, así
+que la selección funciona sin JavaScript. Al navegador llega solo la
+disponibilidad, nunca las cantidades de stock.
 
-### Sample data
+### Datos de muestra
 
-Products and prices are invented and live in
-`src/adapters/in-memory/sample-catalog.ts`; every catalog page says so. To use
-another source, implement `CatalogRepository`
-(`src/domain/catalog/repository.ts`), run the contract suite in `tests/contract/`
-against it and select it in `src/composition/catalog.ts`.
+Los productos y precios son inventados y están en
+`src/adapters/in-memory/sample-catalog.ts`; todas las páginas del catálogo lo
+dicen. Para usar otra fuente, implemente `CatalogRepository`
+(`src/domain/catalog/repository.ts`), ejecute contra ella la suite de contrato de
+`tests/contract/` y selecciónela en `src/composition/catalog.ts`.
 
-## Structure
+## Estructura
 
 ```text
-src/app/              Next.js pages, components and styles
-src/composition/      Chooses the catalog data source
-src/adapters/         Implementations of the domain ports
-src/domain/           Business rules, framework-free
-scripts/catalog/      Local database tools
-supabase/             Local database configuration and migrations
-tests/domain/         Vitest tests for the business rules
-tests/contract/       Expectations every catalog data source must meet
-tests/adapters/       Runs the contract and checks the sample data
-tests/app/            Vitest tests for component markup
-tests/architecture/   Vitest checks for the domain import rule
-tests/scripts/        Vitest tests for the local tools
-tests/db/             Schema, access, writer and contract tests; need the database
-tests/e2e/            Playwright tests
-openspec/             Specifications and change planning
+src/app/              Páginas, componentes y estilos de Next.js
+src/composition/      Elige la fuente de datos del catálogo
+src/adapters/         Implementaciones de los puertos del dominio
+src/domain/           Reglas de negocio, sin framework
+scripts/catalog/      Herramientas de la base de datos local
+supabase/             Configuración y migraciones de la base de datos local
+tests/domain/         Pruebas de Vitest de las reglas de negocio
+tests/contract/       Expectativas que toda fuente de datos del catálogo debe cumplir
+tests/adapters/       Ejecutan el contrato y verifican los datos de muestra
+tests/app/            Pruebas de Vitest del marcado de componentes
+tests/architecture/   Verificaciones de Vitest de la regla de importaciones del dominio
+tests/scripts/        Pruebas de Vitest de las herramientas locales
+tests/db/             Pruebas de esquema, acceso, escritor y contrato; necesitan la base
+tests/e2e/            Pruebas de Playwright
+openspec/             Especificaciones y planificación de cambios
 ```
 
-## Domain import rule
+## Regla de importaciones del dominio
 
-A module in `src/domain`, including its subfolders, may only import `./...` or
-`@/domain/...`, and the specifier must not contain `..`. Framework, UI and
-infrastructure packages, Node built-ins, other aliases, `import()`, `require`,
-`import x = require()`, import types and JSX are all rejected. Code outside
-`src/domain` is not restricted.
+Un módulo de `src/domain`, incluidas sus subcarpetas, solo puede importar `./...`
+o `@/domain/...`, y el especificador no debe contener `..`. Se rechazan los
+paquetes de framework, interfaz e infraestructura, los módulos nativos de Node,
+otros alias, `import()`, `require`, `import x = require()`, los tipos de
+importación y JSX. El código fuera de `src/domain` no tiene restricciones.
 
-`npm run lint` reports violations. See [src/domain/README.md](src/domain/README.md)
-for the details and for what the rule cannot catch.
+`npm run lint` informa las violaciones. Consulte
+[src/domain/README.md](src/domain/README.md) para los detalles y para saber qué
+no puede detectar la regla.
