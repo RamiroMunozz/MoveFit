@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatArs } from "@/domain/catalog/money";
 import type { Product, Variant } from "@/domain/catalog/product";
+import { optionGroups } from "@/domain/catalog/selection";
+import { OptionSelector } from "./option-selector";
 
 const NAV_LINK =
   "inline-flex min-h-11 items-center text-lg text-ink-muted underline decoration-line underline-offset-4 hover:text-accent";
@@ -49,6 +51,10 @@ export function ProductDetail({
             {product.name}
           </h1>
           <Offer variant={selected} />
+          <OptionSelector
+            slug={product.slug}
+            groups={optionGroups(product, selected)}
+          />
           <p className="mt-6 max-w-prose text-lg text-ink-muted">
             {product.description}
           </p>

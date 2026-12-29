@@ -100,7 +100,7 @@ Chain strategy: stacked-to-main
 - [x] 4.7 Manual: `npm run dev` serves the Spanish home page; the build route report shows home, listing and category routes as dynamic. [Development server; Current Catalog Data]
 - [x] 4.8 Visual check: home, one category and the not-found page at 360 px and 1280 px, stored outside the repository; review layout, contrast and focus.
 - [x] 4.9 Gate: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build` exit 0. Check the line count. Commit, for example `feat(catalog): add category pages and not-found page` and `feat(home): link the home page to the catalog`.
-  - Open: lint, typecheck, unit (88/88), build and `npm run test:e2e -- --workers=1` (28/28) pass, and both commits exist. Plain `npm run test:e2e` fails on this machine (parallel browser stall, see apply-progress).
+  - Closed with `workers: 1` in `playwright.config.ts`, an accepted deviation (see apply-progress).
 
 ## Phase 5: Unit 3a - Detail With Initial Variant
 
@@ -115,15 +115,15 @@ Chain strategy: stacked-to-main
 
 ## Phase 6: Unit 3b - Variant Selection and Docs
 
-- [ ] 6.1 RED: in `tests/domain/catalog/selection.test.ts`, cover `optionGroups`: names and active values only, selected flag, every first value selectable, second value kept even without stock, missing combination not selectable, "S / Azul" to "M" gives "M / Negro", no options gives no groups; stub it in `src/domain/catalog/selection.ts`. Expect assertion failures. [Variant Selection, Nonexistent Option Combinations; D7]
-- [ ] 6.2 GREEN then REFACTOR: implement `optionGroups` in `src/domain/catalog/selection.ts`.
-- [ ] 6.3 RED, check **A3**: in `tests/e2e/product.spec.ts`, add: selecting updates price and status; out-of-stock variant selectable; missing combination not selectable and "S" stays selectable; "S / Azul" to "M / Negro"; groups named, `aria-current`, `aria-disabled`; keyboard-only selection keeps visible focus on the chosen link; tag the status node before selecting and find the same node after; Back returns to the listing; values selectable on the all-out-of-stock product; no control without options. Run `npm run test:e2e -- tests/e2e/product.spec.ts`; expect assertion failures. [Variant Selection, Accessible Browsing]
-- [ ] 6.4 GREEN: create `src/app/_components/option-selector.tsx` (links with replace, no scroll, no prefetch; disabled span; state shown by border and decoration) and use it in `src/app/_components/product-detail.tsx`. If A3 is false, replace it with the single client radio-group component of Decision 7, fed preformatted prices and the same domain rules. [D7]
-- [ ] 6.5 Add to `tests/e2e/product.spec.ts`: selection with JavaScript disabled, 48271 absent from the client-navigation response, and a 360 px touch flow from home to a selected variant with no horizontal scroll and controls at least 24 by 24 px. **Guards** where they pass on first run. With the A3 fallback, the no-JavaScript case no longer applies; report it. [Exact Stock, Mobile Usability]
-- [ ] 6.6 Visual check: selected, not-selectable and out-of-stock states at 360 px and 1280 px, stored outside the repository; review layout, contrast, non-color cues and focus.
-- [ ] 6.7 Manual: inspect the accessibility tree for group names, value states, image alternative and the status region. [Screen reader information]
-- [ ] 6.8 Update `README.md` (structure, catalog, sample-data state) and the context in `openspec/config.yaml`.
-- [ ] 6.9 Gate: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build` exit 0 without Docker; confirm no cart or order logic in `src/domain/` (read-only). Check the line count. Commit, for example `feat(catalog): add variant selection` and `docs: describe the public catalog`.
+- [x] 6.1 RED: in `tests/domain/catalog/selection.test.ts`, cover `optionGroups`: names and active values only, selected flag, every first value selectable, second value kept even without stock, missing combination not selectable, "S / Azul" to "M" gives "M / Negro", no options gives no groups; stub it in `src/domain/catalog/selection.ts`. Expect assertion failures. [Variant Selection, Nonexistent Option Combinations; D7]
+- [x] 6.2 GREEN then REFACTOR: implement `optionGroups` in `src/domain/catalog/selection.ts`.
+- [x] 6.3 RED, check **A3**: in `tests/e2e/product.spec.ts`, add: selecting updates price and status; out-of-stock variant selectable; missing combination not selectable and "S" stays selectable; "S / Azul" to "M / Negro"; groups named, `aria-current`, `aria-disabled`; keyboard-only selection keeps visible focus on the chosen link; tag the status node before selecting and find the same node after; Back returns to the listing; values selectable on the all-out-of-stock product; no control without options. Run `npm run test:e2e -- tests/e2e/product.spec.ts`; expect assertion failures. [Variant Selection, Accessible Browsing]
+- [x] 6.4 GREEN: create `src/app/_components/option-selector.tsx` (links with replace, no scroll, no prefetch; disabled span; state shown by border and decoration) and use it in `src/app/_components/product-detail.tsx`. If A3 is false, replace it with the single client radio-group component of Decision 7, fed preformatted prices and the same domain rules. [D7]
+- [x] 6.5 Add to `tests/e2e/product.spec.ts`: selection with JavaScript disabled, 48271 absent from the client-navigation response, and a 360 px touch flow from home to a selected variant with no horizontal scroll and controls at least 24 by 24 px. **Guards** where they pass on first run. With the A3 fallback, the no-JavaScript case no longer applies; report it. [Exact Stock, Mobile Usability]
+- [x] 6.6 Visual check: selected, not-selectable and out-of-stock states at 360 px and 1280 px, stored outside the repository; review layout, contrast, non-color cues and focus.
+- [x] 6.7 Manual: inspect the accessibility tree for group names, value states, image alternative and the status region. [Screen reader information]
+- [x] 6.8 Update `README.md` (structure, catalog, sample-data state) and the context in `openspec/config.yaml`.
+- [x] 6.9 Gate: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build` exit 0 without Docker; confirm no cart or order logic in `src/domain/` (read-only). Check the line count. Commit, for example `feat(catalog): add variant selection` and `docs: describe the public catalog`.
 
 ## Scenario Trace
 

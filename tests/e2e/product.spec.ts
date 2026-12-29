@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const NOTICE = "Catálogo de muestra: los productos y precios son ejemplos.";
 const PROTEIN = "/productos/proteina-en-polvo";
@@ -150,4 +150,199 @@ test("fits a 360 px wide screen", async ({ page }) => {
   expect(response?.status()).toBe(200);
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(360);
+});
+
+// One value of an option. An out-of-stock value says so after its name.
+function option(page: Page, group: string, value: string) {
+  return page
+    .getByRole("group", { name: group, exact: true })
+    .getByRole("link", { name: new RegExp(`^${value}( Sin stock)?$`) });
+}
+
+async function tabTo(page: Page, target: Locator) {
+  for (let presses = 0; presses < 20; presses += 1) {
+    await page.keyboard.press("Tab");
+    if (await target.evaluate((node) => node === document.activeElement)) {
+      return;
+    }
+  }
+  throw new Error("The target was not reached with Tab.");
+}
+
+test.describe("variant selection", () => {
+  test("updates the price and availability", async ({ page }) => {
+    await page.goto(PROTEIN);
+
+    // An existing variant without stock can be selected.
+    await option(page, "Sabor", "Chocolate").click();
+    await expect(status(page)).toHaveText(["$ 13.000,00", "Sin stock"]);
+
+    await option(page, "Peso", "1 kg").click();
+    await expect(status(page)).toHaveText(["$ 23.000,00", "Disponible"]);
+    await expect(page).toHaveURL(`${PROTEIN}?variante=proteina-chocolate-1kg`);
+  });
+
+  test("names each group and reports the state of its values", async ({
+    page,
+  }) => {
+    await page.goto("/productos/remera");
+
+    await expect(
+      page.getByRole("group", { name: "Talle" }).getByRole("link"),
+    ).toHaveText(["S", "M"]);
+    await expect(
+      page.getByRole("group", { name: "Color" }).getByRole("link"),
+    ).toHaveText(["Negro", "Azul Sin stock"]);
+    await expect(option(page, "Talle", "S")).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await expect(option(page, "Talle", "M")).not.toHaveAttribute(
+      "aria-current",
+    );
+    await expect(option(page, "Color", "Azul")).not.toHaveAttribute(
+      "aria-disabled",
+    );
+  });
+
+  test("does not allow a missing combination", async ({ page }) => {
+    await page.goto("/productos/remera");
+    await option(page, "Talle", "M").click();
+    await expect(status(page)).toHaveText(["$ 11.000,00", "Disponible"]);
+
+    const blue = option(page, "Color", "Azul");
+    await expect(blue).toHaveAttribute("aria-disabled", "true");
+    await expect(blue).not.toHaveAttribute("href");
+    await expect(option(page, "Talle", "S")).toHaveAttribute(
+      "href",
+      "/productos/remera?variante=remera-s-negro",
+    );
+  });
+
+  test("adjusts the second value when it is impossible", async ({ page }) => {
+    await page.goto("/productos/remera?variante=remera-s-azul");
+    await expect(status(page)).toHaveText(["$ 9.500,00", "Sin stock"]);
+
+    await option(page, "Talle", "M").click();
+
+    await expect(status(page)).toHaveText(["$ 11.000,00", "Disponible"]);
+    await expect(option(page, "Color", "Negro")).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+  });
+
+  test("works with the keyboard and keeps the focus visible", async ({
+    page,
+  }) => {
+    await page.goto(PROTEIN);
+    const chocolate = option(page, "Sabor", "Chocolate");
+
+    await tabTo(page, chocolate);
+    await page.keyboard.press("Enter");
+
+    await expect(status(page)).toHaveText(["$ 13.000,00", "Sin stock"]);
+    await expect(chocolate).toHaveAttribute("aria-current", "true");
+    await expect(chocolate).toBeFocused();
+    await expect(chocolate).toHaveCSS("outline-style", "solid");
+
+    // The next choice is reachable from where the focus stayed.
+    await tabTo(page, option(page, "Peso", "1 kg"));
+    await page.keyboard.press("Enter");
+    await expect(status(page)).toHaveText(["$ 23.000,00", "Disponible"]);
+    await expect(option(page, "Peso", "1 kg")).toBeFocused();
+  });
+
+  test("keeps the status region mounted", async ({ page }) => {
+    await page.goto(PROTEIN);
+    const region = page.getByRole("status");
+    await region.evaluate((node) => node.setAttribute("data-before", "true"));
+
+    await option(page, "Sabor", "Chocolate").click();
+
+    await expect(status(page)).toHaveText(["$ 13.000,00", "Sin stock"]);
+    await expect(region).toHaveAttribute("data-before", "true");
+  });
+
+  test("does not add choices to the history", async ({ page }) => {
+    await page.goto("/productos");
+    await page.getByRole("link", { name: "Remera de muestra" }).click();
+    await option(page, "Talle", "M").click();
+    await expect(status(page)).toHaveText(["$ 11.000,00", "Disponible"]);
+
+    await page.goBack();
+
+    await expect(page).toHaveURL("/productos");
+  });
+
+  test("allows choosing values when nothing is available", async ({ page }) => {
+    await page.goto("/productos/calza");
+
+    await option(page, "Talle", "M").click();
+
+    await expect(option(page, "Talle", "M")).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await expect(status(page)).toHaveText(["$ 18.000,00", "Sin stock"]);
+  });
+
+  test("never receives the stock quantity on navigation", async ({ page }) => {
+    await page.goto(`${PROTEIN}?variante=proteina-chocolate-500g`);
+    const navigation = page.waitForResponse((response) =>
+      response.url().includes("variante=proteina-vainilla-500g"),
+    );
+
+    // Vainilla 500 g is the variant with 48271 units.
+    await option(page, "Sabor", "Vainilla").click();
+    const response = await navigation;
+
+    expect(response.request().resourceType()).toBe("fetch");
+    expect(await response.text()).not.toContain("48271");
+  });
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("selects a variant", async ({ page }) => {
+    await page.goto(PROTEIN);
+
+    await option(page, "Sabor", "Chocolate").click();
+
+    await expect(page).toHaveURL(`${PROTEIN}?variante=proteina-chocolate-500g`);
+    await expect(status(page)).toHaveText(["$ 13.000,00", "Sin stock"]);
+  });
+});
+
+test.describe("by touch on a 360 px wide screen", () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
+
+  async function expectNoHorizontalScroll(page: Page) {
+    const width = await page.evaluate(
+      () => document.documentElement.scrollWidth,
+    );
+    expect(width).toBeLessThanOrEqual(360);
+  }
+
+  test("goes from home to a selected variant", async ({ page }) => {
+    await page.goto("/");
+    await expectNoHorizontalScroll(page);
+    await page.getByRole("link", { name: "Indumentaria" }).tap();
+    await expect(page).toHaveURL("/categorias/indumentaria");
+    await expectNoHorizontalScroll(page);
+    await page.getByRole("link", { name: "Remera de muestra" }).tap();
+    await option(page, "Talle", "M").tap();
+
+    await expect(status(page)).toHaveText(["$ 11.000,00", "Disponible"]);
+    await expectNoHorizontalScroll(page);
+    const controls = await page.getByRole("main").getByRole("link").all();
+    expect(controls).toHaveLength(6);
+    for (const control of controls) {
+      const box = await control.boundingBox();
+
+      expect(box?.width).toBeGreaterThanOrEqual(24);
+      expect(box?.height).toBeGreaterThanOrEqual(24);
+    }
+  });
 });

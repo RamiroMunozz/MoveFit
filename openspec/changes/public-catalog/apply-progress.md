@@ -125,3 +125,26 @@ Safety net before edits: `npm test` 88/88, `npm run test:e2e` 28/28.
 - The whole card is clickable through a stretched link on the product name, so the link name stays the product name.
 
 Work unit evidence: focused `npm run test:e2e -- tests/e2e/product.spec.ts` 15/15; runtime harness: built app product, hidden and unknown URLs; rollback: detail route, `product-detail.tsx`, `selection.ts`, the card link and their tests. Authored lines: 356 (code and tests).
+
+## Unit 3b - Variant selection and docs (tasks 6.1-6.9, complete)
+
+| Task | Test file | RED observed | GREEN | Triangulate / Refactor |
+|------|-----------|--------------|-------|------------------------|
+| 6.1-6.2 | `tests/domain/catalog/selection.test.ts` | 7 failed on the stub, e.g. `expected [] to deeply equal [ [ 'Talle', ... ] ]` | 13/13 | Stocked and sold-out adjustment, single option. Guard: no options gives no groups |
+| 6.3-6.4 | `tests/e2e/product.spec.ts` | 11 failed, 15 passed: missing option links (`locator.click: Test timeout`, `toHaveText` failed) | 26/26 | Keyboard, status node, history, missing and impossible combinations |
+| 6.5 | same | Written before 6.4 and part of the same RED: no JavaScript, client-navigation response, touch flow | 26/26 | N/A |
+| 6.6-6.7 | manual | N/A | screenshots and accessibility tree | N/A |
+| 6.8 | docs | N/A | N/A | N/A |
+| 6.9 | gate | N/A | lint, typecheck clean; `npm test` 101/101; `npm run test:e2e` 54/54; build passes | N/A |
+
+- A3: holds. After selecting, the focused link keeps focus with a visible outline, the status node is the same one, and navigation is a client-side fetch. No client component fallback was needed, so selection works without JavaScript.
+- Accessibility tree (Chromium): groups "Talle" and "Color" are named; status is `live=polite atomic=true`; the impossible value is a disabled link; the image has its alternative. The DevTools tree does not report `aria-current`; it is asserted on the DOM. No screen reader was run.
+- 6.6: screenshots of selected, not-selectable and out-of-stock values at 360 and 1280 px, outside the repository. Selected: thick border, bold, fill. Not selectable: dashed border and line-through. Out of stock: "Sin stock" text.
+- 6.9: every build route is dynamic except `/_not-found`; `src/domain/` has no cart or order logic. Docker was not needed.
+- Addition beyond the design: an option value that leads to an out-of-stock variant shows "Sin stock" inside the control, so it is part of the link name.
+
+Work unit evidence: focused `npm test -- tests/domain/catalog` and `npm run test:e2e -- tests/e2e/product.spec.ts` (26/26); runtime harness: built app, selection by keyboard, touch and without JavaScript; rollback: `option-selector.tsx`, its use in `product-detail.tsx`, `optionGroups`, their tests and the docs. Authored lines: about 226 (rules) + 272 (selector and end-to-end tests) + 36 (docs), in three commits because one feature commit would exceed 400.
+
+## Final status
+
+59 of 59 tasks complete. Nothing was pushed; all commits are on `desarrollo`.
