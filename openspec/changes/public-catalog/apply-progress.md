@@ -71,6 +71,23 @@ Work unit evidence: focused `npm run test:e2e -- tests/e2e/listing.spec.ts` 7/7;
 
 Refines design Decision 9 with the same token names and structure. The surface is white instead of warm off-white. Tokens: surface `#FFFFFF`, surface-muted `#E8EEEA`, ink `#12241B`, ink-muted `#4A5C52`, line `#C5D0C9`, accent `#0B6B3A`, accent-ink `#FFFFFF`, notice `#F6E27F`. Product name and price are large and heavy with tabular figures; products sit on flat image tiles without card borders or shadows.
 
+## Unit 2b - Categories and not-found (tasks 4.1-4.4, complete)
+
+| Task | Test file | RED observed | GREEN | Triangulate / Refactor |
+|------|-----------|--------------|-------|------------------------|
+| 4.1-4.2 | `tests/e2e/categories.spec.ts` | 9/9 failed, e.g. `Expected: 200 Received: 404` and `Expected: "Página no encontrada \| MoveFit" Received: "MoveFit"` | 9/9 | Three categories, four navigation states, two unknown URLs |
+| 4.3 | `tests/app/empty-category.test.ts` | None (guard, passed on first run) | 2/2 | N/A |
+
+- A5 (categories): holds. `notFound()` called from `generateMetadata` and the page returns 404 with the root not-found title; no fallback needed.
+- 4.4: with every "Indumentaria" sample temporarily set to draft, the built category page returned 200 with the empty message and all four navigation links. Restored; `git diff` on the sample file is empty.
+- 4.8 (category and not-found): screenshots at 360 and 1280 px, outside the repository; no horizontal scroll, focus outline visible.
+
+Issue found: adding the navigation to the listing made the 3.3 price test count navigation entries as products (`Expected: 6 Received: 10`). The test now scopes to entries with a product heading. `npm run test:e2e -- --workers=1`: 19/19.
+
+### Environment: parallel browsers stall on this machine
+
+With three spec files, `npm run test:e2e` uses three workers, and each worker's first `page.goto` times out (30 s). The same stall happens with three Chromium instances against a plain Node server without Next.js; one browser at a time succeeds, and the app server answers the parallel asset load in under 80 ms. It is not caused by the application. `playwright.config.ts` was not changed (not named by any task); adding `workers: 1` there is the proposed fix.
+
 ## Status
 
-33 of 59 tasks complete (1.1-1.14, 2.1-2.9, 3.1-3.10). Next: unit 2b, task 4.1. A5 not exercised yet.
+37 of 59 tasks complete (1.1-1.14, 2.1-2.9, 3.1-3.10, 4.1-4.4). Next: task 4.5.

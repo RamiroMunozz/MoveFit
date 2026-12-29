@@ -50,7 +50,11 @@ test.describe("product listing", () => {
   });
 
   test("shows one listing price per product", async ({ page }) => {
-    const items = page.getByRole("main").getByRole("listitem");
+    // Product entries only: the category navigation is also a list.
+    const items = page
+      .getByRole("main")
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { level: 2 }) });
 
     await expect(items).toHaveCount(PUBLISHED.length);
     for (const { name, price } of PUBLISHED) {
