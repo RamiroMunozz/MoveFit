@@ -3,7 +3,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { template: "%s | MoveFit", default: "MoveFit" },
-  description: "Sitio en construcción",
+  description:
+    "Tienda de suplementos, indumentaria deportiva y accesorios.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

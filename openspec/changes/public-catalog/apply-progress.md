@@ -88,6 +88,18 @@ Issue found: adding the navigation to the listing made the 3.3 price test count 
 
 With three spec files, `npm run test:e2e` uses three workers, and each worker's first `page.goto` times out (30 s). The same stall happens with three Chromium instances against a plain Node server without Next.js; one browser at a time succeeds, and the app server answers the parallel asset load in under 80 ms. It is not caused by the application. `playwright.config.ts` was not changed (not named by any task); adding `workers: 1` there is the proposed fix.
 
+## Unit 2b - Home entry (tasks 4.5-4.8 complete, 4.9 open)
+
+| Task | Test file | RED observed | GREEN | Triangulate / Refactor |
+|------|-----------|--------------|-------|------------------------|
+| 4.5-4.6 | `tests/e2e/home.spec.ts` | 8 failed, e.g. `Expected: 4 Received: 0` links and `Received string: "MoveFitSitio en construcción"` | 12/12 | Four follow-link cases. Guards (passed on first run): document language, three 360 px scroll checks |
+
+- 4.7: `next dev` served `/` with status 200, `lang="es-AR"`, the sentence and the listing link. Build report: `ƒ /`, `ƒ /categorias/[slug]`, `ƒ /productos`, `○ /_not-found`.
+- 4.8: screenshots at 360 and 1280 px (also 640, 768, 1024), outside the repository. Fixed after review: three columns now start at `lg` (the longest category name would not fit a narrower tile), and the tiles are lower with larger names.
+- 4.9: lint and typecheck clean, `npm test` 88/88, `npm run build` passes, `npm run test:e2e -- --workers=1` 28/28. Plain `npm run test:e2e`: 25 passed, 3 failed with `page.goto` timeout or `ERR_ABORTED` (environment stall above), so the task stays open.
+
+Work unit evidence: focused `npm run test:e2e -- tests/e2e/categories.spec.ts tests/e2e/home.spec.ts` (categories 9/9, home 12/12); runtime harness: built app home, category and unknown URLs; rollback: category route, `category-nav.tsx`, `not-found.tsx`, home page, description and their tests. Authored lines: 274 (categories) + 142 (home) = 416, in two commits.
+
 ## Status
 
-37 of 59 tasks complete (1.1-1.14, 2.1-2.9, 3.1-3.10, 4.1-4.4). Next: task 4.5.
+41 of 59 tasks complete (1.1-1.14, 2.1-2.9, 3.1-3.10, 4.1-4.8). Open: 4.9 (plain e2e command). Next after that: unit 3a, task 5.1.
