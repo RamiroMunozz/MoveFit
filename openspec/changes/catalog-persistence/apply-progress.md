@@ -282,7 +282,7 @@ Refactor: el marcado de la marca quedó en un solo componente, `src/app/_compone
 
 ## Porción 4: Subcategorías (tareas 5.1 a 5.10)
 
-**5.1**: valor por defecto aplicado, un solo nivel (Indumentaria > Mujer, Hombre). La recomendación se presentó y no hubo respuesta explícita. Pendiente de confirmación del dueño.
+**5.1**: valor por defecto aplicado, un solo nivel (Indumentaria > Mujer, Hombre). Confirmado por el usuario el 2026-12-29, después de implementada la porción (`a82580b`).
 
 Red de seguridad antes de los cambios: `npm test` 189/189, `test:db` 171/171, `test:e2e` 70/70.
 

@@ -7,8 +7,7 @@ context: |
   v1: catálogo público con carrito; el pedido se envía por WhatsApp; sin pago en línea.
   Más adelante: un panel de administración para que Tato gestione el catálogo, construido después del catálogo público.
   Estado: catálogo público en funcionamiento (inicio, listado, páginas de categoría, subcategoría y producto,
-    selección de variantes, marca opcional, un nivel de subcategorías por defecto, pendiente de
-    confirmación del dueño) con datos ficticios, leído en cada solicitud de una base de datos
+    selección de variantes, marca opcional, un solo nivel de subcategorías) con datos ficticios, leído en cada solicitud de una base de datos
     Supabase local (esquema de categorías y subcategorías, marcas, productos y variantes con sus reglas de acceso)
     mediante un adaptador que pasa el contrato del repositorio. Escritor local del catálogo
     (npm run db:seed), reinicio protegido (npm run db:reset) y página de error 500, que sin

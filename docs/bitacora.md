@@ -12,11 +12,16 @@ teléfonos, correos ni datos de clientes.
 
 Actualizado: 2026-12-29.
 
-- **Funciona:** inicio, listado, categorías y detalle de producto con variantes.
-- **Datos:** productos y precios ficticios, guardados en el código.
-- **Todavía no hay:** base de datos, panel, carrito, pedidos ni sitio publicado.
-- **Próximo paso:** propuesta de la etapa 3 (`catalog-persistence`), base de datos
-  local con Supabase.
+- **Funciona:** inicio, listado, categorías, subcategorías y detalle de producto con
+  variantes y marca, leídos en cada visita de una base de datos local.
+- **Datos:** productos, marcas y precios ficticios.
+- **Protección:** los tests y el reinicio de la base se niegan si hay datos cargados
+  a mano.
+- **Todavía no hay:** fotos, catálogo de demostración, identidad visual, panel,
+  carrito, pedidos ni sitio publicado.
+- **Para verlo:** abrir Docker, `npm run db:start` y `npm run dev`.
+- **Próximo paso:** porción 5a de `catalog-persistence` (tarea 6.1), almacenamiento
+  privado de las fotos. Empieza con una verificación que puede detener la porción.
 
 ## Hoja de ruta
 
@@ -49,6 +54,11 @@ la publicación va al final.
 | La marca se hace antes que el panel | Las capturas para el dueño ya muestran su identidad y el panel nace con ese diseño |
 | No publicar el sitio hasta que esté terminado | Se arma en local; al dueño se le muestran capturas o videos |
 | Catálogo de demostración, cargado solo en la máquina de desarrollo | Permite mostrarle el proyecto al dueño; se borra antes de la carga definitiva |
+| Escribir el proyecto en español | Pedido del usuario; los nombres internos ya existentes quedan en inglés y los nuevos van en español |
+| Un solo nivel de subcategorías (Mujer y Hombre) | Con pocas prendas, dividir más dejaría páginas casi vacías |
+| La página de error puede verse en blanco sin JavaScript | El estado HTTP es correcto y evitarlo exige rediseñar el manejo de errores |
+| Aceptar commits de más de 400 líneas si cada uno es una función completa | La estimación inicial quedó muy corta, sobre todo por las pruebas |
+| Los commits los hace el usuario | Preferencia del usuario |
 | Dejar los combos para más adelante | Mezclan stock de varios productos y necesitan su propio diseño |
 
 ## Supuestos por confirmar con el dueño
@@ -76,7 +86,10 @@ la publicación va al final.
 
 - [ ] Decidir si el repositorio pasa a ser privado
 - [ ] Pasar las etapas terminadas a `main`
-- [ ] Crear `.env.example` a mano durante la etapa 3
+- [x] Crear `.env.example` a mano durante la etapa 3
+- [ ] Comprobar `npm ci` y la compilación con Docker detenido
+- [ ] Corregir el título vacío de la pestaña cuando falla una categoría o un producto
+- [ ] Traducir los documentos de los cambios archivados
 - [ ] Probar el sitio con un lector de pantalla
 - [ ] Actualizar ESLint, porque la versión 9 ya no tiene soporte
 - [ ] Ejecutar los tests automáticamente en GitHub
@@ -96,6 +109,15 @@ La entrada más reciente va primero.
 
 ### 2026-12-29
 
+- `catalog-persistence`: se terminaron las porciones 1 a 4 (base de datos y permisos,
+  conexión y carga, sitio leyendo de la base, marcas y subcategorías). Quedan las
+  fotos y el catálogo de demostración.
+- Se tradujeron al español el código, las pruebas, los mensajes y los documentos
+  vigentes.
+- Última verificación: 199 tests de reglas y componentes, 202 de base de datos, 81
+  de navegador, lint y tipos, todo sin errores.
+- Se quitaron marcas reales de un documento de exploración. Siguen en el historial
+  de git.
 - Se revisaron las referencias del dueño y se encontró su catálogo real. Con eso se
   amplió el alcance de la etapa 3 y se abrió `catalog-persistence`.
 - Se decidió que el dueño cargue todo su catálogo desde el panel.

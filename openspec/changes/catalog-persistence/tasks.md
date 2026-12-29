@@ -150,7 +150,7 @@ Cada unidad es un commit en `desarrollo`. La reversión es por revert, primero e
 ## Fase 5: Porción 4 - Subcategorías
 
 - [x] 5.1 **[USER]** Confirmar la respuesta del dueño: ¿alcanza un nivel de subcategoría para la indumentaria? Sin respuesta, usar un nivel y registrarlo como valor por defecto. Una respuesta distinta detiene la porción para actualizar el diseño.
-  - Valor por defecto aplicado (2026-12-29): un solo nivel (Indumentaria > Mujer, Hombre). La recomendación se presentó y no hubo respuesta explícita. **Pendiente de confirmación del dueño**; no es una decisión del usuario ni del dueño.
+  - Un solo nivel (Indumentaria > Mujer, Hombre). **Confirmado por el usuario el 2026-12-29.**
 - [x] 5.2 RED: `tests/db/schema.test.ts`: subcategoría de otra categoría rechazada, segundo nivel rechazado, subcategoría sin categoría rechazada, unicidad de slug entre hermanas.
 - [x] 5.3 GREEN, verificar **V7**: `supabase/migrations/*_subcategorias.sql` (quitar `products_category`; claves compuestas; permisos). Si una columna generada no puede ser destino de clave foránea, usar un trigger; si falla la incrustación mediante `products_categoria_principal`/`products_subcategoria`, unir las categorías en el adaptador.
 - [x] 5.4 RED: casos de contrato y de dominio: `CategoriaPrincipal` con subcategorías ordenadas, `subcategoria` en los productos, la lista de la categoría superior incluye los productos directos y descendientes una sola vez en orden global, la lista hija solo los propios, producto sin subcategoría. Cambiar el helper `slugs()` para que no pase filtro sin slug; aserciones sin cambios.
