@@ -49,6 +49,28 @@ Review of the sample content: seven fictional products, no brands, no health or 
 
 Work unit evidence: focused `npm test -- tests/adapters` 31/31; runtime harness N/A (not wired to any page); rollback: `sample-catalog.ts` and its test.
 
+## Unit 2a - Listing (tasks 3.1-3.10, complete)
+
+Safety net before edits: `npm test` 84/84, `npm run test:e2e` 3/3.
+
+| Task | Test file | RED observed | GREEN | Triangulate / Refactor |
+|------|-----------|--------------|-------|------------------------|
+| 3.1-3.2 | `tests/app/product-grid.test.ts` | `Cannot find package '@/app/_components/product-grid'` | 1/1 | One product renders instead of the empty message, 2/2 (passed on first run) |
+| 3.3-3.4 | `tests/e2e/listing.spec.ts` | 7/7 failed on the missing page, e.g. `Expected: "Productos \| MoveFit" Received: "MoveFit"` | 6/7; only `no-store` left | Six products cover single price, "Desde", inactive cheapest, out-of-stock cheapest, none available |
+| 3.5 | same | `Expected substring: "no-store" Received string: "s-maxage=31536000"`; route report `○ /productos` | 7/7; route report `ƒ /productos` | No `force-dynamic` needed |
+| 3.6 | full run | N/A (styling) | unit 86/86, e2e 10/10 | Tokens, 1/2/3 columns, focus outline; notice text balanced after the screenshot |
+
+- A4: holds. Vitest renders `ProductGrid`, including `next/image`.
+- A2: holds. Build, typecheck and lint resolve `server-only` without installation. A temporary client component importing the composition module made `next build` exit 1 with `'server-only' cannot be imported from a Client Component module`. Temporary code removed.
+- 3.8: the build report shows `ƒ /productos`; no database or secret used.
+- 3.9: screenshots at 360 and 1280 px, outside the repository; scroll width equals the viewport. Contrast: ink on surface 16.2, ink-muted on surface 7.1, ink-muted on surface-muted 6.1, ink on notice 12.5.
+
+Work unit evidence: focused `npm run test:e2e -- tests/e2e/listing.spec.ts` 7/7; runtime harness: built app, `/productos` returns 200; rollback: `src/composition/`, `src/app/(catalog)/`, `src/app/_components/`, `globals.css`, the title template, the placeholder and both tests. Authored lines: 271.
+
+### Deviation: visual direction
+
+Refines design Decision 9 with the same token names and structure. The surface is white instead of warm off-white. Tokens: surface `#FFFFFF`, surface-muted `#E8EEEA`, ink `#12241B`, ink-muted `#4A5C52`, line `#C5D0C9`, accent `#0B6B3A`, accent-ink `#FFFFFF`, notice `#F6E27F`. Product name and price are large and heavy with tabular figures; products sit on flat image tiles without card borders or shadows.
+
 ## Status
 
-23 of 59 tasks complete (1.1-1.14, 2.1-2.9). Next: unit 2a, task 3.1. No deviation from the design beyond the decimal-string detail in `formatArs` (exactness for very large amounts). Not exercised yet: A2-A5.
+33 of 59 tasks complete (1.1-1.14, 2.1-2.9, 3.1-3.10). Next: unit 2b, task 4.1. A5 not exercised yet.
