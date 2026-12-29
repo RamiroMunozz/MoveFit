@@ -1,0 +1,39 @@
+import type { Product } from "@/domain/catalog/product";
+import {
+  publishProduct,
+  type CatalogSeed,
+  type ProductRecord,
+} from "@/domain/catalog/record";
+import type { CatalogRepository } from "@/domain/catalog/repository";
+
+export function createInMemoryCatalog(seed: CatalogSeed): CatalogRepository {
+  // Projected once, so invalid data fails here and is never shown.
+  const products = seed.products
+    .map((record) => toPublicProduct(record, seed))
+    .filter((product) => product !== null);
+
+  return {
+    async listCategories() {
+      return seed.categories;
+    },
+    async listProducts({ categorySlug } = {}) {
+      return categorySlug === undefined
+        ? products
+        : products.filter((p) => p.category.slug === categorySlug);
+    },
+    async getProductBySlug(slug) {
+      return products.find((p) => p.slug === slug) ?? null;
+    },
+  };
+}
+
+function toPublicProduct(
+  record: ProductRecord,
+  seed: CatalogSeed,
+): Product | null {
+  const category = seed.categories.find((c) => c.slug === record.categorySlug);
+  if (!category) {
+    throw new Error(`Product "${record.slug}" has an unknown category.`);
+  }
+  return publishProduct(record, category);
+}

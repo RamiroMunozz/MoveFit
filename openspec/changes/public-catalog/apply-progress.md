@@ -20,3 +20,16 @@ Baseline before edits: lint and typecheck clean, `npm test` 23/23.
 A1: holds. Node's `es-AR` output is sign, U+00A0, `12.500,50`; no hand-written fallback needed.
 
 Work unit evidence: focused `npm test -- tests/domain/catalog` 30/30; runtime harness N/A (pure domain, no runtime boundary); rollback: `src/domain/catalog/`, `tests/domain/catalog/`, `src/domain/README.md`.
+
+Commit: `4dfe83a`.
+
+## Unit 1b - Port, Adapter, Contract (tasks 2.1-2.6, complete)
+
+| Task | Test file | RED observed | GREEN | Triangulate / Refactor |
+|------|-----------|--------------|-------|------------------------|
+| 2.1-2.2 | `tests/contract/catalog-repository.contract.ts` via `tests/adapters/in-memory/catalog.test.ts` | `Cannot find package '@/adapters/in-memory/catalog'` | 6/6 | Order differs from alphabetical |
+| 2.3-2.4 | same | 6 failed, e.g. `expected [ [ 'S' ], [ 'M' ] ] to deeply equal [ [ 'M' ] ]` | 10/10 | Draft, archived, all inactive, one inactive |
+| 2.5-2.6 | same | 1 failed, `expected [ 'available', 'available', ... ] to deeply equal [ 'out-of-stock', 'available', ... ]` | 17/17 | None needed. Guards: unknown slug, exact public keys |
+| guard | `tests/adapters/in-memory/catalog.test.ts` | None (guard) | pass | Unknown category slug fails at adapter creation |
+
+Gate: lint and typecheck clean, `npm test` 71/71. Focused `npm test -- tests/adapters`; runtime harness N/A (not wired to any page); rollback: `record.ts`, `repository.ts`, `src/adapters/`, `tests/contract/`, `tests/adapters/`.
