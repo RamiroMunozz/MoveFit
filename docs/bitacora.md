@@ -15,7 +15,8 @@ Actualizado: 2026-12-29.
 - **Funciona:** inicio, listado, categorías y detalle de producto con variantes.
 - **Datos:** productos y precios ficticios, guardados en el código.
 - **Todavía no hay:** base de datos, panel, carrito, pedidos ni sitio publicado.
-- **Próximo paso:** etapa 3, base de datos local con Supabase.
+- **Próximo paso:** propuesta de la etapa 3 (`catalog-persistence`), base de datos
+  local con Supabase.
 
 ## Hoja de ruta
 
@@ -23,12 +24,14 @@ Actualizado: 2026-12-29.
 |-------|-----------|--------|
 | 1. Base del proyecto | Next.js, tests, regla de dominio aislado | Terminada |
 | 2. Catálogo público | Listado, categorías, detalle y variantes | Terminada |
-| 3. Base de datos | Supabase local, permisos, imágenes | Siguiente |
+| 3. Base de datos | Supabase local, permisos, marca, fotos y subcategorías | En curso |
 | 4. Panel de administración | El dueño carga productos, precios, fotos y stock | Pendiente |
 | 5. Carrito y WhatsApp | El pedido se envía por WhatsApp | Pendiente |
-| 6. Marca y publicación | Logo, colores, fotos reales, hosting | Pendiente |
+| 6. Marca | Logo, colores y diseño; puede adelantarse cuando lleguen | Pendiente |
+| 7. Cierre y publicación | Revisión final, hosting y carga del catálogo por el dueño | Pendiente |
 
-El orden de las etapas 3 a 6 es una propuesta y puede cambiar.
+El orden de las etapas 3 a 7 es una propuesta y puede cambiar. Lo único fijo es que
+la publicación va al final.
 
 ## Decisiones tomadas
 
@@ -41,24 +44,31 @@ El orden de las etapas 3 a 6 es una propuesta y puede cambiar.
 | Precios guardados en centavos enteros | Evita errores de redondeo |
 | Solo dos ramas: `main` y `desarrollo` | Se trabaja en `desarrollo`; `main` recibe etapas terminadas |
 | Tests de navegador de a uno | En paralelo fallaban en la máquina de desarrollo |
+| Sumar marca, fotos y subcategorías en la etapa 3 | El catálogo real las necesita y agregarlas después cuesta más |
+| El dueño carga todo su catálogo desde el panel | Conoce talles, colores y stock; el repositorio solo lleva datos ficticios |
+| No publicar el sitio hasta que esté terminado | Se arma en local; al dueño se le muestran capturas o videos |
+| Catálogo de demostración, cargado solo en la máquina de desarrollo | Permite mostrarle el proyecto al dueño; se borra antes de la carga definitiva |
+| Dejar los combos para más adelante | Mezclan stock de varios productos y necesitan su propio diseño |
 
 ## Supuestos por confirmar con el dueño
 
 - [ ] Cada variante puede tener su propio precio.
 - [ ] Un producto agotado se sigue mostrando, con el texto "Sin stock".
 - [ ] La cantidad exacta de stock no se muestra al público.
-- [ ] Alcanza con tres categorías: suplementos, indumentaria y accesorios.
-- [ ] Los precios se muestran con centavos.
+- [ ] Tres categorías principales (suplementos, indumentaria y accesorios), con
+  subcategorías.
+- [ ] Los precios se muestran sin centavos: en el catálogo real son todos enteros.
 - [ ] La primera versión no lleva buscador ni precios de oferta.
 
 ## Pendientes
 
 **Del dueño**
 
-- [ ] De 3 a 5 productos reales con variantes y precios (necesarios para la etapa 3)
-- [ ] Logo y colores
-- [ ] Cuenta de Instagram
-- [ ] Fotos de los productos
+- [x] Productos reales con precios: están en su catálogo en PDF
+- [x] Cuenta de Instagram
+- [ ] Logo y colores de la marca (los envía pronto)
+- [ ] Cargar productos, talles, colores, precios, stock y fotos cuando el panel esté
+  publicado
 
 **Del proyecto**
 
@@ -69,12 +79,24 @@ El orden de las etapas 3 a 6 es una propuesta y puede cambiar.
 - [ ] Actualizar ESLint, porque la versión 9 ya no tiene soporte
 - [ ] Ejecutar los tests automáticamente en GitHub
 
+## Referencias
+
+- [Instagram de MoveFit](https://www.instagram.com/movefit_sr/): identidad en negro,
+  rojo y blanco.
+- [Catálogo en PDF](https://drive.google.com/file/d/1uxFqI58bcwda_ogoL6Sx8LuiPHbC7SbX/view):
+  unos 58 productos reales, enlazado desde el Instagram.
+- [Suplement House](https://suplementhouse.vercel.app/): sitio que el dueño dio como
+  referencia. Se toma la estructura, no los textos, el logo ni las fotos.
+
 ## Bitácora
 
 La entrada más reciente va primero.
 
 ### 2026-12-29
 
+- Se revisaron las referencias del dueño y se encontró su catálogo real. Con eso se
+  amplió el alcance de la etapa 3 y se abrió `catalog-persistence`.
+- Se decidió que el dueño cargue todo su catálogo desde el panel.
 - Se terminó la base del proyecto (etapa 1) y el catálogo público (etapa 2).
 - Se corrigió una etiqueta engañosa: un sabor decía "Sin stock" aunque quedaba en
   otro peso. Ahora solo aparece si no queda en ninguno.
