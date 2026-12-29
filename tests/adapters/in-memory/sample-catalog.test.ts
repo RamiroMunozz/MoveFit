@@ -103,4 +103,15 @@ describe("catálogo de muestra", () => {
       expect(product.description).toContain("de muestra");
     }
   });
+
+  it("tiene productos con una marca ficticia y otros sin marca", () => {
+    expect(products.map((product) => [product.slug, product.marca])).toEqual([
+      ["proteina-en-polvo", "Velquira"],
+      ["barra-de-cereal", "Velquira"],
+      ["remera", "Zolvenda"],
+      ["calza", "Zolvenda"],
+      ["botella", null],
+      ["banda-elastica", null],
+    ]);
+  });
 });

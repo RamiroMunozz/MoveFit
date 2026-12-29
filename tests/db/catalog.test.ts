@@ -41,6 +41,7 @@ async function everything() {
     categories: [...(await sql`select * from public.categories order by id`)],
     products: [...(await sql`select * from public.products order by id`)],
     variants: [...(await sql`select * from public.variants order by id`)],
+    marcas: [...(await sql`select * from public.marcas order by id`)],
   };
 }
 
@@ -52,6 +53,30 @@ async function addProduct(name: string, origin = "store", slug: string | null = 
   await sql`
     insert into public.variants (product_id, price_centavos, stock)
     values (${row.id}, 100, 3)`;
+}
+
+function addMarca(nombre: string, origen = "store") {
+  return sql`
+    insert into public.marcas (nombre, origen) values (${nombre}, ${origen})`;
+}
+
+/** Asigna una marca guardada a un producto. */
+function useMarca(product: string, marca: string) {
+  return sql`
+    update public.products set marca_id =
+      (select id from public.marcas where nombre = ${marca})
+    where name = ${product}`;
+}
+
+/** Cada producto con su marca y el origen de la marca. */
+async function productBrands() {
+  const rows = await sql`
+    select p.slug, m.nombre, m.origen
+    from public.products p
+    left join public.marcas m on m.id = p.marca_id
+    where p.slug is not null
+    order by p.position, p.id`;
+  return rows.map((row) => [row.slug, row.nombre, row.origen]);
 }
 
 function addCategory() {
@@ -109,6 +134,46 @@ describe("el escritor del catálogo", () => {
       { slug: "accesorios", position: 2, origin: "store" },
     ]);
     expect(counts).toEqual({ products: 7, sample: 7 });
+  });
+
+  it("escribe las marcas de muestra una sola vez y las asigna", async () => {
+    const rows = await sql`
+      select nombre, origen from public.marcas order by nombre`;
+
+    expect([...rows]).toEqual([
+      { nombre: "Velquira", origen: "sample" },
+      { nombre: "Zolvenda", origen: "sample" },
+    ]);
+    expect(await productBrands()).toEqual([
+      ["proteina-en-polvo", "Velquira", "sample"],
+      ["barra-de-cereal", "Velquira", "sample"],
+      ["remera", "Zolvenda", "sample"],
+      ["calza", "Zolvenda", "sample"],
+      ["botella", null, null],
+      ["banda-elastica", null, null],
+      ["mochila", null, null],
+    ]);
+  });
+
+  it("se detiene ante una marca ingresada a mano sin productos y no cambia nada", async () => {
+    await addMarca("Test fixture store marca");
+    const before = await everything();
+
+    const message = await refusal();
+
+    expect(message).toContain("ingresados a mano: Test fixture store marca.");
+    await expect(replaceCatalog(sql, sampleCatalog)).rejects.toThrow(message);
+    await expect(setup()).rejects.toThrow(message);
+    expect(await everything()).toEqual(before);
+  });
+
+  it("al vaciar, quita las marcas que no son store", async () => {
+    await addMarca("Test fixture marca demo", "demo");
+
+    await replaceCatalog(sql, { ...sampleCatalog, products: [] });
+
+    expect([...(await sql`select * from public.marcas`)]).toEqual([]);
+    await replaceCatalog(sql, sampleCatalog);
   });
 
   it("permite las pruebas sobre datos de muestra y categorías principales", async () => {
@@ -251,6 +316,61 @@ describe("carga del catálogo ficticio", () => {
       where product_id in
         (select id from public.products where origin = 'sample')`;
     expect(cheapest?.price).toBe(150000);
+  });
+
+  async function marcas() {
+    return [...(await sql`select * from public.marcas order by nombre`)];
+  }
+
+  it("reutiliza una marca store sin distinguir mayúsculas y no la modifica", async () => {
+    await sql`delete from public.products`;
+    await sql`delete from public.marcas`;
+    await addMarca("VELQUIRA");
+    await addMarca("Test fixture store marca");
+    const stored = async () =>
+      (await marcas()).filter((row) => row.origen === "store");
+    const before = await stored();
+
+    try {
+      await seedCatalog(sql, sampleCatalog);
+      await seedCatalog(sql, sampleCatalog);
+
+      expect(before).toHaveLength(2);
+      expect(await stored()).toEqual(before);
+      expect((await marcas()).map((row) => row.nombre)).not.toContain(
+        "Velquira",
+      );
+      expect((await productBrands()).slice(0, 2)).toEqual([
+        ["proteina-en-polvo", "VELQUIRA", "store"],
+        ["barra-de-cereal", "VELQUIRA", "store"],
+      ]);
+    } finally {
+      // removeFixtures no reconoce este nombre.
+      await sql`delete from public.products where origin = 'sample'`;
+      await sql`delete from public.marcas where nombre = 'VELQUIRA'`;
+    }
+  });
+
+  it("conserva una marca de muestra que usa un producto store", async () => {
+    await addProduct("Test fixture store product");
+    await useMarca("Test fixture store product", "Zolvenda");
+    await addMarca("Test fixture marca sobrante", "sample");
+    const used = async () => [
+      ...(await sql`
+        select m.* from public.marcas m
+        join public.products p on p.marca_id = m.id
+        where p.origin = 'store'`),
+    ];
+    const before = await used();
+
+    await seedCatalog(sql, sampleCatalog);
+
+    expect(before).toHaveLength(1);
+    expect(await used()).toEqual(before);
+    expect((await marcas()).map((row) => row.nombre)).toEqual([
+      "Velquira",
+      "Zolvenda",
+    ]);
   });
 
   it("restaura las categorías principales faltantes", async () => {

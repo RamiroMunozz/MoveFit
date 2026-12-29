@@ -20,6 +20,7 @@ interface ProductRow {
   description: string;
   option_names: string[];
   category: Category;
+  marca: { nombre: string } | null;
   variants: VariantRow[];
 }
 
@@ -27,6 +28,7 @@ interface ProductRow {
 const PRODUCT_COLUMNS =
   "slug, name, description, option_names, " +
   "category:categories!inner(slug, name), " +
+  "marca:marcas(nombre), " +
   "variants(id, option_values, price_centavos, in_stock)";
 
 export interface SupabaseCatalogOptions {
@@ -60,6 +62,7 @@ function toProduct(row: ProductRow): Product {
     name: row.name,
     description: row.description,
     category: row.category,
+    marca: row.marca?.nombre ?? null,
     optionNames: row.option_names as unknown as OptionValues,
     variants: row.variants.map((variant) => ({
       id: variant.id,

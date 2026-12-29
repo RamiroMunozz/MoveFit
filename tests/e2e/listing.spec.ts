@@ -67,6 +67,22 @@ test.describe("listado de productos", () => {
     await expect(page.locator("body")).not.toContainText("5.000,00");
   });
 
+  test("muestra la marca, y nada en su lugar cuando no hay", async ({
+    page,
+  }) => {
+    const item = (name: string) =>
+      page.getByRole("main").getByRole("listitem").filter({ hasText: name });
+
+    // Los párrafos completos de la tarjeta: sin marca no queda uno vacío.
+    await expect(item("Remera de muestra").locator("p")).toHaveText([
+      "Marca: Zolvenda",
+      "Desde $ 9.000,00",
+    ]);
+    await expect(item("Botella de muestra").locator("p")).toHaveText([
+      "$ 8.000,00",
+    ]);
+  });
+
   test('marca "Sin stock" solo en el producto no disponible', async ({ page }) => {
     const soldOut = page
       .getByRole("main")

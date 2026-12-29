@@ -250,6 +250,39 @@ describe("slugs y categorías", () => {
   });
 });
 
+describe("marcas", () => {
+  const insertMarca = (nombre: string, origen = "store") => sql`
+    insert into public.marcas (nombre, origen) values (${nombre}, ${origen})`;
+
+  it("rechaza un nombre repetido sin distinguir mayúsculas", async () => {
+    await insertMarca("Test fixture Marca");
+
+    await expectRejected(
+      insertMarca("TEST FIXTURE MARCA"),
+      "marcas_nombre_unico",
+    );
+  });
+
+  it("rechaza un nombre en blanco", async () => {
+    await expectRejected(insertMarca("  "), "marcas_nombre_no_vacio");
+  });
+
+  it("rechaza un origen desconocido", async () => {
+    await expectRejected(
+      insertMarca("Test fixture Marca", "panel"),
+      "marcas_origen_check",
+    );
+  });
+
+  it("trata una marca agregada sin origen como ingresada a mano", async () => {
+    const [row] = await sql`
+      insert into public.marcas (nombre) values ('Test fixture Marca')
+      returning origen`;
+
+    expect(row?.origen).toBe("store");
+  });
+});
+
 describe("identificadores y orden", () => {
   // Guarda: nada reescribe un id.
   it("conserva el id de la variante al desactivarla y reactivarla", async () => {
@@ -421,10 +454,12 @@ describe("privilegios", () => {
   // Todo lo que anon puede hacer en el esquema public, columna por columna.
   const ANON = [
     ...["id", "name", "position", "slug"].map((c) => `SELECT categories.${c}`),
+    ...["id", "nombre"].map((c) => `SELECT marcas.${c}`),
     ...[
       "category_id",
       "description",
       "id",
+      "marca_id",
       "name",
       "option_names",
       "origin",
@@ -481,7 +516,7 @@ describe("privilegios", () => {
       order by c.relname`;
 
     expect(rows.map((row) => row.relname)).toEqual(
-      expect.arrayContaining(["categories", "products", "variants"]),
+      expect.arrayContaining(["categories", "marcas", "products", "variants"]),
     );
     expect(rows.filter((row) => !row.relrowsecurity)).toEqual([]);
   });

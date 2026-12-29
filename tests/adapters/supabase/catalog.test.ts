@@ -21,6 +21,7 @@ function row(slug: string, price = 250000) {
     description: "A fictional product.",
     option_names: ["Size"],
     category: { slug: "shoes", name: "Shoes" },
+    marca: { nombre: "Fixture brand" } as { nombre: string } | null,
     variants: [
       { id: `${slug}-s`, option_values: ["S"], price_centavos: price, in_stock: true },
       { id: `${slug}-m`, option_values: ["M"], price_centavos: 100, in_stock: false },
@@ -37,12 +38,19 @@ describe("mapeo de filas", () => {
       name: "Product tee",
       description: "A fictional product.",
       category: { slug: "shoes", name: "Shoes" },
+      marca: "Fixture brand",
       optionNames: ["Size"],
       variants: [
         { id: "tee-s", optionValues: ["S"], price: 250000, availability: "available" },
         { id: "tee-m", optionValues: ["M"], price: 100, availability: "out-of-stock" },
       ],
     });
+  });
+
+  it("deja la marca en null cuando el producto no tiene", async () => {
+    const catalog = catalogAnswering([{ ...row("tee"), marca: null }]);
+
+    expect((await catalog.getProductBySlug("tee"))?.marca).toBeNull();
   });
 
   it.each([

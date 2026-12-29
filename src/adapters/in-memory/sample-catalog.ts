@@ -1,4 +1,4 @@
-// Datos ficticios: sin marcas reales ni afirmaciones de salud o rendimiento.
+// Datos ficticios: marcas inventadas, sin marcas reales ni afirmaciones de salud o rendimiento.
 import type { CatalogSeed, VariantRecord } from "@/domain/catalog/record";
 import type { OptionValues } from "@/domain/catalog/product";
 
@@ -26,6 +26,7 @@ export const sampleCatalog: CatalogSeed = {
       description:
         "Producto de muestra: polvo en envase, con opciones de sabor y peso. No es un artículo real.",
       categorySlug: "suplementos",
+      marca: "Velquira",
       status: "published",
       optionNames: ["Sabor", "Peso"],
       variants: [
@@ -41,6 +42,7 @@ export const sampleCatalog: CatalogSeed = {
       description:
         "Producto de muestra: barra envasada, en dos sabores. No es un artículo real.",
       categorySlug: "suplementos",
+      marca: "Velquira",
       status: "published",
       optionNames: ["Sabor"],
       variants: [
@@ -54,6 +56,7 @@ export const sampleCatalog: CatalogSeed = {
       description:
         "Producto de muestra: remera lisa, con opciones de talle y color. No es un artículo real.",
       categorySlug: "indumentaria",
+      marca: "Zolvenda",
       status: "published",
       optionNames: ["Talle", "Color"],
       variants: [
@@ -70,6 +73,7 @@ export const sampleCatalog: CatalogSeed = {
       description:
         "Producto de muestra: calza lisa, con opciones de talle. No es un artículo real.",
       categorySlug: "indumentaria",
+      marca: "Zolvenda",
       status: "published",
       optionNames: ["Talle"],
       variants: [
@@ -83,6 +87,7 @@ export const sampleCatalog: CatalogSeed = {
       description:
         "Producto de muestra: botella reutilizable. No es un artículo real.",
       categorySlug: "accesorios",
+      marca: null,
       status: "published",
       optionNames: [],
       variants: [variant("5a000000-0000-4000-8000-000000000013", [], 800000, 12)],
@@ -93,6 +98,7 @@ export const sampleCatalog: CatalogSeed = {
       description:
         "Producto de muestra: banda elástica, con opciones de largo. No es un artículo real.",
       categorySlug: "accesorios",
+      marca: null,
       status: "published",
       optionNames: ["Largo"],
       variants: [
@@ -106,6 +112,7 @@ export const sampleCatalog: CatalogSeed = {
       description:
         "Producto de muestra: mochila todavía sin publicar. No es un artículo real.",
       categorySlug: "accesorios",
+      marca: null,
       status: "draft",
       optionNames: [],
       variants: [variant("5a000000-0000-4000-8000-000000000016", [], 2500000, 4)],

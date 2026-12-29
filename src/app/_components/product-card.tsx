@@ -3,6 +3,7 @@ import Link from "next/link";
 import { listingPrice, productAvailability } from "@/domain/catalog/listing";
 import { formatArs } from "@/domain/catalog/money";
 import type { Product } from "@/domain/catalog/product";
+import { Marca } from "./marca";
 
 export function ProductCard({ product }: { product: Product }) {
   const { amount, from } = listingPrice(product);
@@ -33,6 +34,7 @@ export function ProductCard({ product }: { product: Product }) {
           {product.name}
         </Link>
       </h2>
+      <Marca marca={product.marca} className="mt-1 text-base" />
       <p className="mt-1 tabular-nums">
         {from ? (
           <span className="text-base font-medium text-ink-muted">Desde </span>

@@ -6,6 +6,7 @@ const validInput = {
   name: "Remera",
   description: "Remera de muestra.",
   category: { slug: "indumentaria", name: "Indumentaria" },
+  marca: "Marca Ejemplo",
   optionNames: ["Talle", "Color"],
   variants: [
     {
@@ -26,6 +27,10 @@ const validInput = {
 describe("createProduct", () => {
   it("construye un producto con sus variantes en el orden dado", () => {
     expect(createProduct(validInput)).toEqual(validInput);
+  });
+
+  it("acepta un producto sin marca", () => {
+    expect(createProduct({ ...validInput, marca: null }).marca).toBeNull();
   });
 
   it("acepta una sola variante cuando no hay opciones", () => {

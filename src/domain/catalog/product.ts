@@ -26,6 +26,8 @@ export interface Product {
   readonly name: string;
   readonly description: string;
   readonly category: Category;
+  /** Null cuando el producto no tiene marca. */
+  readonly marca: string | null;
   readonly optionNames: OptionValues;
   readonly variants: readonly [Variant, ...Variant[]];
 }
@@ -43,6 +45,7 @@ export interface ProductInput {
   readonly name: string;
   readonly description: string;
   readonly category: Category;
+  readonly marca: string | null;
   readonly optionNames: OptionValues;
   readonly variants: readonly VariantInput[];
 }
@@ -61,6 +64,7 @@ export function createProduct(input: ProductInput): Product {
     name: input.name,
     description: input.description,
     category: { slug: input.category.slug, name: input.category.name },
+    marca: input.marca,
     optionNames: input.optionNames,
     variants: toVariants(input),
   };

@@ -45,6 +45,26 @@ test.describe("detalle de producto", () => {
     await expect(main).not.toContainText("Desde");
   });
 
+  test("muestra la marca del producto", async ({ page }) => {
+    await page.goto(PROTEIN);
+
+    await expect(page.locator("h1 + p")).toHaveText("Marca: Velquira");
+  });
+
+  test("sin marca, no muestra la etiqueta ni deja un hueco", async ({
+    page,
+  }) => {
+    await page.goto("/productos/botella");
+    const main = page.getByRole("main");
+
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(
+      "Botella de muestra",
+    );
+    await expect(main).not.toContainText("Marca:");
+    // Tras el nombre sigue directamente el precio.
+    await expect(main.locator("h1 + *")).toHaveAttribute("role", "status");
+  });
+
   const INITIAL = [
     {
       case: "saltea una primera variante sin stock",

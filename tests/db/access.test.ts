@@ -271,6 +271,101 @@ describe("la función auxiliar de visibilidad", () => {
   });
 });
 
+describe("marcas", () => {
+  const marcas = {
+    visible: "",
+    draft: "",
+    archived: "",
+    allInactive: "",
+    unused: "",
+  };
+  const HIDDEN = ["draft", "archived", "allInactive", "unused"] as const;
+
+  beforeAll(async () => {
+    for (const key of Object.keys(marcas) as (keyof typeof marcas)[]) {
+      const [row] = await sql`
+        insert into public.marcas (nombre)
+        values (${`Test fixture marca ${key}`})
+        returning id`;
+      marcas[key] = row!.id as string;
+    }
+    for (const [product, marca] of [
+      [ids.published, marcas.visible],
+      [ids.draft, marcas.draft],
+      [ids.archived, marcas.archived],
+      [ids.allInactive, marcas.allInactive],
+    ] as const) {
+      await sql`
+        update public.products set marca_id = ${marca} where id = ${product}`;
+    }
+  });
+
+  const storedMarca = async (id: string) => [
+    ...(await sql`select * from public.marcas where id = ${id}`),
+  ];
+
+  it("permite leer la marca de un producto visible", async () => {
+    const own = await visitor
+      .from("marcas")
+      .select("id, nombre")
+      .eq("id", marcas.visible);
+    const embedded = await visitor
+      .from("products")
+      .select("marca:marcas(nombre)")
+      .eq("id", ids.published);
+
+    expect(own.data).toEqual([
+      { id: marcas.visible, nombre: "Test fixture marca visible" },
+    ]);
+    expect(embedded.data).toEqual([
+      { marca: { nombre: "Test fixture marca visible" } },
+    ]);
+  });
+
+  it.each(HIDDEN)("oculta la marca del caso %s", async (key) => {
+    expect(await storedMarca(marcas[key])).toHaveLength(1);
+
+    const answer = await visitor
+      .from("marcas")
+      .select("id")
+      .eq("id", marcas[key]);
+
+    expect(answer).toMatchObject({ error: null, data: [] });
+  });
+
+  it.each(["origen", "*"])("deniega la lectura de %s", async (columns) => {
+    const { data, error } = await visitor.from("marcas").select(columns);
+
+    expect(data).toBeNull();
+    expect(error?.code).toBe(PERMISSION_DENIED);
+  });
+
+  it("no puede insertar, actualizar ni borrar marcas", async () => {
+    const all = async () => [
+      ...(await sql`select * from public.marcas order by id`),
+    ];
+    const before = await all();
+
+    const insert = await visitor
+      .from("marcas")
+      .insert({ nombre: "Test fixture marca nueva" });
+    const update = await visitor
+      .from("marcas")
+      .update({ nombre: "Test fixture marca cambiada" })
+      .eq("id", marcas.visible);
+    // Sin productos que la usen: solo los permisos pueden impedir el borrado.
+    const remove = await visitor
+      .from("marcas")
+      .delete()
+      .eq("id", marcas.unused);
+
+    expect(insert.error?.code).toBe(PERMISSION_DENIED);
+    expect(update.error?.code).toBe(PERMISSION_DENIED);
+    expect(remove.error?.code).toBe(PERMISSION_DENIED);
+    expect(await all()).toEqual(before);
+  });
+});
+
 describe("escrituras", () => {
   const rows: Record<Table, { id: () => string; insert: () => object }> = {
     categories: {

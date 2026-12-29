@@ -75,14 +75,16 @@ valores para dos archivos que no se versionan:
 locales. Next.js carga `.env.local` pero no `.env.tools.local`, así que el secreto
 queda fuera de la aplicación.
 
-`npm run db:seed` escribe el catálogo de muestra ficticio. Reemplaza solo las filas cuyo origen es `sample`, agrega
-las categorías principales que falten y deja las demás filas como están. Si una
-fila que no es de muestra ya usa uno de sus slugs de producto, no cambia nada e
-indica cuál.
+`npm run db:seed` escribe el catálogo de muestra ficticio. Reemplaza solo las
+filas cuyo origen es `sample`, agrega las categorías principales que falten y deja
+las demás filas como están. Si ya hay una marca con el mismo nombre, sin
+distinguir mayúsculas, la usa sin modificarla. Si una fila que no es de muestra ya
+usa uno de sus slugs de producto, no cambia nada e indica cuál.
 
 `npm run test:db` y `npm run test:e2e` usan la misma base de datos. Antes de
-tocar nada se detienen si encuentran datos ingresados a mano (un producto `store`, una categoría agregada o
-una categoría principal modificada) o datos demo, y no cambian nada. En caso
+tocar nada se detienen si encuentran datos ingresados a mano (un producto
+`store`, una marca `store` aunque ningún producto la use, una categoría agregada o
+una categoría principal modificada) o productos demo, y no cambian nada. En caso
 contrario **borran todo el catálogo** (incluidas las filas `sample`), se
 ejecutan y vuelven a cargar el catálogo ficticio. Las ediciones hechas a mano en
 filas `sample` se pierden.
@@ -94,7 +96,7 @@ migraciones y carga el catálogo ficticio. Antes verifica los datos:
 | Qué encuentra | `npm run db:reset` |
 |---------------|--------------------|
 | Ningún dato ingresado a mano, o ninguna tabla del catálogo | Reinicia |
-| Productos `store`, categorías agregadas o categorías principales modificadas | Se niega y enumera hasta cinco nombres |
+| Productos o marcas `store`, categorías agregadas o categorías principales modificadas | Se niega y enumera hasta cinco nombres |
 | La base no responde, la verificación falla o `SUPABASE_DB_URL` no es la base `postgres` del puerto 54322 | Se niega: no puede descartar datos ingresados a mano |
 
 `npm run db:reset -- --borrar-datos-store` omite la verificación y **borra también
@@ -102,12 +104,17 @@ los datos ingresados a mano**. Ejecutar `npx supabase db reset` directamente
 elude la protección y **borra todos los datos locales**.
 
 La base de datos decide qué pueden leer los visitantes, mediante la clave
-publicable: las columnas públicas de las categorías, los productos publicados y
-sus variantes activas. Las cantidades de stock, los borradores, los productos
-archivados y las variantes inactivas no se pueden leer, y nada se puede escribir.
-Un producto es visible solo si está publicado y tiene una variante activa. Cada
-fila registra su `origin` (`store`, `sample` o `demo`); una fila agregada a mano
-es `store`.
+publicable: las columnas públicas de las categorías, los productos publicados,
+sus variantes activas y las marcas que usa algún producto visible. Las cantidades
+de stock, los borradores, los productos archivados, las variantes inactivas y el
+origen de una marca no se pueden leer, y nada se puede escribir. Un producto es
+visible solo si está publicado y tiene una variante activa. Cada fila registra su
+origen (`store`, `sample` o `demo`), en la columna `origin` o, en `marcas`,
+`origen`; una fila agregada a mano es `store`.
+
+Una marca es una fila de `marcas` (`nombre`, único sin distinguir mayúsculas) y un
+producto la indica en `products.marca_id`, que es opcional. La tarjeta y el
+detalle muestran su nombre; sin marca no muestran nada.
 
 Una tabla nueva en `public` recibe los permisos por defecto de Supabase.
 Revóquelos, habilite la seguridad por filas y conceda solo lo que necesitan los
@@ -139,7 +146,7 @@ la de "Página no encontrada" se ven en blanco, aunque el estado HTTP es correct
 
 ### Datos de muestra
 
-Los productos y precios son inventados y están en
+Los productos, las marcas y los precios son inventados y están en
 `src/adapters/in-memory/sample-catalog.ts`; `npm run db:seed` los escribe en la
 base de datos y todas las páginas del catálogo dicen que son de muestra. La
 aplicación lee con el adaptador de `src/adapters/supabase/`; el adaptador en

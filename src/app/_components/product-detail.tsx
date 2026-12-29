@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatArs } from "@/domain/catalog/money";
 import type { Product, Variant } from "@/domain/catalog/product";
 import { optionGroups } from "@/domain/catalog/selection";
+import { Marca } from "./marca";
 import { OptionSelector } from "./option-selector";
 
 const NAV_LINK =
@@ -50,6 +51,7 @@ export function ProductDetail({
           <h1 className="text-4xl leading-tight font-black tracking-tight text-balance lg:text-5xl">
             {product.name}
           </h1>
+          <Marca marca={product.marca} className="mt-2 text-lg" />
           <Offer variant={selected} />
           <OptionSelector
             slug={product.slug}

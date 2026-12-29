@@ -17,6 +17,7 @@ function record(
     name: `Product ${slug}`,
     description: `Description of ${slug}.`,
     categorySlug,
+    marca: null,
     status: "published",
     optionNames: [],
     variants: [
@@ -52,13 +53,19 @@ const seed: CatalogSeed = {
     { slug: "empty", name: "Empty" },
   ],
   products: [
-    record("trail", "shoes", "00000000-0000-4000-8000-000000000001"),
+    {
+      ...record("trail", "shoes", "00000000-0000-4000-8000-000000000001"),
+      marca: "Fixture brand A",
+    },
     record("duffel", "bags", "00000000-0000-4000-8000-000000000002"),
     {
       ...record("draft", "shoes", "00000000-0000-4000-8000-000000000004"),
       status: "draft",
     },
-    record("court", "shoes", "00000000-0000-4000-8000-000000000003"),
+    {
+      ...record("court", "shoes", "00000000-0000-4000-8000-000000000003"),
+      marca: "Fixture brand A",
+    },
     {
       ...record("archived", "bags", "00000000-0000-4000-8000-000000000005"),
       status: "archived",
@@ -85,6 +92,7 @@ const seed: CatalogSeed = {
     },
     {
       ...record("tee", "shoes", "00000000-0000-4000-8000-000000000010"),
+      marca: "Fixture brand B",
       optionNames: ["Size", "Color"],
       variants: [
         variant(12, {
@@ -156,6 +164,22 @@ export function describeCatalogRepository(
         description: "Description of duffel.",
         category: { slug: "bags", name: "Bags" },
       });
+    });
+
+    it("devuelve la marca de cada producto, o null cuando no tiene", async () => {
+      const products = await catalog.listProducts();
+
+      expect(products.map((p) => [p.slug, p.marca])).toEqual([
+        ["trail", "Fixture brand A"],
+        ["duffel", null],
+        ["court", "Fixture brand A"],
+        ["tote", null],
+        ["tee", "Fixture brand B"],
+      ]);
+      expect((await catalog.getProductBySlug("tee"))?.marca).toBe(
+        "Fixture brand B",
+      );
+      expect((await catalog.getProductBySlug("duffel"))?.marca).toBeNull();
     });
 
     it.each([
@@ -232,6 +256,7 @@ export function describeCatalogRepository(
         expect(keys(product)).toEqual([
           "category",
           "description",
+          "marca",
           "name",
           "optionNames",
           "slug",

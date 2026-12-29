@@ -18,6 +18,7 @@ describe("createInMemoryCatalog", () => {
           name: "Orphan",
           description: "No category.",
           categorySlug: "missing",
+          marca: null,
           status: "published",
           optionNames: [],
           variants: [],

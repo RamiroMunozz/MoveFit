@@ -15,6 +15,7 @@ function productWith(...variants: VariantInput[]) {
     name: "Sample",
     description: "Sample product.",
     category: { slug: "accesorios", name: "Accesorios" },
+    marca: null,
     optionNames: ["Largo"],
     variants,
   });
@@ -58,6 +59,7 @@ describe("optionGroups", () => {
       name: "Shirt",
       description: "Sample product.",
       category: { slug: "indumentaria", name: "Indumentaria" },
+      marca: null,
       optionNames: ["Talle", "Color"],
       variants: (
         [
@@ -152,6 +154,7 @@ describe("optionGroups", () => {
         name: "Kit",
         description: "Sample product.",
         category: { slug: "accesorios", name: "Accesorios" },
+        marca: null,
         optionNames: ["Talle", "Largo"],
         variants: (
           [
@@ -225,6 +228,7 @@ describe("optionGroups", () => {
       name: "Bottle",
       description: "Sample product.",
       category: { slug: "accesorios", name: "Accesorios" },
+      marca: null,
       optionNames: [],
       variants: [
         { id: "only", optionValues: [], price: 1000, availability: "available" },

@@ -55,6 +55,23 @@ describe("el estado que ve el reinicio", () => {
     });
   });
 
+  it("nombra una marca ingresada a mano que ningún producto usa", async () => {
+    await sql`
+      insert into public.marcas (nombre) values ('Test fixture store marca')`;
+
+    await expect(leerEstadoReinicio(env)).resolves.toEqual({
+      tipo: "datos-store",
+      nombres: ["Test fixture store marca"],
+    });
+  });
+
+  // Una base anterior a la migración de marcas también se puede reiniciar.
+  it("lee el estado de una base que todavía no tiene marcas", async () => {
+    await expect(
+      estadoCon(["alter table public.marcas rename to otra_marcas"]),
+    ).resolves.toEqual({ tipo: "sin-datos-store" });
+  });
+
   it("reconoce una base sin las tablas del catálogo", async () => {
     await expect(
       estadoCon([
@@ -71,6 +88,29 @@ describe("el estado que ve el reinicio", () => {
     await expect(
       leerEstadoReinicio({ ...env, databaseUrl: url.href }),
     ).resolves.toEqual({ tipo: "desconocido" });
+  });
+});
+
+describe("el reinicio sobre una base con una marca ingresada a mano", () => {
+  it("se niega, no ejecuta nada y la marca sobrevive", async () => {
+    await sql`
+      insert into public.marcas (nombre) values ('Test fixture store marca')`;
+    const ejecutarReinicio = vi.fn(async () => {});
+
+    await expect(
+      reiniciar([], {
+        cargarEntorno: () => env,
+        leerEstado: leerEstadoReinicio,
+        ejecutarReinicio,
+        cargarCatalogo: async () => {},
+      }),
+    ).rejects.toThrow("Test fixture store marca");
+
+    expect(ejecutarReinicio).not.toHaveBeenCalled();
+    const [row] = await sql`
+      select count(*)::int as total from public.marcas
+      where nombre = 'Test fixture store marca'`;
+    expect(row?.total).toBe(1);
   });
 });
 

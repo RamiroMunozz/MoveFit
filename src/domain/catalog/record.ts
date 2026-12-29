@@ -21,6 +21,8 @@ export interface ProductRecord {
   readonly name: string;
   readonly description: string;
   readonly categorySlug: string;
+  /** El nombre de la marca, o null. */
+  readonly marca: string | null;
   readonly status: ProductStatus;
   readonly optionNames: OptionValues;
   readonly variants: readonly VariantRecord[];
@@ -53,6 +55,7 @@ export function publishProduct(
     name: record.name,
     description: record.description,
     category,
+    marca: record.marca,
     optionNames: record.optionNames,
     variants: active.map((variant) => ({
       id: variant.id,

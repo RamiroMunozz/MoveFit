@@ -134,17 +134,18 @@ Cada unidad es un commit en `desarrollo`. La reversión es por revert, primero e
   - Limitación: no se detuvo Docker ni el entorno; la compilación se probó con las cuatro variables vacías en el shell.
 - [x] 3.9 [P] Documentar en `README.md` el reinicio protegido, los requisitos previos de e2e, que las pruebas pueden eliminar datos demo y el desvío directo por la CLI; actualizar `openspec/config.yaml`.
 - [x] 3.10 Compuerta. Commit `feat(catalog): servir el catálogo desde la base de datos local`.
-  - Compuerta aprobada. Pendiente: el commit del usuario.
+  - Compuerta aprobada. Commit `2266134`.
 
 ## Fase 4: Porción 3 - Marca
 
-- [ ] 4.1 RED y luego GREEN: `marca: string | null` en `tests/domain/catalog/product.test.ts`, `src/domain/catalog/{product,record}.ts`.
-- [ ] 4.2 RED: casos de marca en `tests/contract/catalog-repository.contract.ts` (con y sin; las claves públicas exactas agregan `marca`, sin debilitar nada). RED en ambas fuentes.
-- [ ] 4.3 RED: `tests/db/{schema,access}.test.ts`: nombre de marca único sin distinguir mayúsculas; la marca solo de un borrador queda oculta; escrituras denegadas; lista de privilegios actualizada.
-- [ ] 4.4 GREEN: `supabase/migrations/*_marcas.sql`, ambos adaptadores, `scripts/catalog/store.ts` (la guarda y la verificación de reinicio incluyen marcas `store`; el seed reutiliza por `lower(nombre)`), marca ficticia en los datos de muestra.
-- [ ] 4.5 RED y luego GREEN: marca en tarjeta y detalle, ninguna y sin etiqueta vacía cuando no hay: `tests/e2e/listing.spec.ts`, `tests/e2e/product.spec.ts`, `src/app/_components/{product-card,product-detail}.tsx`.
-- [ ] 4.6 [P] Actualizar `README.md` y `openspec/config.yaml`.
-- [ ] 4.7 Compuerta. Commit `feat(catalog): agregar marcas de productos`.
+- [x] 4.1 RED y luego GREEN: `marca: string | null` en `tests/domain/catalog/product.test.ts`, `src/domain/catalog/{product,record}.ts`.
+- [x] 4.2 RED: casos de marca en `tests/contract/catalog-repository.contract.ts` (con y sin; las claves públicas exactas agregan `marca`, sin debilitar nada). RED en ambas fuentes.
+- [x] 4.3 RED: `tests/db/{schema,access}.test.ts`: nombre de marca único sin distinguir mayúsculas; la marca solo de un borrador queda oculta; escrituras denegadas; lista de privilegios actualizada.
+- [x] 4.4 GREEN: `supabase/migrations/*_marcas.sql`, ambos adaptadores, `scripts/catalog/store.ts` (la guarda y la verificación de reinicio incluyen marcas `store`; el seed reutiliza por `lower(nombre)`), marca ficticia en los datos de muestra.
+- [x] 4.5 RED y luego GREEN: marca en tarjeta y detalle, ninguna y sin etiqueta vacía cuando no hay: `tests/e2e/listing.spec.ts`, `tests/e2e/product.spec.ts`, `src/app/_components/{product-card,product-detail}.tsx`.
+- [x] 4.6 [P] Actualizar `README.md` y `openspec/config.yaml`.
+- [x] 4.7 Compuerta. Commit `feat(catalog): agregar marcas de productos`.
+  - Compuerta aprobada. Pendiente: el commit del usuario.
 
 ## Fase 5: Porción 4 - Subcategorías
 

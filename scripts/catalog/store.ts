@@ -20,7 +20,8 @@ export function connect(databaseUrl: string): Sql {
 
 /**
  * Hasta cinco nombres de datos ingresados a mano. Las categorías principales se
- * ignoran salvo que se hayan modificado a mano.
+ * ignoran salvo que se hayan modificado a mano. Una marca cuenta aunque ningún
+ * producto la use.
  */
 export async function handEnteredNames(sql: Queryable): Promise<string[]> {
   const products = await sql`
@@ -38,9 +39,19 @@ export async function handEnteredNames(sql: Queryable): Promise<string[]> {
           top.position === row.position,
       ),
   );
-  return [...products, ...changed]
+  return [...products, ...changed, ...(await marcasIngresadasAMano(sql))]
     .map((row) => row.name as string)
     .slice(0, 5);
+}
+
+// El reinicio también lee bases anteriores a la migración de marcas.
+async function marcasIngresadasAMano(sql: Queryable) {
+  const [marcas] = await sql`
+    select to_regclass('public.marcas') is null as missing`;
+  if (marcas?.missing) return [];
+  return sql`
+    select nombre as name from public.marcas where origen = 'store'
+    order by nombre limit 5`;
 }
 
 /** Lanza un error si el catálogo tiene datos que las pruebas no deben borrar. */
@@ -86,14 +97,15 @@ async function insertProduct(
   position: number,
   origin: CatalogSeed["origin"],
 ): Promise<void> {
+  const marcaId = await buscarOAgregarMarca(sql, product.marca, origin);
   const [row] = await sql`
     insert into public.products
-      (slug, name, description, category_id, status, option_names, position,
-       origin)
+      (slug, name, description, category_id, marca_id, status, option_names,
+       position, origin)
     values (
       ${product.slug}, ${product.name}, ${product.description},
       (select id from public.categories where slug = ${product.categorySlug}),
-      ${product.status}, ${[...product.optionNames]}, ${position}, ${origin})
+      ${marcaId}, ${product.status}, ${[...product.optionNames]}, ${position}, ${origin})
     returning id`;
   for (const [variantPosition, variant] of product.variants.entries()) {
     await sql`
@@ -105,6 +117,24 @@ async function insertProduct(
         ${String(variant.priceCentavos)}::numeric, ${variant.stock},
         ${variant.isActive}, ${variantPosition})`;
   }
+}
+
+/**
+ * Reutiliza la marca guardada con el mismo nombre, sin distinguir mayúsculas y
+ * sin modificarla.
+ */
+async function buscarOAgregarMarca(
+  sql: postgres.TransactionSql,
+  nombre: string | null,
+  origen: CatalogSeed["origin"],
+): Promise<string | null> {
+  if (nombre === null) return null;
+  await sql`
+    insert into public.marcas (nombre, origen) values (${nombre}, ${origen})
+    on conflict (lower(nombre)) do nothing`;
+  const [row] = await sql`
+    select id from public.marcas where lower(nombre) = lower(${nombre})`;
+  return row!.id as string;
 }
 
 /**
@@ -120,12 +150,14 @@ export async function replaceCatalog(
     await assertOnlyDisposableData(tx);
     await tx`delete from public.products where origin <> 'store'`;
     await tx`delete from public.categories where slug <> all(${kept})`;
+    await tx`delete from public.marcas where origen <> 'store'`;
     await insertSeed(tx, seed);
   });
 }
 
 /**
- * Reemplaza los datos de muestra por el seed y agrega las categorías faltantes.
+ * Reemplaza los datos de muestra por el seed y agrega las categorías y marcas
+ * faltantes.
  * Las filas que no son de muestra nunca se borran ni se modifican.
  */
 export async function seedCatalog(sql: Sql, seed: CatalogSeed): Promise<void> {
@@ -149,6 +181,12 @@ export async function seedCatalog(sql: Sql, seed: CatalogSeed): Promise<void> {
       where c.origin = 'sample' and c.slug <> all(${kept})
         and not exists
           (select 1 from public.products p where p.category_id = c.id)`;
+    // Una marca de muestra que otro producto usa se conserva.
+    await tx`
+      delete from public.marcas m
+      where m.origen = 'sample'
+        and not exists
+          (select 1 from public.products p where p.marca_id = m.id)`;
     await insertSeed(tx, seed);
   });
 }

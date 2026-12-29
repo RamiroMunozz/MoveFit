@@ -18,6 +18,7 @@ const catalog = createInMemoryCatalog({
       name: "Borrador de prueba",
       description: "Solo para esta prueba.",
       categorySlug: "sin-publicados",
+      marca: null,
       status: "draft",
       optionNames: [],
       variants: [

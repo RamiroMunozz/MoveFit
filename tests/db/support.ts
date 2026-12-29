@@ -14,4 +14,9 @@ export function connect() {
 export async function removeFixtures(sql: Sql): Promise<void> {
   await sql`delete from public.products where name like 'Test fixture%'`;
   await sql`delete from public.categories where name like 'Test fixture%'`;
+  // Sin la migración de marcas todavía no hay tabla que limpiar.
+  const [marcas] = await sql`select to_regclass('public.marcas') as tabla`;
+  if (marcas?.tabla) {
+    await sql`delete from public.marcas where nombre ilike 'Test fixture%'`;
+  }
 }

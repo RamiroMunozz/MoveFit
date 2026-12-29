@@ -2,7 +2,7 @@
 
 **Modo**: TDD estricto (`npm test`, Vitest)
 **Entrega**: commits ordenados en `desarrollo` (stacked-to-main), `exception-ok` para la porción 2a. La porción 1 está confirmada como `5adb652`, `9ce3220` y `de919ef`. El agente no hizo ningún commit.
-**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10. **Pendiente**: el commit del usuario para la porción 2b; `npm ci` y compilación con Docker detenido (1.17, 3.8). **Siguiente**: porción 3 (4.1).
+**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10 (porción 2b en `2266134`), 4.1 a 4.7 (porción 3, sin confirmar). **Pendiente**: el commit del usuario para la porción 3; `npm ci` y compilación con Docker detenido (1.17, 3.8). **Siguiente**: porción 4 (5.1).
 
 ## V0 (tarea 1.2): aprobada
 
@@ -235,3 +235,47 @@ lint, typecheck, `npm test` 185/185, `test:db` 150/150, compilación, `test:e2e`
 ### Tamaño
 
 Unas 850 líneas propias cambiadas, sin contar estos artefactos (estimación: 330). Las pruebas son unas 440.
+
+## Porción 3: Marca (tareas 4.1 a 4.7)
+
+Red de seguridad antes de los cambios: `npm test` 185/185, `test:db` 150/150, `test:e2e` 67/67.
+
+### TDD Cycle Evidence
+
+| Tarea | Archivo de prueba | RED | GREEN | Triangulación y notas |
+|-------|-------------------|-----|-------|-----------------------|
+| 4.1 dominio | `tests/domain/catalog/product.test.ts` | 3 fallaron (`expected undefined to be null`) | `npm test` 189/189 | Con y sin marca |
+| 4.2 contrato y adaptadores | contrato, adaptador Supabase, datos de muestra | En memoria: 2 del contrato; 2 de conversión de filas; 1 de datos de muestra. Supabase: los mismos 2 del contrato | En memoria 189/189; Supabase con 4.4 | Claves exactas con `marca`; ninguna aserción debilitada |
+| 4.3 esquema y acceso | `tests/db/{schema,access}.test.ts` | `relation "public.marcas" does not exist`. Estado permisivo A (permisos por defecto, sin RLS): 11 fallaron. Estado B (política `using (true)`): 4 fallaron | `test:db` 171/171 | Borrador, archivado, todas inactivas y sin productos |
+| 4.4 escritor, guarda, reinicio | `tests/db/{catalog,reinicio}.test.ts` | 22 fallaron en `test:db` por la tabla faltante | 171/171 | Mutaciones: sin marcas en la guarda fallan 3; el seed que modifica la marca reutilizada, 1; borrado sin filtro de uso, 1 |
+| 4.5 tarjeta y detalle | `tests/e2e/{listing,product}.spec.ts` | 2 fallaron (con marca) | 70/70 | El caso sin marca del detalle es una guarda: falla si se dibuja siempre la etiqueta |
+| 4.6 documentación | ninguno | Omitido: documentación | n/a | |
+
+Refactor: el marcado de la marca quedó en un solo componente, `src/app/_components/marca.tsx`.
+
+### Work Unit Evidence
+
+| Evidencia | Valor |
+|-----------|-------|
+| Prueba enfocada | `npm run test:db`: 171 pasaron |
+| Arnés de ejecución | Marca `store` sin productos insertada a mano y comprobada: `db:reset` y `test:db` se niegan (salida 1) y la marca sigue igual; `db:seed` la conserva |
+| Límite de reversión | La migración `*_marcas.sql`, `marca.tsx`, los cambios de dominio, adaptadores, `store.ts`, interfaz, pruebas, README y configuración; luego `npm run db:reset` |
+
+### Compuerta
+
+`db:reset` (aplica las dos migraciones), `db:seed`, lint, typecheck, `npm test` 189/189, `test:db` 171/171, compilación y `test:e2e` 70/70. El entorno quedó en ejecución con el catálogo ficticio.
+
+### Desviaciones
+
+- Restricción adicional `marcas_nombre_no_vacio`: un nombre en blanco mostraría una etiqueta vacía.
+- La guarda lee `marcas` solo si la tabla existe, para que `db:reset` funcione sobre una base anterior a esta migración.
+- La marca se anuncia como "Marca: <nombre>" a los lectores de pantalla; en pantalla se ve solo el nombre.
+
+### Notas
+
+- La migración es `20261229160000_marcas.sql`: debe ordenar después de la base (`20261229151113`). Con una marca de tiempo anterior, `db:reset` falló y se corrigió el nombre.
+- El adaptador en memoria no unifica mayúsculas entre marcas de distintos registros; la base sí.
+
+### Tamaño
+
+557 líneas propias cambiadas (estimación: 180), sin contar estos artefactos; la mayoría son pruebas. `size:exception` aceptada (`exception-ok`).
