@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { listingPrice, productAvailability } from "@/domain/catalog/listing";
 import { formatArs } from "@/domain/catalog/money";
 import type { Product } from "@/domain/catalog/product";
@@ -8,7 +9,7 @@ export function ProductCard({ product }: { product: Product }) {
   const soldOut = productAvailability(product) === "out-of-stock";
 
   return (
-    <article>
+    <article className="relative">
       <div className="relative aspect-4/3 rounded-card bg-surface-muted p-6">
         <Image
           src="/placeholder-producto.svg"
@@ -23,7 +24,15 @@ export function ProductCard({ product }: { product: Product }) {
           </p>
         ) : null}
       </div>
-      <h2 className="mt-3 text-lg leading-snug font-bold">{product.name}</h2>
+      <h2 className="mt-3 text-lg leading-snug font-bold">
+        {/* Stretched over the card, so the image and price open it too. */}
+        <Link
+          href={`/productos/${product.slug}`}
+          className="after:absolute after:-inset-2 after:rounded-card focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
+        >
+          {product.name}
+        </Link>
+      </h2>
       <p className="mt-1 tabular-nums">
         {from ? (
           <span className="text-base font-medium text-ink-muted">Desde </span>

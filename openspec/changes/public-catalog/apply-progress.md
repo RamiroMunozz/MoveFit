@@ -107,3 +107,21 @@ Work unit evidence: focused `npm run test:e2e -- tests/e2e/categories.spec.ts te
 ## Task 4.9 closure (orchestrator)
 
 Deviation from the design (which expected no configuration change): `playwright.config.ts` now sets `workers: 1`. The default parallel run was reproduced failing (9 failed, 19 passed, `page.goto` timeouts). With one worker, `npm run test:e2e` passed 28/28 in two consecutive runs. Lint, typecheck, `npm test` (88/88) and build also exit 0.
+
+## Unit 3a - Detail with initial variant (tasks 5.1-5.8, complete)
+
+Safety net before edits: `npm test` 88/88, `npm run test:e2e` 28/28.
+
+| Task | Test file | RED observed | GREEN | Triangulate / Refactor |
+|------|-----------|--------------|-------|------------------------|
+| 5.1-5.2 | `tests/domain/catalog/selection.test.ts` | `Cannot find package '@/domain/catalog/selection'` | 5/5 | First available, none available, unknown id, two valid ids |
+| 5.3, 5.5 | `tests/e2e/product.spec.ts` | 13 failed, 2 passed: e.g. `Expected: 200 Received: 404`; card click stayed on `/productos` | 15/15 | Six initial or requested variant cases |
+| 5.4 guards | same | Unknown and draft 404 passed on first run. Stock and 360 px assert status 200 first, so they failed with the missing page | 15/15 | N/A |
+| 5.6 | full run | N/A (styling) | unit 93/93, e2e 43/43 | Availability spacing and card focus outline adjusted after the screenshots |
+
+- A5 (detail): holds. `notFound()` from the shared loader, also reached by `generateMetadata`, gives 404 with the root not-found title; no fallback needed.
+- 5.6: the build report shows `ƒ /productos/[slug]`.
+- 5.7: screenshots of an available and an out-of-stock product at 360 and 1280 px, plus keyboard focus on a detail link and a listing card, outside the repository. No horizontal scroll.
+- The whole card is clickable through a stretched link on the product name, so the link name stays the product name.
+
+Work unit evidence: focused `npm run test:e2e -- tests/e2e/product.spec.ts` 15/15; runtime harness: built app product, hidden and unknown URLs; rollback: detail route, `product-detail.tsx`, `selection.ts`, the card link and their tests. Authored lines: 356 (code and tests).

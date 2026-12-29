@@ -104,14 +104,14 @@ Chain strategy: stacked-to-main
 
 ## Phase 5: Unit 3a - Detail With Initial Variant
 
-- [ ] 5.1 RED: create `tests/domain/catalog/selection.test.ts`: first available, first active when none, unknown id falls back, valid id wins. Run `npm test -- tests/domain/catalog/selection.test.ts`; expect module not found. [Initial Variant Selection; D7]
-- [ ] 5.2 GREEN: create `src/domain/catalog/selection.ts` with `selectVariant`.
-- [ ] 5.3 RED: create `tests/e2e/product.spec.ts`: direct URL shows title, name, description, image alt, category link, listing link, notice, variant price without "Desde" and "Disponible" or "Sin stock" in `role="status"`; first-variant-out-of-stock and none-available products; inactive cheapest price absent; no selection control for a product without options; repeated or unknown "variante" shows the initial variant; card opens its detail; the category link returns to the category. Run `npm run test:e2e -- tests/e2e/product.spec.ts`; expect assertion failures. [Product Detail, Initial Variant Selection, Navigation]
-- [ ] 5.4 **Guards** in `tests/e2e/product.spec.ts` (may pass on first run): unknown and draft slugs give the same 404 page; 48271 absent from the response; no horizontal scroll at 360 px. [Not-Found, Exact Stock, Mobile Usability]
-- [ ] 5.5 GREEN, check **A5**: create `src/app/(catalog)/productos/[slug]/page.tsx` (React `cache` loader calling `notFound()`, `generateMetadata`; pass only a single-string "variante") and `src/app/_components/product-detail.tsx`; make `src/app/_components/product-card.tsx` a link. No `loading.tsx` or `<Suspense>`. Apply the 4.2 fallback if A5 is false. [D6, D9]
-- [ ] 5.6 REFACTOR: tidy the page and component with tokens; tests stay green. Confirm the detail route is dynamic in the build report.
-- [ ] 5.7 Visual check: two detail pages (available, out of stock) at 360 px and 1280 px, stored outside the repository; review layout, contrast and focus on links.
-- [ ] 5.8 Gate: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build` exit 0. Check the line count. Commit, for example `feat(catalog): add product detail page`.
+- [x] 5.1 RED: create `tests/domain/catalog/selection.test.ts`: first available, first active when none, unknown id falls back, valid id wins. Run `npm test -- tests/domain/catalog/selection.test.ts`; expect module not found. [Initial Variant Selection; D7]
+- [x] 5.2 GREEN: create `src/domain/catalog/selection.ts` with `selectVariant`.
+- [x] 5.3 RED: create `tests/e2e/product.spec.ts`: direct URL shows title, name, description, image alt, category link, listing link, notice, variant price without "Desde" and "Disponible" or "Sin stock" in `role="status"`; first-variant-out-of-stock and none-available products; inactive cheapest price absent; no selection control for a product without options; repeated or unknown "variante" shows the initial variant; card opens its detail; the category link returns to the category. Run `npm run test:e2e -- tests/e2e/product.spec.ts`; expect assertion failures. [Product Detail, Initial Variant Selection, Navigation]
+- [x] 5.4 **Guards** in `tests/e2e/product.spec.ts` (may pass on first run): unknown and draft slugs give the same 404 page; 48271 absent from the response; no horizontal scroll at 360 px. [Not-Found, Exact Stock, Mobile Usability]
+- [x] 5.5 GREEN, check **A5**: create `src/app/(catalog)/productos/[slug]/page.tsx` (React `cache` loader calling `notFound()`, `generateMetadata`; pass only a single-string "variante") and `src/app/_components/product-detail.tsx`; make `src/app/_components/product-card.tsx` a link. No `loading.tsx` or `<Suspense>`. Apply the 4.2 fallback if A5 is false. [D6, D9]
+- [x] 5.6 REFACTOR: tidy the page and component with tokens; tests stay green. Confirm the detail route is dynamic in the build report.
+- [x] 5.7 Visual check: two detail pages (available, out of stock) at 360 px and 1280 px, stored outside the repository; review layout, contrast and focus on links.
+- [x] 5.8 Gate: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build` exit 0. Check the line count. Commit, for example `feat(catalog): add product detail page`.
 
 ## Phase 6: Unit 3b - Variant Selection and Docs
 
