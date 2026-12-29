@@ -2,8 +2,24 @@ import { defineConfig, devices } from "@playwright/test";
 
 const baseURL = "http://127.0.0.1:3100";
 
+// Sirve la compilación que hace "npm run test:e2e". Los servidores arrancan
+// antes que globalSetup, así que se espera el puerto y no una página: si la
+// base de datos está detenida, la preparación lo informa con claridad.
+function server(port: number, env: Record<string, string> = {}) {
+  return {
+    command: `npm run start -- --hostname 127.0.0.1 --port ${port}`,
+    port,
+    env,
+    reuseExistingServer: false,
+    stdout: "pipe" as const,
+    timeout: 180_000,
+  };
+}
+
 export default defineConfig({
   testDir: "tests/e2e",
+  // Protege y restaura el catálogo de la base de datos local.
+  globalSetup: "./tests/e2e/global-setup.ts",
   reporter: "list",
   // En algunos equipos Windows, los navegadores en paralelo se traban en loopback.
   workers: 1,
@@ -12,13 +28,11 @@ export default defineConfig({
     locale: "es-AR",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    // Compilación de producción nueva, para probar lo que se publica.
-    command:
-      "npm run build && npm run start -- --hostname 127.0.0.1 --port 3100",
-    url: baseURL,
-    reuseExistingServer: false,
-    stdout: "pipe",
-    timeout: 180_000,
-  },
+  webServer: [
+    server(3100),
+    // Para las pruebas de falla: un puerto cerrado como base de datos, y la
+    // configuración vacía, que Next.js no reemplaza desde .env.local.
+    server(3101, { SUPABASE_URL: "http://127.0.0.1:3199" }),
+    server(3102, { SUPABASE_URL: "", SUPABASE_PUBLISHABLE_KEY: "" }),
+  ],
 });

@@ -6,7 +6,7 @@ import { sampleCatalog } from "@/adapters/in-memory/sample-catalog";
 import type { CatalogSeed, ProductRecord } from "@/domain/catalog/record";
 
 export type Sql = postgres.Sql;
-type Queryable = postgres.Sql | postgres.TransactionSql;
+export type Queryable = postgres.Sql | postgres.TransactionSql;
 
 /** Toda base de datos las tiene; su lugar en la lista es su posición. */
 const TOP_CATEGORIES = sampleCatalog.categories.map((category, position) => ({
@@ -19,10 +19,10 @@ export function connect(databaseUrl: string): Sql {
 }
 
 /**
- * Lanza un error si el catálogo tiene datos que las pruebas no deben borrar. Las
- * categorías principales se ignoran salvo que se hayan modificado a mano.
+ * Hasta cinco nombres de datos ingresados a mano. Las categorías principales se
+ * ignoran salvo que se hayan modificado a mano.
  */
-export async function assertOnlyDisposableData(sql: Queryable): Promise<void> {
+export async function handEnteredNames(sql: Queryable): Promise<string[]> {
   const products = await sql`
     select name from public.products where origin = 'store'
     order by name limit 5`;
@@ -38,7 +38,14 @@ export async function assertOnlyDisposableData(sql: Queryable): Promise<void> {
           top.position === row.position,
       ),
   );
-  const names = [...products, ...changed].map((row) => row.name).slice(0, 5);
+  return [...products, ...changed]
+    .map((row) => row.name as string)
+    .slice(0, 5);
+}
+
+/** Lanza un error si el catálogo tiene datos que las pruebas no deben borrar. */
+export async function assertOnlyDisposableData(sql: Queryable): Promise<void> {
+  const names = await handEnteredNames(sql);
   if (names.length > 0) {
     throw new Error(
       `Se encontraron datos ingresados a mano: ${names.join(", ")}. ` +

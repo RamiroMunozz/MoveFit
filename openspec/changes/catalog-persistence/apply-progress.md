@@ -2,7 +2,7 @@
 
 **Modo**: TDD estricto (`npm test`, Vitest)
 **Entrega**: commits ordenados en `desarrollo` (stacked-to-main), `exception-ok` para la porción 2a. La porción 1 está confirmada como `5adb652`, `9ce3220` y `de919ef`. El agente no hizo ningún commit.
-**Hecho**: 1.1 a 1.16 y 2.1 a 2.14 (porción 2a en `6c79d40`). **Pendiente**: `npm ci` con Docker detenido (1.17). **Siguiente**: porción 2b (3.1).
+**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10. **Pendiente**: el commit del usuario para la porción 2b; `npm ci` y compilación con Docker detenido (1.17, 3.8). **Siguiente**: porción 3 (4.1).
 
 ## V0 (tarea 1.2): aprobada
 
@@ -178,3 +178,60 @@ El `fetch` propio alcanza las llamadas de base de datos y de Storage. La librer�
 - `db:reset` sigue siendo el comando simple de la CLI; no deja productos de muestra hasta `db:seed` (porción 2b).
 - Después de ejecutar el contrato, las filas de categorías principales las escribió el escritor, así que la prueba de esquema que compara la migración con el catálogo de muestra demuestra la migración solo sobre una base de datos recién reiniciada (ejecutada ahí: 77/77).
 - `listProducts` no está paginado; la API devuelve como máximo 1000 filas.
+
+## Porción 2b (tareas 3.1 a 3.9)
+
+Red de seguridad antes de los cambios: lint, typecheck, `npm test` 162/162, `test:db` 143/143, `test:e2e` 55/55.
+
+### TDD Cycle Evidence
+
+| Tarea | Archivo de prueba | RED | GREEN | Triangulación y notas |
+|-------|-------------------|-----|-------|-----------------------|
+| 3.1 decisión de reinicio | `tests/scripts/guarda-reinicio.test.ts` | Módulo `scripts/catalog/reset` faltante | 23/23 | Las ocho celdas de la tabla, argumentos, solo local, otra base de datos, espera |
+| 3.2 reinicio protegido | `tests/db/reinicio.test.ts` | 1 de 5 falló: faltaba `estadoDelCatalogo` | 5/5; `catalog.test.ts` 31/31 | El resto son guardas sobre la lectura real; el reinicio es un doble |
+| 3.3 preparación e2e | `tests/db/preparacion-e2e.test.ts` | Módulo `tests/e2e/global-setup` faltante | 2/2; `test:e2e` 55/55 en memoria | Restauración y negativa sin borrar |
+| 3.4 datos en vivo | `tests/e2e/datos-en-vivo.spec.ts` | 2 fallaron: precio viejo y 6 productos en vez de 5 | Con 3.6 | Precio y archivado |
+| 3.5 falla | `tests/e2e/falla.spec.ts` | 8 fallaron: 200 en vez de 500; el 404 pasó (guarda) | Con 3.6 | Cuatro rutas por cada servidor defectuoso |
+| 3.6 composición y error | los dos anteriores | (RED de 3.4 y 3.5) | `test:e2e` 66/66 | No hizo falta refactorizar |
+| 3.8, 3.9 | ninguno | Omitido: verificación y documentación | n/a | |
+
+Refactor aplicado en 3.2: `handEnteredNames` se extrajo de `assertOnlyDisposableData` (cubierto por `catalog.test.ts`) y `tests/db/global-setup.ts` pasó a usar `prepararPruebas`.
+
+### Work Unit Evidence
+
+| Evidencia | Valor |
+|-----------|-------|
+| Prueba enfocada | `npm test -- tests/scripts/guarda-reinicio.test.ts` 23/23; `npm run test:e2e` 66/66 |
+| Arnés de ejecución | `npm run db:reset` real: reinicia y carga el catálogo. Con un producto `store` a mano: se niega (salida 1) y el producto sigue; `npm run test:e2e` se detiene antes de borrar (salida 1, 8 productos intactos) |
+| Límite de reversión | `scripts/catalog/{reset,pruebas,cli,store}.ts`, `package.json`, `playwright.config.ts`, `src/composition/catalog.ts`, `src/app/error.tsx`, las pruebas nuevas, `tests/db/global-setup.ts`, README y configuración |
+
+### V5: límite sin JavaScript aceptado
+
+**Decisión del usuario (2026-12-29):** se acepta que la página de error se vea en blanco sin JavaScript; la especificación lo registra. Además se agregó a `tests/e2e/falla.spec.ts` una prueba de que "Reintentar" recupera la página cuando vuelve la base de datos (pasó al primer intento: cubre un comportamiento ya implementado, sin RED).
+
+Medido en la compilación de producción con un layout de catálogo async temporal (revertido) y repetido con el layout real.
+
+| Caso | Estado | Con JavaScript | Sin JavaScript |
+|------|--------|----------------|----------------|
+| Base inalcanzable y configuración ausente: `/`, `/productos`, `/categorias/suplementos`, `/productos/botella` | 500 | "No pudimos cargar la página", el texto y "Reintentar" | Cuerpo en blanco |
+| Producto o categoría desconocidos | 404 | Página "Página no encontrada" | Cuerpo en blanco (igual con la composición de `HEAD`) |
+
+El HTML de estos casos es el documento `__next_error__` de Next.js, sin el texto: lo dibuja el cliente. Además, con JavaScript, el título queda vacío en los errores de categoría y de producto (falla `generateMetadata`). No se rediseñó nada.
+
+### V6: aprobada
+
+Una variable vacía no se reemplaza desde `.env.local` (el servidor 3102 informó que faltan ambas) y los tres servidores entran en memoria a la vez.
+
+### Compuerta
+
+lint, typecheck, `npm test` 185/185, `test:db` 150/150, compilación, `test:e2e` 66/66. Compilación con las cuatro variables vacías: salida 0 (Docker no se detuvo). `npm run dev` sirve el inicio en español. El entorno quedó en ejecución con el catálogo ficticio y sin servidores propios.
+
+### Desviaciones
+
+- La lógica del reinicio está en `scripts/catalog/reset.ts`, no en `cli.ts`, para poder probarla sin ejecutar la CLI; `scripts/catalog/pruebas.ts` comparte la preparación entre `test:db` y `test:e2e`.
+- El reinicio también se niega si `SUPABASE_DB_URL` no es la base `postgres` del puerto 54322: mirar otra base podría dar por vacía la que la CLI va a borrar.
+- La preparación e2e es el `globalSetup` de Playwright y los servidores se esperan por `port`, también el 3100, para que un entorno detenido muestre el mensaje.
+
+### Tamaño
+
+Unas 850 líneas propias cambiadas, sin contar estos artefactos (estimación: 330). Las pruebas son unas 440.

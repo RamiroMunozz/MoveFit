@@ -1,11 +1,12 @@
 // Comandos del catálogo local. Se ejecutan con tsx.
 
+import { spawnSync } from "node:child_process";
 import { sampleCatalog } from "@/adapters/in-memory/sample-catalog";
-import { assertReachable, loadLocalEnv } from "./env";
+import { assertReachable, loadLocalEnv, type LocalEnv } from "./env";
+import { esperarHasta, leerEstadoReinicio, reiniciar } from "./reset";
 import { connect, seedCatalog } from "./store";
 
-async function seed(): Promise<void> {
-  const env = loadLocalEnv();
+async function cargarCatalogo(env: LocalEnv): Promise<void> {
   await assertReachable(env);
   const sql = connect(env.databaseUrl);
   try {
@@ -16,11 +17,32 @@ async function seed(): Promise<void> {
   console.log("Se cargó el catálogo ficticio.");
 }
 
-async function main(args: readonly string[]): Promise<void> {
-  if (args.length !== 1 || args[0] !== "seed") {
-    throw new Error("Uso: cli.ts seed");
+// Un comando fijo: ningún texto de la línea de comandos llega al proceso.
+async function ejecutarReinicio(): Promise<void> {
+  const { status } = spawnSync(
+    process.execPath,
+    ["node_modules/supabase/dist/supabase.js", "db", "reset"],
+    { stdio: "inherit" },
+  );
+  if (status !== 0) {
+    throw new Error("La CLI de Supabase no pudo reiniciar la base de datos.");
   }
-  await seed();
+}
+
+async function main([comando, ...args]: readonly string[]): Promise<void> {
+  if (comando === "seed" && args.length === 0) {
+    return cargarCatalogo(loadLocalEnv());
+  }
+  if (comando === "reset") {
+    return reiniciar(args, {
+      cargarEntorno: loadLocalEnv,
+      leerEstado: leerEstadoReinicio,
+      ejecutarReinicio,
+      // Los servicios pueden seguir reiniciándose cuando termina la CLI.
+      cargarCatalogo: (env) => esperarHasta(() => cargarCatalogo(env)),
+    });
+  }
+  throw new Error("Uso: cli.ts seed | reset [--borrar-datos-store]");
 }
 
 main(process.argv.slice(2)).catch((error: unknown) => {

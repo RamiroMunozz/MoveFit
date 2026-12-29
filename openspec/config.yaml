@@ -7,14 +7,16 @@ context: |
   v1: catálogo público con carrito; el pedido se envía por WhatsApp; sin pago en línea.
   Más adelante: un panel de administración para que Tato gestione el catálogo, construido después del catálogo público.
   Estado: catálogo público en funcionamiento (inicio, listado, páginas de categoría y de producto,
-    selección de variantes) con datos ficticios en memoria detrás de un puerto de repositorio. Base de datos
-    Supabase local con el esquema de categorías, productos y variantes y sus reglas de acceso,
-    un adaptador de Supabase que pasa el contrato del repositorio y un escritor local del
-    catálogo (npm run db:seed); las páginas todavía no leen de ella. Aún no hay carrito, pedidos ni panel de administración.
+    selección de variantes) con datos ficticios, leído en cada solicitud de una base de datos
+    Supabase local (esquema de categorías, productos y variantes con sus reglas de acceso)
+    mediante un adaptador que pasa el contrato del repositorio. Escritor local del catálogo
+    (npm run db:seed), reinicio protegido (npm run db:reset) y página de error 500, que sin
+    JavaScript se ve en blanco (límite aceptado, V5). Aún no hay carrito,
+    pedidos ni panel de administración.
   Stack (instalado): Next.js, TypeScript, Tailwind CSS, Supabase local (Postgres;
     la aplicación todavía no usa Auth ni Storage).
   Pruebas (instaladas): Vitest (unitarias/integración; pruebas de base de datos con npm run test:db,
-    que necesita Docker), Playwright (e2e). Gestor de paquetes: npm.
+    que necesita Docker), Playwright (e2e, que también necesita la base de datos). Gestor de paquetes: npm.
   Hosting: se prevé Vercel; la decisión final se aplaza hasta antes de producción.
   Arquitectura (decidida): las reglas de carrito, precios y mensaje de pedido por WhatsApp van aisladas del framework.
 

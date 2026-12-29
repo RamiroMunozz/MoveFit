@@ -1,0 +1,97 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { sampleCatalog } from "@/adapters/in-memory/sample-catalog";
+import {
+  estadoDelCatalogo,
+  leerEstadoReinicio,
+  reiniciar,
+} from "../../scripts/catalog/reset";
+import { replaceCatalog } from "../../scripts/catalog/store";
+import { connect, env, removeFixtures } from "./support";
+
+// Ninguna prueba ejecuta un reinicio real: el comando de la CLI es un doble.
+
+const sql = connect();
+
+beforeAll(async () => {
+  await removeFixtures(sql);
+  await replaceCatalog(sql, sampleCatalog);
+});
+afterEach(() => removeFixtures(sql));
+afterAll(() => sql.end());
+
+const addStoreProduct = () => sql`
+  insert into public.products (name) values ('Test fixture store product')`;
+
+/** Cambia el esquema dentro de una transacción que siempre se revierte. */
+async function estadoCon(cambios: readonly string[]) {
+  const rollback = new Error("reversión");
+  let estado: unknown;
+  await expect(
+    sql.begin(async (tx) => {
+      for (const cambio of cambios) await tx.unsafe(cambio);
+      estado = await estadoDelCatalogo(tx);
+      throw rollback;
+    }),
+  ).rejects.toBe(rollback);
+  return estado;
+}
+
+describe("el estado que ve el reinicio", () => {
+  it("no encuentra datos store en el catálogo ficticio", async () => {
+    await expect(leerEstadoReinicio(env)).resolves.toEqual({
+      tipo: "sin-datos-store",
+    });
+  });
+
+  it("nombra los productos y las categorías ingresados a mano", async () => {
+    await addStoreProduct();
+    await sql`
+      insert into public.categories (slug, name, position)
+      values ('test-fixture-hand-added', 'Test fixture category', 9)`;
+
+    await expect(leerEstadoReinicio(env)).resolves.toEqual({
+      tipo: "datos-store",
+      nombres: ["Test fixture store product", "Test fixture category"],
+    });
+  });
+
+  it("reconoce una base sin las tablas del catálogo", async () => {
+    await expect(
+      estadoCon([
+        "alter table public.products rename to otra_products",
+        "alter table public.categories rename to otra_categories",
+      ]),
+    ).resolves.toEqual({ tipo: "sin-tablas" });
+  });
+
+  it("da por desconocido un estado que no se puede consultar", async () => {
+    const url = new URL(env.databaseUrl);
+    url.password = "incorrecta";
+
+    await expect(
+      leerEstadoReinicio({ ...env, databaseUrl: url.href }),
+    ).resolves.toEqual({ tipo: "desconocido" });
+  });
+});
+
+describe("el reinicio sobre una base con un producto ingresado a mano", () => {
+  it("se niega, no ejecuta nada y el producto sobrevive", async () => {
+    await addStoreProduct();
+    const ejecutarReinicio = vi.fn(async () => {});
+
+    await expect(
+      reiniciar([], {
+        cargarEntorno: () => env,
+        leerEstado: leerEstadoReinicio,
+        ejecutarReinicio,
+        cargarCatalogo: async () => {},
+      }),
+    ).rejects.toThrow("Test fixture store product");
+
+    expect(ejecutarReinicio).not.toHaveBeenCalled();
+    const [row] = await sql`
+      select count(*)::int as total from public.products
+      where name = 'Test fixture store product'`;
+    expect(row?.total).toBe(1);
+  });
+});

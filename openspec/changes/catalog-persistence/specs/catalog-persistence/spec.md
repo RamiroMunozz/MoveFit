@@ -190,7 +190,7 @@ Las imágenes de productos MUST almacenarse en el almacenamiento de archivos loc
 
 ### Requirement: Fallo de la fuente de datos
 
-Cuando no se puede leer la fuente de datos, una página del catálogo MUST responder con el estado HTTP 500 y una página de error en español sin detalles internos. Un fallo MUST NOT informarse como no encontrado ni como catálogo vacío, ni reemplazarse con otros datos. Un producto o una categoría desconocidos MUST seguir respondiendo con 404 cuando la fuente de datos funciona.
+Cuando no se puede leer la fuente de datos, una página del catálogo MUST responder con el estado HTTP 500 y una página de error en español sin detalles internos. Un fallo MUST NOT informarse como no encontrado ni como catálogo vacío, ni reemplazarse con otros datos. Un producto o una categoría desconocidos MUST seguir respondiendo con 404 cuando la fuente de datos funciona. El texto de la página de error MAY requerir JavaScript para mostrarse; el estado HTTP MUST ser correcto también sin JavaScript.
 
 #### Scenario: Base de datos no disponible
 

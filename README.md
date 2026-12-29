@@ -2,18 +2,20 @@
 
 Aplicación web de MoveFit, una tienda de suplementos, indumentaria deportiva y
 accesorios deportivos. Sirve un catálogo público en español con datos de muestra
-ficticios. Todavía no hay carrito, pedidos ni panel de administración. Existe una
-base de datos local con las tablas del catálogo y sus reglas de acceso; las
-páginas no leen de ella.
+ficticios. Todavía no hay carrito, pedidos ni panel de administración. Las
+páginas leen el catálogo de una base de datos local en cada solicitud.
 
 ## Requisitos previos
 
 - Node.js `^22.12.0 || ^24.0.0 || >=26.0.0`, con npm
 - Git
-- Docker, solo para la base de datos local, `npm run db:seed` y `npm run test:db`
+- Docker, para la base de datos local: la necesitan las páginas del catálogo,
+  `npm run db:seed`, `npm run test:db` y `npm run test:e2e`
 
-La aplicación y `npm test` no necesitan variables de entorno ni secretos. No hace
-falta ninguna cuenta de hosting.
+Las páginas necesitan las variables de `.env.local` y ninguna credencial
+privilegiada (vea [Base de datos local](#base-de-datos-local)). `npm run build` y
+`npm test` no necesitan variables ni base de datos. No hace falta ninguna cuenta
+de hosting.
 
 ## Preparación
 
@@ -39,22 +41,27 @@ de nuevo después de actualizar Playwright.
 | `npm run test:db` | Pruebas de Vitest contra la base de datos local, que debe estar en ejecución |
 | `npm run db:start` | Inicia el entorno local de Supabase en Docker |
 | `npm run db:stop` | Lo detiene y conserva sus datos |
-| `npm run db:reset` | **Borra todos los datos de la base local** y aplica las migraciones de nuevo |
+| `npm run db:reset` | **Borra todos los datos de la base local**, aplica las migraciones y carga el catálogo ficticio; se niega si hay datos ingresados a mano |
 | `npm run db:seed` | Carga o restaura el catálogo ficticio en la base de datos local |
-| `npm run test:e2e` | Pruebas de Playwright en Chromium |
+| `npm run test:e2e` | Compila y ejecuta las pruebas de Playwright en Chromium; necesita la base de datos local |
 
-Solo `npm run test:db` necesita la base de datos local; las demás verificaciones
-se ejecutan con Docker detenido. Falla, sin omitir pruebas, cuando la base de
-datos no está en ejecución o rechaza un valor configurado, e indica qué variable
-revisar.
+`npm run test:db` y `npm run test:e2e` necesitan la base de datos local; las
+demás verificaciones se ejecutan con Docker detenido. Fallan, sin omitir pruebas,
+cuando la base de datos no está en ejecución o rechaza un valor configurado, e
+indican qué variable revisar.
 
 `npm run test:e2e` compila la aplicación y la sirve en
-`http://127.0.0.1:3100`, así que ese puerto debe estar libre.
+`http://127.0.0.1:3100`, `:3101` y `:3102`, así que esos puertos deben estar
+libres. Los dos últimos servidores no pueden leer sus datos y prueban la página de
+error. Antes de las pruebas deja el catálogo ficticio y al terminar lo restaura,
+también si alguna falla. Si se ejecuta `npx playwright test` directamente, se
+sirve la última compilación.
 
 ## Base de datos local
 
 Con Docker en ejecución, `npm run db:start` inicia Supabase en esta máquina; la
-primera ejecución descarga sus imágenes. Luego `npx supabase status` muestra los
+primera ejecución descarga sus imágenes. La primera vez, ejecute `npm run
+db:seed` después de crear los archivos para cargar el catálogo ficticio. Luego `npx supabase status` muestra los
 valores para dos archivos que no se versionan:
 
 | Archivo | Variable | Etiqueta en `status` |
@@ -68,21 +75,31 @@ valores para dos archivos que no se versionan:
 locales. Next.js carga `.env.local` pero no `.env.tools.local`, así que el secreto
 queda fuera de la aplicación.
 
-`npm run db:seed` escribe el catálogo de muestra ficticio, así que ejecútelo
-después de un reinicio. Reemplaza solo las filas cuyo origen es `sample`, agrega
+`npm run db:seed` escribe el catálogo de muestra ficticio. Reemplaza solo las filas cuyo origen es `sample`, agrega
 las categorías principales que falten y deja las demás filas como están. Si una
 fila que no es de muestra ya usa uno de sus slugs de producto, no cambia nada e
 indica cuál.
 
-`npm run test:db` usa la misma base de datos. Antes de tocar nada se detiene si
-encuentra datos ingresados a mano (un producto `store`, una categoría agregada o
-una categoría principal modificada) o datos demo, y no cambia nada. En caso
-contrario **borra todo el catálogo**, se ejecuta y vuelve a cargar el catálogo
-ficticio. Las ediciones hechas a mano en filas `sample` se pierden.
+`npm run test:db` y `npm run test:e2e` usan la misma base de datos. Antes de
+tocar nada se detienen si encuentran datos ingresados a mano (un producto `store`, una categoría agregada o
+una categoría principal modificada) o datos demo, y no cambian nada. En caso
+contrario **borran todo el catálogo** (incluidas las filas `sample`), se
+ejecutan y vuelven a cargar el catálogo ficticio. Las ediciones hechas a mano en
+filas `sample` se pierden.
 
 Las migraciones están en `supabase/migrations/`. Después de agregar una, ejecute
-`npm run db:reset`. Ejecutar `npx supabase db reset` directamente hace lo mismo,
-así que **también borra todos los datos locales**.
+`npm run db:reset`, que borra todo (también los datos demo), aplica las
+migraciones y carga el catálogo ficticio. Antes verifica los datos:
+
+| Qué encuentra | `npm run db:reset` |
+|---------------|--------------------|
+| Ningún dato ingresado a mano, o ninguna tabla del catálogo | Reinicia |
+| Productos `store`, categorías agregadas o categorías principales modificadas | Se niega y enumera hasta cinco nombres |
+| La base no responde, la verificación falla o `SUPABASE_DB_URL` no es la base `postgres` del puerto 54322 | Se niega: no puede descartar datos ingresados a mano |
+
+`npm run db:reset -- --borrar-datos-store` omite la verificación y **borra también
+los datos ingresados a mano**. Ejecutar `npx supabase db reset` directamente
+elude la protección y **borra todos los datos locales**.
 
 La base de datos decide qué pueden leer los visitantes, mediante la clave
 publicable: las columnas públicas de las categorías, los productos publicados y
@@ -109,17 +126,25 @@ La CLI de Supabase informa datos de uso salvo que se desactive con
 | `/productos/<slug>` | Detalle del producto; `?variante=<id>` selecciona una variante |
 
 Los productos desconocidos y los no publicados responden 404. Las páginas del
-catálogo se renderizan en cada solicitud. Los valores de opción son enlaces, así
+catálogo se renderizan en cada solicitud, así que un cambio en la base de datos
+aparece sin recompilar. Los valores de opción son enlaces, así
 que la selección funciona sin JavaScript. Al navegador llega solo la
 disponibilidad, nunca las cantidades de stock.
+
+Cuando la base de datos no responde o falta la configuración, las páginas
+responden 500 con "No pudimos cargar la página" y un botón "Reintentar"; no se
+recurre a datos de muestra ni se muestra el detalle del error, que queda en el
+registro del servidor. **Límite conocido:** sin JavaScript, esa página de error y
+la de "Página no encontrada" se ven en blanco, aunque el estado HTTP es correcto.
 
 ### Datos de muestra
 
 Los productos y precios son inventados y están en
-`src/adapters/in-memory/sample-catalog.ts`; todas las páginas del catálogo lo
-dicen. Para usar otra fuente, implemente `CatalogRepository`
-(`src/domain/catalog/repository.ts`), ejecute contra ella la suite de contrato de
-`tests/contract/` y selecciónela en `src/composition/catalog.ts`.
+`src/adapters/in-memory/sample-catalog.ts`; `npm run db:seed` los escribe en la
+base de datos y todas las páginas del catálogo dicen que son de muestra. La
+aplicación lee con el adaptador de `src/adapters/supabase/`; el adaptador en
+memoria cumple el mismo contrato de `tests/contract/`. La fuente se elige en
+`src/composition/catalog.ts`.
 
 ## Estructura
 
