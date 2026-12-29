@@ -25,9 +25,9 @@ Actualizado: 2026-12-29.
 | 1. Base del proyecto | Next.js, tests, regla de dominio aislado | Terminada |
 | 2. Catálogo público | Listado, categorías, detalle y variantes | Terminada |
 | 3. Base de datos | Supabase local, permisos, marca, fotos y subcategorías | En curso |
-| 4. Panel de administración | El dueño carga productos, precios, fotos y stock | Pendiente |
-| 5. Carrito y WhatsApp | El pedido se envía por WhatsApp | Pendiente |
-| 6. Marca | Logo, colores y diseño; puede adelantarse cuando lleguen | Pendiente |
+| 4. Marca | Logo, colores y diseño | Pendiente |
+| 5. Panel de administración | El dueño carga productos, precios, fotos y stock | Pendiente |
+| 6. Carrito y WhatsApp | El pedido se envía por WhatsApp | Pendiente |
 | 7. Cierre y publicación | Revisión final, hosting y carga del catálogo por el dueño | Pendiente |
 
 El orden de las etapas 3 a 7 es una propuesta y puede cambiar. Lo único fijo es que
@@ -46,6 +46,7 @@ la publicación va al final.
 | Tests de navegador de a uno | En paralelo fallaban en la máquina de desarrollo |
 | Sumar marca, fotos y subcategorías en la etapa 3 | El catálogo real las necesita y agregarlas después cuesta más |
 | El dueño carga todo su catálogo desde el panel | Conoce talles, colores y stock; el repositorio solo lleva datos ficticios |
+| La marca se hace antes que el panel | Las capturas para el dueño ya muestran su identidad y el panel nace con ese diseño |
 | No publicar el sitio hasta que esté terminado | Se arma en local; al dueño se le muestran capturas o videos |
 | Catálogo de demostración, cargado solo en la máquina de desarrollo | Permite mostrarle el proyecto al dueño; se borra antes de la carga definitiva |
 | Dejar los combos para más adelante | Mezclan stock de varios productos y necesitan su propio diseño |
@@ -66,7 +67,8 @@ la publicación va al final.
 
 - [x] Productos reales con precios: están en su catálogo en PDF
 - [x] Cuenta de Instagram
-- [ ] Logo y colores de la marca (los envía pronto)
+- [x] Logo en JPEG; colores medidos: rojo `#E31E25` y gris `#4F4F4D`
+- [ ] Logo original en vector (SVG, AI, CDR o PDF) y versión para fondo oscuro
 - [ ] Cargar productos, talles, colores, precios, stock y fotos cuando el panel esté
   publicado
 
