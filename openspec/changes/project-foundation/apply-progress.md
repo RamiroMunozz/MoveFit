@@ -1,7 +1,7 @@
 # Apply Progress: Project Foundation
 
 Mode: Strict TDD (runner: `npm test`, available from task 3.1). Delivery: auto-chain, stacked-to-main.
-Slice: PR 1 = units 1-2 (tasks 1.1-3.14). All commits are local.
+Slices: PR 1 = units 1-2 (tasks 1.1-3.14); PR 2 = units 3-4 (tasks 4.1-5.9). All tasks complete (48/48). All commits are local.
 
 ## Unit 1: scaffold (tasks 1.1-2.15, exempt from TDD)
 
@@ -56,9 +56,37 @@ All tests are in `tests/architecture/domain-boundary.test.ts` (integration layer
 | 1 | `npm run typecheck` and `npm run lint`, exit 0 | `npm run build` exit 0; `npm run dev` served `/` with HTTP 200 | Revert `build: scaffold Next.js application with pinned versions` |
 | 2 | `npm test`, 23 passed | `npm run lint` against a temporary violating file, exit 1, then exit 0 | Revert `build(domain): enforce framework-free import boundary` |
 
-## Remaining
+## Unit 3: home page (tasks 4.1-4.6, strict TDD)
 
-Phases 4 and 5 (PR 2).
+- Setup: `@playwright/test` 1.66.1 and `npx playwright install chromium`. No `ERESOLVE` warning; `npm ls --all` exit 0.
+- RED: `npm run test:e2e` exit 1, 3 failed against the built and served scaffold page: `lang` received `en`, title received `Create Next App`, body received `Hello world!`.
+- GREEN: same command, exit 0, 3 passed. Title is `MoveFit`; the meta description is `Sitio en construcción`, replacing both English scaffold defaults.
+- Refactor (4.4) skipped: `globals.css` only imports Tailwind and the page has no scaffold markup left.
+- A8 holds: port 3100 had no listener after the runs, so the server command stayed as designed.
+- Commit: `4c5e623 feat(home): add Spanish placeholder page`.
+
+### TDD Cycle Evidence
+
+| Task | Test file | Layer | Safety net | RED | GREEN | Triangulate | Refactor |
+|------|-----------|-------|------------|-----|-------|-------------|----------|
+| 4.2-4.3 | `tests/e2e/home.spec.ts` | E2E | `npm test`, 23/23; the page had no test | exit 1, 3 failed on assertions | exit 0, 3 passed | 3 cases: language; title, heading, text and no links; no scaffold defaults | Skipped, nothing to remove |
+
+## Unit 4: close (tasks 5.1-5.9, documentation exempt from TDD)
+
+- Commit: `1dd4903 docs: add contributor README and record project commands`.
+- Clean install: removed `node_modules/`, `.next/`, `next-env.d.ts` and test output; `npm ci` exit 0, `package-lock.json` unchanged, `npm ls --all` exit 0. npm prints the ESLint 9.39.5 deprecation warning.
+- Final run from a state without `.next/` or `next-env.d.ts`: lint, typecheck, `npm test` (23 passed), `npm run test:e2e` (3 passed) and build exit 0 on Node v26.12.1, npm 11.20.0 (A6, A7). Port 3100 free afterwards (A8).
+- A4 holds again: build and `npm test` work with the object PostCSS form.
+- Host neutrality: no host package, file, link or edge declaration. No env file or local tool state tracked; `git check-ignore -v` matches env, dependency, build, test output and tool state paths. `src/domain/` holds only its README.
+- Protected folders: `openspec/` differs from the baseline only by `config.yaml`, `tasks.md` and this file. `.atl/` and `.claude/` are present, untracked, and have no file modified after the baseline commit.
+- Fresh local clone, following the README: `npm ci`, Chromium install, `npm test`, `npm run test:e2e`, lint, typecheck and build exit 0. `npm run dev` and `npm run start` each served the placeholder page with HTTP 200 and were stopped. No README gap found. The clone was deleted.
+
+### Work Unit Evidence
+
+| Unit | Focused test | Runtime harness | Rollback boundary |
+|------|--------------|-----------------|-------------------|
+| 3 | `npm run test:e2e`, 3 passed | Same command: production build served on 3100, checked in Chromium | Revert `feat(home): add Spanish placeholder page` |
+| 4 | `npm test`, 23 passed | `npm ci`, every script, then a local fresh clone | Revert `docs: add contributor README and record project commands` |
 
 ## PR 1 size (additions plus deletions)
 
@@ -67,3 +95,12 @@ Phases 4 and 5 (PR 2).
 | Unit 1 | 112 (46 code and config, 66 progress) | 7,101 lockfile; 82 untouched scaffold and template |
 | Unit 2 | 271 (202 code, config and docs, 69 progress) | 746 lockfile |
 | Total | 383 | 7,929 |
+
+## PR 2 size (additions plus deletions)
+
+| Part | Authored | Generated |
+|------|----------|-----------|
+| Unit 3 | 74 | 46 lockfile |
+| Unit 4 | 106 | 0 |
+| Completion record | 47 | 0 |
+| Total | 227 | 46 |
