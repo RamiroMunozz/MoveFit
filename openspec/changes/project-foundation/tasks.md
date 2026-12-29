@@ -53,28 +53,28 @@ All four commits stay on one local branch, `feature/project-foundation`, whateve
 
 ## Phase 1: Baseline (on `main`, sequential)
 
-- [ ] 1.1 Confirm Git recognizes the repository, `main` has no commits and the Git identity is configured. If any check fails, stop and ask. [Design: Delivery Order]
-- [ ] 1.2 Create `.gitignore` with every entry group in design Decision 8, without `.vercel` and without creating an env example. [PT: Repository Hygiene; D8]
-- [ ] 1.3 Verify with `git check-ignore -v` that sample env, dependency, build, test output and local tool state paths are ignored. [PT: Local files stay untracked]
-- [ ] 1.4 Stage only `.gitignore` and `openspec/`, confirm the staged list, and commit `chore: add project baseline`. Report its size separately. [Design: Delivery Order]
+- [x] 1.1 Confirm Git recognizes the repository, `main` has no commits and the Git identity is configured. If any check fails, stop and ask. [Design: Delivery Order]
+- [x] 1.2 Create `.gitignore` with every entry group in design Decision 8, without `.vercel` and without creating an env example. [PT: Repository Hygiene; D8]
+- [x] 1.3 Verify with `git check-ignore -v` that sample env, dependency, build, test output and local tool state paths are ignored. [PT: Local files stay untracked]
+- [x] 1.4 Stage only `.gitignore` and `openspec/`, confirm the staged list, and commit `chore: add project baseline`. Report its size separately. [Design: Delivery Order]
 
 ## Phase 2: Scaffold (unit 1, exempt from TDD)
 
-- [ ] 2.1 Create and switch to the local branch `feature/project-foundation` from the baseline commit. [Design: Delivery Order]
-- [ ] 2.2 (P) A7: record `node -v` and `npm -v`; stop and report if Node is outside the planned `engines` range. [D1; A7]
-- [ ] 2.3 (P) A1, A2: run `npm view typescript@5.9.3 version`, and query the newest ESLint 9.x, `@types/node` 22.x and React 19 type versions. [D1; A1, A2]
-- [ ] 2.4 (P) A3: run `npx create-next-app@16.5.3 --help` and confirm every flag in design Decision 2. [D2; A3]
-- [ ] 2.5 Generate the `movefit` project in a new temporary folder outside the repository with the confirmed flags; answer optional prompts with No. [D2]
-- [ ] 2.6 Record a file list with hashes of `openspec/` (read-only), `.atl/` (read-only) and `.claude/` (read-only), stored outside the repository. [PT: Existing Project Files Preserved]
-- [ ] 2.7 Copy only the allow-list: `package.json`, `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css`, `src/app/favicon.ico`. Stop if a destination exists. Merge any useful entry into `.gitignore` by hand. [D2]
-- [ ] 2.8 In `package.json`, pin all direct dependencies exactly per Decision 1, set `engines.node`, and add the `dev`, `build`, `start`, `lint` and `typecheck` scripts. [PT: Project Commands; D1, D7]
-- [ ] 2.9 Remove the remote font from `src/app/layout.tsx` and `src/app/globals.css` in favor of system `font-sans`; use the object plugin form in `postcss.config.mjs`; add build and test output folders to the ignores in `eslint.config.mjs`. Keep `next.config.ts` free of host options. [D2, D8; PT: Host Neutrality]
-- [ ] 2.10 Run `npm install` once to create `package-lock.json`. A2: require no `ERESOLVE` warning and `npm ls --all` exit 0. [PT: Reproducible Installation; A2]
-- [ ] 2.11 Compare the lists and hashes from 2.6 again for `openspec/` (read-only), `.atl/` (read-only) and `.claude/` (read-only). Only when identical, delete the temporary folder. [PT: Scaffolding a non-empty folder]
-- [ ] 2.12 A6: with no `.next/` or `next-env.d.ts` present, run `npm run typecheck` before any build; exit 0. [D7; A6]
-- [ ] 2.13 Run `npm run lint` (must really lint files), then `npm run build` (A1, A4 for Next.js); both exit 0. [PT: All checks pass; A1, A2, A4]
-- [ ] 2.14 Start `npm run dev`, request the home page, confirm it is served, then stop the server. [PT: Development server serves the application]
-- [ ] 2.15 Commit `build: scaffold Next.js application with pinned versions`. [D1, D2]
+- [x] 2.1 Create and switch to the local branch `feature/project-foundation` from the baseline commit. [Design: Delivery Order]
+- [x] 2.2 (P) A7: record `node -v` and `npm -v`; stop and report if Node is outside the planned `engines` range. [D1; A7]
+- [x] 2.3 (P) A1, A2: run `npm view typescript@5.9.3 version`, and query the newest ESLint 9.x, `@types/node` 22.x and React 19 type versions. [D1; A1, A2]
+- [x] 2.4 (P) A3: run `npx create-next-app@16.5.3 --help` and confirm every flag in design Decision 2. [D2; A3]
+- [x] 2.5 Generate the `movefit` project in a new temporary folder outside the repository with the confirmed flags; answer optional prompts with No. [D2]
+- [x] 2.6 Record a file list with hashes of `openspec/` (read-only), `.atl/` (read-only) and `.claude/` (read-only), stored outside the repository. [PT: Existing Project Files Preserved]
+- [x] 2.7 Copy only the allow-list: `package.json`, `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css`, `src/app/favicon.ico`. Stop if a destination exists. Merge any useful entry into `.gitignore` by hand. [D2]
+- [x] 2.8 In `package.json`, pin all direct dependencies exactly per Decision 1, set `engines.node`, and add the `dev`, `build`, `start`, `lint` and `typecheck` scripts. [PT: Project Commands; D1, D7]
+- [x] 2.9 Remove the remote font from `src/app/layout.tsx` and `src/app/globals.css` in favor of system `font-sans`; use the object plugin form in `postcss.config.mjs`; add build and test output folders to the ignores in `eslint.config.mjs`. Keep `next.config.ts` free of host options. [D2, D8; PT: Host Neutrality]
+- [x] 2.10 Run `npm install` once to create `package-lock.json`. A2: require no `ERESOLVE` warning and `npm ls --all` exit 0. [PT: Reproducible Installation; A2]
+- [x] 2.11 Compare the lists and hashes from 2.6 again for `openspec/` (read-only), `.atl/` (read-only) and `.claude/` (read-only). Only when identical, delete the temporary folder. [PT: Scaffolding a non-empty folder]
+- [x] 2.12 A6: with no `.next/` or `next-env.d.ts` present, run `npm run typecheck` before any build; exit 0. [D7; A6]
+- [x] 2.13 Run `npm run lint` (must really lint files), then `npm run build` (A1, A4 for Next.js); both exit 0. [PT: All checks pass; A1, A2, A4]
+- [x] 2.14 Start `npm run dev`, request the home page, confirm it is served, then stop the server. [PT: Development server serves the application]
+- [x] 2.15 Commit `build: scaffold Next.js application with pinned versions`. [D1, D2]
 
 ## Phase 3: Domain Boundary (unit 2, strict TDD)
 
