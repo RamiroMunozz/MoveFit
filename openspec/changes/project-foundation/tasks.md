@@ -82,35 +82,35 @@ Focused command for every RED, GREEN and REFACTOR: `npm test`. Failing runs must
 
 ### Setup
 
-- [ ] 3.1 Add `vitest` 5.1.2 and the `test` script to `package.json` and `package-lock.json`; create `vitest.config.mts` per Decision 5 (node environment, test include, `@` alias, 30-second timeout). Require no `ERESOLVE` warning and `npm ls --all` exit 0. [PT: Meaningful Initial Tests; D5; A2, A4]
+- [x] 3.1 Add `vitest` 5.1.2 and the `test` script to `package.json` and `package-lock.json`; create `vitest.config.mts` per Decision 5 (node environment, test include, `@` alias, 30-second timeout). Require no `ERESOLVE` warning and `npm ls --all` exit 0. [PT: Meaningful Initial Tests; D5; A2, A4]
 
 ### Cycle 1: a framework import is reported
 
-- [ ] 3.2 RED: create `tests/architecture/domain-boundary.test.ts` using the ESLint API with the real configuration and virtual paths; assert a `next/link` import in the domain yields a severity 2 `no-restricted-imports` error and no `fatal` message. A5: confirm no parse or type-information failure. Expected failure: no `no-restricted-imports` message is reported. [DI: Framework import is rejected; D5; A5]
-- [ ] 3.3 GREEN: add the `movefit/domain-boundary` block last in `eslint.config.mjs` with a pattern that rejects every import; `npm test` passes. A2: the `regex` and `caseSensitive` options are accepted. [DI: Automated Boundary Enforcement; D4; A2]
+- [x] 3.2 RED: create `tests/architecture/domain-boundary.test.ts` using the ESLint API with the real configuration and virtual paths; assert a `next/link` import in the domain yields a severity 2 `no-restricted-imports` error and no `fatal` message. A5: confirm no parse or type-information failure. Expected failure: no `no-restricted-imports` message is reported. [DI: Framework import is rejected; D5; A5]
+- [x] 3.3 GREEN: add the `movefit/domain-boundary` block last in `eslint.config.mjs` with a pattern that rejects every import; `npm test` passes. A2: the `regex` and `caseSensitive` options are accepted. [DI: Automated Boundary Enforcement; D4; A2]
 
 ### Cycle 2: allow-list
 
-- [ ] 3.4 RED: in `tests/architecture/domain-boundary.test.ts`, assert that the two allowed forms in Decision 4 (same-folder and domain-alias imports) produce no boundary message. Add rejection cases for React, Supabase, Node built-ins, app aliases, every parent-segment escape form, type-only imports and re-exports, plus a nested domain path. Expected failure: only the allowed cases fail, because they are rejected. [DI: Compliant module, Infrastructure import, Violation in a nested directory; D4]
-- [ ] 3.5 GREEN: replace the pattern in `eslint.config.mjs` with the allow-list expression from Decision 4; all cases pass. [DI: Framework-Independent Business Rules; D4]
-- [ ] 3.6 Add the scope guard to `tests/architecture/domain-boundary.test.ts`: `next/link` stays allowed in `src/app/example.tsx`. It passes immediately; report it as a regression guard, not as a RED. [DI: Framework used outside the directory; D5]
+- [x] 3.4 RED: in `tests/architecture/domain-boundary.test.ts`, assert that the two allowed forms in Decision 4 (same-folder and domain-alias imports) produce no boundary message. Add rejection cases for React, Supabase, Node built-ins, app aliases, every parent-segment escape form, type-only imports and re-exports, plus a nested domain path. Expected failure: only the allowed cases fail, because they are rejected. [DI: Compliant module, Infrastructure import, Violation in a nested directory; D4]
+- [x] 3.5 GREEN: replace the pattern in `eslint.config.mjs` with the allow-list expression from Decision 4; all cases pass. [DI: Framework-Independent Business Rules; D4]
+- [x] 3.6 Add the scope guard to `tests/architecture/domain-boundary.test.ts`: `next/link` stays allowed in `src/app/example.tsx`. It passes immediately; report it as a regression guard, not as a RED. [DI: Framework used outside the directory; D5]
 
 ### Cycle 3: indirect imports and JSX
 
-- [ ] 3.7 RED: assert `no-restricted-syntax` errors for dynamic `import()`, `require`, `import x = require()`, import types and JSX in the domain. Expected failure: no `no-restricted-syntax` message is reported. Edit `tests/architecture/domain-boundary.test.ts`. [DI: Framework-Independent Business Rules; D4]
-- [ ] 3.8 GREEN: add the `no-restricted-syntax` selectors from Decision 4 to `eslint.config.mjs`; all cases pass. [DI: Automated Boundary Enforcement; D4]
+- [x] 3.7 RED: assert `no-restricted-syntax` errors for dynamic `import()`, `require`, `import x = require()`, import types and JSX in the domain. Expected failure: no `no-restricted-syntax` message is reported. Edit `tests/architecture/domain-boundary.test.ts`. [DI: Framework-Independent Business Rules; D4]
+- [x] 3.8 GREEN: add the `no-restricted-syntax` selectors from Decision 4 to `eslint.config.mjs`; all cases pass. [DI: Automated Boundary Enforcement; D4]
 
 ### Cycle 4: inline disabling
 
-- [ ] 3.9 RED: in `tests/architecture/domain-boundary.test.ts`, assert that a forbidden import under an `eslint-disable` comment is still an error. Expected failure: the violation is hidden. [DI: Automated Boundary Enforcement; D4]
-- [ ] 3.10 GREEN: set `linterOptions.noInlineConfig` on the domain block in `eslint.config.mjs`; all cases pass. [D4]
+- [x] 3.9 RED: in `tests/architecture/domain-boundary.test.ts`, assert that a forbidden import under an `eslint-disable` comment is still an error. Expected failure: the violation is hidden. [DI: Automated Boundary Enforcement; D4]
+- [x] 3.10 GREEN: set `linterOptions.noInlineConfig` on the domain block in `eslint.config.mjs`; all cases pass. [D4]
 
 ### Refactor, document and check
 
-- [ ] 3.11 REFACTOR: table-drive repeated cases in `tests/architecture/domain-boundary.test.ts` without removing assertions; `npm test` stays green. [D5]
-- [ ] 3.12 Create `src/domain/README.md` with the import rule and the limits it cannot catch. Add no code or stubs. [DI: Dedicated Business-Rule Directory; D3, D4]
-- [ ] 3.13 Manual lint-failure check: create temporary `src/domain/tmp-check/nested/violation.ts` importing `next/link` and a Supabase client; confirm `npm run lint` exits non-zero and names the file and both imports. Delete `src/domain/tmp-check/` and confirm lint passes. [DI: Automated Boundary Enforcement scenarios]
-- [ ] 3.14 Run `npm run typecheck`, `npm run lint` and `npm run build`; all exit 0. Commit `build(domain): enforce framework-free import boundary`. [PT: All checks pass]
+- [x] 3.11 REFACTOR: table-drive repeated cases in `tests/architecture/domain-boundary.test.ts` without removing assertions; `npm test` stays green. [D5]
+- [x] 3.12 Create `src/domain/README.md` with the import rule and the limits it cannot catch. Add no code or stubs. [DI: Dedicated Business-Rule Directory; D3, D4]
+- [x] 3.13 Manual lint-failure check: create temporary `src/domain/tmp-check/nested/violation.ts` importing `next/link` and a Supabase client; confirm `npm run lint` exits non-zero and names the file and both imports. Delete `src/domain/tmp-check/` and confirm lint passes. [DI: Automated Boundary Enforcement scenarios]
+- [x] 3.14 Run `npm run typecheck`, `npm run lint` and `npm run build`; all exit 0. Commit `build(domain): enforce framework-free import boundary`. [PT: All checks pass]
 
 ## Phase 4: Home Page (unit 3, strict TDD)
 
