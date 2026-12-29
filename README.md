@@ -2,8 +2,8 @@
 
 Web application for MoveFit, a store for supplements, sportswear and sports
 accessories. It serves a public catalog in Spanish with fictional sample data.
-There is no cart, ordering or admin panel yet. A local database is being set up;
-the pages do not read from it.
+There is no cart, ordering or admin panel yet. A local database with the catalog
+tables and their access rules exists; the pages do not read from it.
 
 ## Prerequisites
 
@@ -41,6 +41,10 @@ upgrading Playwright.
 | `npm run db:reset` | **Deletes all local database data** and applies the migrations again |
 | `npm run test:e2e` | Playwright tests in Chromium |
 
+Only `npm run test:db` needs the local database; every other check runs with
+Docker stopped. It fails, without skipping, when the database is not running or
+refuses a configured value, and it says which variable to check.
+
 `npm run test:e2e` builds the application and serves it on
 `http://127.0.0.1:3100`, so that port must be free.
 
@@ -60,6 +64,21 @@ two files that are not committed:
 `.env.example` lists the four names without values. Only local addresses are
 accepted. Next.js loads `.env.local` but not `.env.tools.local`, so the secret
 stays out of the application.
+
+Migrations are in `supabase/migrations/`. After adding one, run
+`npm run db:reset`. Running `npx supabase db reset` directly does the same, so it
+**also deletes all local data**.
+
+The database decides what visitors may read, using the publishable key: the
+public columns of categories, published products and their active variants. Stock
+quantities, drafts, archived products and inactive variants are not readable, and
+nothing is writable. A product is visible only if it is published and has an
+active variant. Every row records its `origin` (`store`, `sample` or `demo`);
+a row added by hand is `store`.
+
+A new table in `public` receives Supabase's default grants. Revoke them, enable
+row-level security and grant only what visitors need; `npm run test:db` fails
+otherwise.
 
 The Supabase CLI reports usage data unless you turn it off with
 `npx supabase telemetry disable`.
@@ -92,11 +111,15 @@ src/app/              Next.js pages, components and styles
 src/composition/      Chooses the catalog data source
 src/adapters/         Implementations of the domain ports
 src/domain/           Business rules, framework-free
+scripts/catalog/      Local database tools
+supabase/             Local database configuration and migrations
 tests/domain/         Vitest tests for the business rules
 tests/contract/       Expectations every catalog data source must meet
 tests/adapters/       Runs the contract and checks the sample data
 tests/app/            Vitest tests for component markup
 tests/architecture/   Vitest checks for the domain import rule
+tests/scripts/        Vitest tests for the local tools
+tests/db/             Schema and access tests; need the local database
 tests/e2e/            Playwright tests
 openspec/             Specifications and change planning
 ```

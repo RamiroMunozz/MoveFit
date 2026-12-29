@@ -2,7 +2,7 @@
 
 **Mode**: Strict TDD (`npm test`, Vitest)
 **Delivery**: slice 1 of 9, ordered commits on `desarrollo` (stacked-to-main). Slice 1 is committed in two parts, because it would exceed 400 authored lines: part one is 1.2-1.8 (`chore(db): add local supabase tooling`), part two is 1.9-1.17. No commits made by the agent.
-**Done**: 1.1 (user), 1.2 to 1.6, 1.8. **Open**: 1.7 (user), `SUPABASE_DB_URL` is wrong. **Next**: close 1.7, then 1.9 to 1.17.
+**Done**: 1.1 to 1.16. Part one committed by the user as `5adb652` (size accepted). **Open**: 1.17, the user's commit (`feat(db): add local catalog schema with access rules`) and `npm ci` with Docker stopped. **Next**: slice 2a (2.1).
 
 ## V0 (task 1.2): passed
 
@@ -74,4 +74,59 @@ Vitest does not load the `.env` files into `process.env` itself; only `loadLocal
 - npm 11.20 warns that `esbuild@0.28.2` (from `tsx`) has a `postinstall` not covered by `allowScripts`. Not approved; `tsx` runs.
 - The CLI has telemetry enabled by default. Most agent commands set `DO_NOT_TRACK=1`; a few status calls and the `db:stop` and `db:start` runs of task 1.8 may not have.
 - The local ports 54321 and 54322 are published on all interfaces.
-- Part one is about 505 authored lines without the lockfile, CLI-generated files and `openspec/` files, so it is over 400 by itself. `env.ts` and its test are 379 of them.
+
+## Part two (tasks 1.9 to 1.17)
+
+### Reachability fix
+
+A side that does not answer keeps the message of design Decision 8. A refusal names the variable: `SUPABASE_DB_URL` with the code (class 28, 3D000) or `SUPABASE_PUBLISHABLE_KEY`.
+
+The local gateway answers `/rest/v1/` and `/auth/v1/settings` with 200 for a wrong key or none, so the key is checked against `/storage/v1/bucket` (400 for an unknown key). The part-one test "API accepts the publishable key" used the settings endpoint and proved nothing; it now uses Storage.
+
+### TDD Cycle Evidence (part two)
+
+| Task | Test file | RED | GREEN | Triangulation and notes |
+|------|-----------|-----|-------|-------------------------|
+| Fix: refusals | `tests/scripts/env.test.ts` | 6 failed of 40 | 40/40 | 401, 403, three SQLSTATE codes, both refused, starting, one side down |
+| Fix: wrong key on local gateway | same | 4 failed of 42 | 42/42 | Real stack: wrong database name, password and key each named |
+| 1.9 tables | `tests/db/schema.test.ts` | 57 failed, relations missing | | |
+| 1.9 constraints | same | Bare tables: 39 failed, 18 passed | 57/57 | Guards: stable variant id, stored order |
+| 1.10 publication | same | 9 failed | 70/70 | Deferred check proven by a two-statement transaction |
+| 1.11 top categories | same | 1 failed | 71/71 | Single case |
+| 1.12 to 1.14 access | `tests/db/access.test.ts` | Permissive state (default grants, no RLS): 31 failed of 108 with 1.15. Locked state: 9 failed of 31. `using (true)` policies: 6 failed of 31 | 112/112 | Guards: helper not callable through the API |
+| 1.15 guard | `tests/db/schema.test.ts` | 5 failed in the permissive state | 112/112 | Also covers sequences and functions |
+| 1.16 docs | none | Skipped: documentation | n/a | |
+
+No refactoring step changed code after GREEN.
+
+### V1 to V3
+
+- **V1**: passed. `price_centavos` arrives as a JSON number, exact at 9007199254740991. No conversion needed.
+- **V2**: passed, no fallback. The helper is owned by `postgres`, as are the tables (RLS not forced), so it bypasses RLS. RPC gives PGRST202 (public) and PGRST106 (private). Policies work with no grant on `is_active`.
+- **V3**: the publishable key maps to `anon`; so does a request with no key. The secret key maps to `service_role`, which has no privileges on catalog tables. Row limit 1000 (`api.max_rows`), observed: 1000 of 1004 rows returned.
+
+### What anon can read
+
+- `categories`: id, slug, name, position (all rows).
+- `products`: id, slug, name, description, category_id, option_names, position, origin (published with an active variant).
+- `variants`: id, product_id, option_values, price_centavos, in_stock, position (active, of a visible product).
+- Outside `public`, platform defaults: the REST root description of those three tables; auth settings flags; `storage.*` tables are granted but have RLS and no policy (bucket list is empty); `extensions.pg_stat_statements*` and `supabase_functions.*` carry grants but their schemas are not exposed by the API. GraphQL is not enabled.
+
+### Work Unit Evidence (part two)
+
+| Evidence | Value |
+|----------|-------|
+| Focused test | `npm run test:db`: 112 passed (3 files) |
+| Runtime harness | `db:reset` from the migration, then API requests with the publishable key |
+| Rollback boundary | `supabase/migrations/*_base.sql`, `tests/db/{schema,access}.test.ts`, `tests/db/support.ts`, the reachability change in `env.ts` and its tests, README and config context; then `npm run db:reset` |
+
+### Gate
+
+With the project stack stopped: `npm ci` exit 0 and lockfile unchanged (Docker stayed on), lint, typecheck, `npm test` 146/146 and build pass, `test:db` fails with the "not running" message. Running, after `db:reset`: lint, typecheck, `npm test` 146/146, `test:db` 112/112, build, `test:e2e` 55/55. The site is still served from memory.
+
+### Size
+
+About 1,260 authored changed lines (estimate for the whole slice was 380): tests are about 960, the migration 179. Possible split: the reachability fix alone (about 170), then the schema and access rules. Splitting those two further needs the migration in two files.
+
+- New tables in `public` get default grants to the API roles; the structural guard catches a missing revoke.
+- Top categories have positions 0, 1, 2; the slice 2a writer must use the same.

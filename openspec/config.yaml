@@ -5,10 +5,13 @@ context: |
   v1: public catalog with a cart; the order is sent through WhatsApp; no online payment.
   Later: an admin panel for Tato to manage the catalog, built after the public catalog.
   State: public catalog in place (home, listing, category and product pages, variant
-    selection) with fictional in-memory data behind a repository port. No cart,
-    ordering, persistence or admin panel yet.
-  Stack (installed): Next.js, TypeScript, Tailwind CSS. Decided, not installed: Supabase (Postgres, Auth, Storage).
-  Testing (installed): Vitest (unit/integration), Playwright (e2e). Package manager: npm.
+    selection) with fictional in-memory data behind a repository port. Local Supabase
+    database with the categories, products and variants schema and its access rules;
+    the pages do not read from it yet. No cart, ordering or admin panel yet.
+  Stack (installed): Next.js, TypeScript, Tailwind CSS, local Supabase (Postgres;
+    the application does not use Auth or Storage yet).
+  Testing (installed): Vitest (unit/integration; database tests with npm run test:db,
+    which needs Docker), Playwright (e2e). Package manager: npm.
   Hosting: Vercel intended; final decision deferred until before production.
   Architecture (decided): cart, pricing and WhatsApp order message rules isolated from the framework.
 
