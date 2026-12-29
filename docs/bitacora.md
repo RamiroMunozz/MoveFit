@@ -1,7 +1,8 @@
 # Hoja de ruta y bitácora de MoveFit
 
 Resumen vivo del proyecto: dónde está, qué sigue y por qué se decidió cada cosa.
-Se lee al empezar una sesión y se actualiza al cerrarla.
+Se lee al empezar una sesión de Claude Code, con `/iniciar-sesion`, y se actualiza
+al cerrarla, con `/cerrar-sesion`.
 
 El detalle técnico está en el [README](../README.md) y las especificaciones en
 `openspec/specs/`. Este repositorio puede ser público: aquí no se anotan claves,
@@ -80,4 +81,4 @@ La entrada más reciente va primero.
 - Verificación del catálogo: 104 tests de reglas y componentes, 55 de navegador,
   lint y tipos, todo sin errores.
 - La rama `desarrollo` se subió a GitHub.
-- Se creó esta bitácora.
+- Se creó esta bitácora y los comandos `/iniciar-sesion` y `/cerrar-sesion`.
