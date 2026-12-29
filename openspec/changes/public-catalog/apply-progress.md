@@ -33,3 +33,22 @@ Commit: `4dfe83a`.
 | guard | `tests/adapters/in-memory/catalog.test.ts` | None (guard) | pass | Unknown category slug fails at adapter creation |
 
 Gate: lint and typecheck clean, `npm test` 71/71. Focused `npm test -- tests/adapters`; runtime harness N/A (not wired to any page); rollback: `record.ts`, `repository.ts`, `src/adapters/`, `tests/contract/`, `tests/adapters/`.
+
+Commit: `530a91f` (394 authored lines).
+
+## Unit 1b, sample data (tasks 2.7-2.9, complete)
+
+| Task | Test file | RED observed | GREEN | Triangulate / Refactor |
+|------|-----------|--------------|-------|------------------------|
+| 2.7-2.8 | `tests/adapters/in-memory/sample-catalog.test.ts` | `Cannot find package '@/adapters/in-memory/sample-catalog'` | 13/13 | One case per spec coverage item; None needed |
+| 2.9 | gate | N/A | lint, typecheck, build clean; `npm test` 84/84 | N/A |
+
+2.9 fallback applied: the sample data is its own commit (206 authored lines). Unit 1b totals 600, and moving the data to 2a (forecast ~285) would exceed 400 there.
+
+Review of the sample content: seven fictional products, no brands, no health or performance claims, every description says it is a sample.
+
+Work unit evidence: focused `npm test -- tests/adapters` 31/31; runtime harness N/A (not wired to any page); rollback: `sample-catalog.ts` and its test.
+
+## Status
+
+23 of 59 tasks complete (1.1-1.14, 2.1-2.9). Next: unit 2a, task 3.1. No deviation from the design beyond the decimal-string detail in `formatArs` (exactness for very large amounts). Not exercised yet: A2-A5.
