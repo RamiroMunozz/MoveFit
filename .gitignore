@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Secrets
+.env*
+!.env.example
+*.pem
+
+# Test output
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# Local tool state
+.claude/settings.local.json
+.atl/
+.codegraph/
+
+# Noise
+npm-debug.log*
+.DS_Store
