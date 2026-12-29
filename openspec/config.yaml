@@ -4,34 +4,32 @@ context: |
   Product: MoveFit sells supplements, sportswear and sports accessories; owned by Tato.
   v1: public catalog with a cart; the order is sent through WhatsApp; no online payment.
   Later: an admin panel for Tato to manage the catalog, built after the public catalog.
-  State: greenfield. No package.json, source code, or installed dependencies yet.
-  Stack (decided, not installed): Next.js, TypeScript, Tailwind CSS, Supabase (Postgres, Auth, Storage).
-  Testing (decided, not installed): Vitest (unit/integration), Playwright (e2e). Package manager: npm.
+  State: foundation in place. Spanish placeholder home page; no business features yet.
+  Stack (installed): Next.js, TypeScript, Tailwind CSS. Decided, not installed: Supabase (Postgres, Auth, Storage).
+  Testing (installed): Vitest (unit/integration), Playwright (e2e). Package manager: npm.
   Hosting: Vercel intended; final decision deferred until before production.
   Architecture (decided): cart, pricing and WhatsApp order message rules isolated from the framework.
 
-# Strict TDD was chosen explicitly by the user. No test runner exists yet, so
-# RED/GREEN evidence is not possible until the scaffold installs one.
+# Strict TDD was chosen explicitly by the user.
 strict_tdd: true
 
 testing:
   detected_on: "2026-12-29"
-  runner_status: pending_scaffold
-  projects: []
+  runner_status: ready
+  projects: ["."]
   runner:
-    command: ""
-    planned_command: "npm test"
-    planned_framework: Vitest
+    command: "npm test"
+    framework: Vitest
   layers:
-    unit: { available: false, planned_tool: Vitest }
-    integration: { available: false, planned_tool: Vitest }
-    e2e: { available: false, planned_tool: Playwright, planned_command: "npm run test:e2e" }
+    unit: { available: true, tool: Vitest, command: "npm test" }
+    integration: { available: true, tool: Vitest, command: "npm test" }
+    e2e: { available: true, tool: Playwright, command: "npm run test:e2e" }
   coverage:
     available: false
     command: ""
   quality:
-    linter: { available: false, command: "" }
-    type_checker: { available: false, command: "" }
+    linter: { available: true, command: "npm run lint" }
+    type_checker: { available: true, command: "npm run typecheck" }
     formatter: { available: false, command: "" }
 
 rules:
@@ -53,10 +51,10 @@ rules:
       - Follow existing code patterns.
       - Keep tests and docs with the behavior they cover.
     tdd: true
-    test_command: ""
+    test_command: "npm test"
   verify:
-    test_command: ""
-    build_command: ""
+    test_command: "npm test"
+    build_command: "npm run build"
     coverage_threshold: 0
   archive:
     - Warn before merging destructive deltas.

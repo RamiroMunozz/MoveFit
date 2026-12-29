@@ -123,12 +123,12 @@ Focused command for every RED, GREEN and REFACTOR: `npm test`. Failing runs must
 
 ## Phase 5: Close (unit 4, documentation exempt from TDD)
 
-- [ ] 5.1 (P) Create `README.md` with prerequisites, `npm ci`, Chromium install, every command and the domain import rule. [PT: Contributor README; DI: Directory is identifiable]
-- [ ] 5.2 (P) Update `openspec/config.yaml` with the real commands (testing, apply and verify sections), runner status, layer availability and project state; coverage and formatter stay unavailable. [PT: Accurate SDD Testing Configuration; D7]
-- [ ] 5.3 Final verification: record `git status`, remove `node_modules/`, `.next/`, `next-env.d.ts` and test output, then run `npm ci`; it exits 0 and leaves `package-lock.json` unchanged. [PT: Install from a fresh clone]
-- [ ] 5.4 Run in order `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build`; all exit 0 on the recorded Node version, and port 3100 is free. Every command recorded in the config exists. [PT: All checks pass, Configuration matches the project; A6, A7, A8]
-- [ ] 5.5 Confirm no host package, host file, host link or edge declaration exists, no env file or local tool state is tracked, `git check-ignore -v` still matches, and `src/domain/` (read-only) holds only its README. [PT: Host Neutrality, Repository Hygiene; DI: Directory is identifiable]
-- [ ] 5.6 Protected-folder comparison against the baseline commit: `openspec/` (read-only) differs only by the config update and SDD progress artifacts; `.atl/` (read-only) and `.claude/` (read-only) remain present and untracked, unchanged by this change's commands. [PT: Existing Project Files Preserved]
-- [ ] 5.7 Commit `docs: add contributor README and record project commands`. [PT: Contributor README]
+- [x] 5.1 (P) Create `README.md` with prerequisites, `npm ci`, Chromium install, every command and the domain import rule. [PT: Contributor README; DI: Directory is identifiable]
+- [x] 5.2 (P) Update `openspec/config.yaml` with the real commands (testing, apply and verify sections), runner status, layer availability and project state; coverage and formatter stay unavailable. [PT: Accurate SDD Testing Configuration; D7]
+- [x] 5.3 Final verification: record `git status`, remove `node_modules/`, `.next/`, `next-env.d.ts` and test output, then run `npm ci`; it exits 0 and leaves `package-lock.json` unchanged. [PT: Install from a fresh clone]
+- [x] 5.4 Run in order `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build`; all exit 0 on the recorded Node version, and port 3100 is free. Every command recorded in the config exists. [PT: All checks pass, Configuration matches the project; A6, A7, A8]
+- [x] 5.5 Confirm no host package, host file, host link or edge declaration exists, no env file or local tool state is tracked, `git check-ignore -v` still matches, and `src/domain/` (read-only) holds only its README. [PT: Host Neutrality, Repository Hygiene; DI: Directory is identifiable]
+- [x] 5.6 Protected-folder comparison against the baseline commit: `openspec/` (read-only) differs only by the config update and SDD progress artifacts; `.atl/` (read-only) and `.claude/` (read-only) remain present and untracked, unchanged by this change's commands. [PT: Existing Project Files Preserved]
+- [x] 5.7 Commit `docs: add contributor README and record project commands`. [PT: Contributor README]
 - [ ] 5.8 Clone the local repository branch into a new temporary folder and follow only the README to install and test; then delete the clone. Fix any gap in `README.md` with a follow-up `docs` commit. [PT: Following the README]
 - [ ] 5.9 Report authored and generated line counts per unit and per PR slice; report any slice above 400 authored lines without shrinking code, tests or docs. [Proposal: Success Criteria]
