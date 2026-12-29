@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Stop `next dev` and `next build` from writing agent instruction files.
+  // Impide que `next dev` y `next build` escriban instrucciones para agentes.
   agentRules: false,
   experimental: {
     agentUpgrade: false,

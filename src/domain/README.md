@@ -1,39 +1,40 @@
-# Domain
+# Dominio
 
-Business rules live here. Today `catalog/` holds the catalog rules: amounts in
-ARS centavos and their format, product and variant invariants, availability,
-the listing price and variant selection. The cart and the WhatsApp order message
-are future work.
-This folder stays independent of the framework and the infrastructure.
+Aquí viven las reglas de negocio. Hoy `catalog/` contiene las reglas del
+catálogo: importes en centavos de ARS y su formato, invariantes de productos y
+variantes, disponibilidad, precio de listado y selección de variantes. El carrito
+y el mensaje de pedido por WhatsApp son trabajo futuro.
+Esta carpeta se mantiene independiente del framework y de la infraestructura.
 
-## Import rule
+## Regla de importación
 
-A module in `src/domain`, including its subfolders, may only import:
+Un módulo de `src/domain`, incluidas sus subcarpetas, solo puede importar:
 
-- `./...` (the same folder or below)
+- `./...` (la misma carpeta o una inferior)
 - `@/domain/...`
 
-The specifier must not contain `..`. To reach a sibling folder, use the alias:
-`@/domain/pricing/money`, not `../pricing/money`.
+El especificador no debe contener `..`. Para llegar a una carpeta hermana, use el
+alias: `@/domain/pricing/money`, no `../pricing/money`.
 
-Everything else is rejected: framework, UI and infrastructure packages, Node
-built-ins, other app aliases, `import()`, `require`, `import x = require()`,
-`import("...").Type` and JSX. The same rule applies to `import type` and
-re-exports. `eslint-disable` comments have no effect in this folder.
+Todo lo demás se rechaza: paquetes de framework, interfaz e infraestructura,
+módulos integrados de Node, otros alias de la aplicación, `import()`, `require`,
+`import x = require()`, `import("...").Type` y JSX. La misma regla aplica a
+`import type` y a las reexportaciones. Los comentarios `eslint-disable` no tienen
+efecto en esta carpeta.
 
-`npm run lint` checks the files; `npm test` checks that the rule still works.
-The rule is defined in `eslint.config.mjs`.
+`npm run lint` revisa los archivos; `npm test` comprueba que la regla siga
+funcionando. La regla está definida en `eslint.config.mjs`.
 
-## What the rule cannot catch
+## Lo que la regla no detecta
 
-Review has to catch these:
+La revisión debe detectar estos casos:
 
-- Framework or I/O use through globals (`fetch`, `process`, `window`), `eval`
-  or ambient types.
-- A change to the `@/*` mapping in `tsconfig.json`, a symlink, or an edit that
-  weakens the lint block.
-- Violations when nobody runs lint. `next build` does not lint, and there is no
-  CI yet.
+- Uso del framework o de E/S a través de globales (`fetch`, `process`, `window`),
+  `eval` o tipos ambientales.
+- Un cambio en el mapeo `@/*` de `tsconfig.json`, un enlace simbólico o una
+  edición que debilite el bloque de lint.
+- Infracciones cuando nadie ejecuta lint. `next build` no ejecuta lint y todavía
+  no hay CI.
 
-If the domain needs a pure library later, add it to the allow-list in a
-reviewed change.
+Si más adelante el dominio necesita una librería pura, agréguela a la lista de
+permitidos en un cambio revisado.

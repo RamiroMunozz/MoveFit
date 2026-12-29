@@ -4,8 +4,8 @@ import type { SupabaseConfig } from "./config";
 const TIMEOUT_MS = 5000;
 
 /**
- * A client that keeps no session, never serves a cached answer and gives up
- * after 5 seconds.
+ * Un cliente que no conserva sesión, nunca entrega respuestas en caché y
+ * abandona a los 5 segundos.
  */
 export function createSupabaseClient(
   { url, publishableKey }: SupabaseConfig,
@@ -13,7 +13,7 @@ export function createSupabaseClient(
 ) {
   return createClient(url, publishableKey, {
     auth: { persistSession: false },
-    // The library retries a timed out read three more times by default.
+    // Por defecto, la librería reintenta tres veces una lectura que expiró.
     db: { retry: false },
     global: {
       fetch: (input, init) => {

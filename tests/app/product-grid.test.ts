@@ -5,7 +5,7 @@ import { ProductGrid } from "@/app/_components/product-grid";
 import { createProduct } from "@/domain/catalog/product";
 
 describe("ProductGrid", () => {
-  it("states that there are no products to show", () => {
+  it("indica que no hay productos para mostrar", () => {
     const html = renderToStaticMarkup(
       createElement(ProductGrid, { products: [] }),
     );
@@ -13,7 +13,7 @@ describe("ProductGrid", () => {
     expect(html).toContain("No hay productos para mostrar");
   });
 
-  it("shows each product instead of the empty message", () => {
+  it("muestra cada producto en lugar del mensaje de vacío", () => {
     const product = createProduct({
       slug: "cuerda",
       name: "Cuerda de prueba",

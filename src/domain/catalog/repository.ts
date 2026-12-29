@@ -1,15 +1,16 @@
 import type { Category, Product } from "./product";
 
 /**
- * Read access to the public catalog. Results hold only published products and
- * active variants, in display order. Infrastructure failures reject.
+ * Acceso de lectura al catálogo público. Solo devuelve productos publicados y
+ * variantes activas, en orden de visualización. Los fallos de infraestructura
+ * rechazan la promesa.
  */
 export interface CatalogRepository {
   listCategories(): Promise<readonly Category[]>;
-  /** An unknown category has no products. */
+  /** Una categoría desconocida no tiene productos. */
   listProducts(filter?: {
     readonly categorySlug?: string;
   }): Promise<readonly Product[]>;
-  /** Null for an unknown or hidden product, without saying which. */
+  /** Null para un producto desconocido u oculto, sin indicar cuál. */
   getProductBySlug(slug: string): Promise<Product | null>;
 }

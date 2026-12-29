@@ -14,8 +14,8 @@ import { describeCatalogRepository } from "../contract/catalog-repository.contra
 import setup from "./global-setup";
 import { connect, env, removeFixtures } from "./support";
 
-// The rows of origin "store" made here have names that start with "Test
-// fixture", so removeFixtures takes them away even after a failed test.
+// Las filas de origen "store" creadas aquí tienen nombres que empiezan con "Test
+// fixture", así removeFixtures las borra incluso tras una prueba fallida.
 const sql = connect();
 
 beforeAll(() => removeFixtures(sql));
@@ -35,7 +35,7 @@ describeCatalogRepository("supabase", async (seed) => {
   );
 });
 
-/** Every stored row, to prove that nothing was deleted or changed. */
+/** Todas las filas guardadas, para probar que nada se borró ni cambió. */
 async function everything() {
   return {
     categories: [...(await sql`select * from public.categories order by id`)],
@@ -66,10 +66,10 @@ async function refusal(): Promise<string> {
   } catch (error) {
     return (error as Error).message;
   }
-  throw new Error("Expected the guard to refuse.");
+  throw new Error("Se esperaba que la protección se negara.");
 }
 
-/** The sample catalog with one more product, which the database rejects. */
+/** El catálogo de muestra con un producto más, que la base rechaza. */
 const brokenSeed: CatalogSeed = {
   ...sampleCatalog,
   products: [
@@ -91,11 +91,11 @@ const brokenSeed: CatalogSeed = {
   ],
 };
 
-describe("the catalog writer", () => {
+describe("el escritor del catálogo", () => {
   beforeAll(() => replaceCatalog(sql, sampleCatalog));
   afterEach(() => removeFixtures(sql));
 
-  it("writes the sample catalog, with top categories as store rows", async () => {
+  it("escribe el catálogo de muestra, con las categorías principales como filas store", async () => {
     const rows = await sql`
       select slug, position, origin from public.categories order by position`;
     const [counts] = await sql`
@@ -111,11 +111,11 @@ describe("the catalog writer", () => {
     expect(counts).toEqual({ products: 7, sample: 7 });
   });
 
-  it("lets a test run go on over sample data and top categories", async () => {
+  it("permite las pruebas sobre datos de muestra y categorías principales", async () => {
     await expect(assertOnlyDisposableData(sql)).resolves.toBeUndefined();
   });
 
-  it("stops on hand-entered products, names five and changes nothing", async () => {
+  it("se detiene ante productos ingresados a mano, nombra cinco y no cambia nada", async () => {
     for (const n of [1, 2, 3, 4, 5, 6]) {
       await addProduct(`Test fixture store ${n}`);
     }
@@ -124,7 +124,7 @@ describe("the catalog writer", () => {
 
     const message = await refusal();
 
-    expect(message).toContain("entered by hand");
+    expect(message).toContain("ingresados a mano");
     expect(message).toContain("Test fixture store 5.");
     expect(message).not.toContain("Test fixture store 6");
     expect(message).not.toMatch(/reset|demo:/);
@@ -133,7 +133,7 @@ describe("the catalog writer", () => {
     expect(await everything()).toEqual(before);
   });
 
-  it("stops on a category added by hand and changes nothing", async () => {
+  it("se detiene ante una categoría agregada a mano y no cambia nada", async () => {
     await addCategory();
     const before = await everything();
 
@@ -143,9 +143,9 @@ describe("the catalog writer", () => {
     expect(await everything()).toEqual(before);
   });
 
-  // Rolled back, so a top category is never left renamed.
-  it("stops on a top category changed by hand", async () => {
-    const rollback = new Error("rollback");
+  // Se revierte, así una categoría principal nunca queda renombrada.
+  it("se detiene ante una categoría principal modificada a mano", async () => {
+    const rollback = new Error("reversión");
 
     await expect(
       sql.begin(async (tx) => {
@@ -160,18 +160,18 @@ describe("the catalog writer", () => {
     ).rejects.toBe(rollback);
   });
 
-  it("stops on demo data, says what to run and changes nothing", async () => {
+  it("se detiene ante datos demo, indica qué ejecutar y no cambia nada", async () => {
     await addProduct("Test fixture demo", "demo");
     const before = await everything();
 
     const message = await refusal();
 
-    expect(message).toMatch(/demo:remove.*tests.*demo:load/);
+    expect(message).toMatch(/demo:remove.*pruebas.*demo:load/);
     await expect(replaceCatalog(sql, sampleCatalog)).rejects.toThrow(message);
     expect(await everything()).toEqual(before);
   });
 
-  it("changes nothing when a write fails", async () => {
+  it("no cambia nada cuando falla una escritura", async () => {
     const before = await everything();
 
     await expect(replaceCatalog(sql, brokenSeed)).rejects.toThrow(
@@ -182,7 +182,7 @@ describe("the catalog writer", () => {
   });
 });
 
-/** The rows that belong to the store, with the variants of its products. */
+/** Las filas de la tienda, con las variantes de sus productos. */
 async function storeRows() {
   return {
     categories: [
@@ -217,14 +217,14 @@ const SEEDED = {
   categories: ["suplementos", "indumentaria", "accesorios"],
 };
 
-describe("seeding the fictional catalog", () => {
+describe("carga del catálogo ficticio", () => {
   beforeAll(() => replaceCatalog(sql, sampleCatalog));
   afterEach(async () => {
     await removeFixtures(sql);
     await replaceCatalog(sql, sampleCatalog);
   });
 
-  it("replaces sample data and leaves store rows as they were", async () => {
+  it("reemplaza los datos de muestra y deja las filas store como estaban", async () => {
     await addCategory();
     await addProduct("Test fixture store product");
     await sql`
@@ -253,7 +253,7 @@ describe("seeding the fictional catalog", () => {
     expect(cheapest?.price).toBe(150000);
   });
 
-  it("restores missing top categories", async () => {
+  it("restaura las categorías principales faltantes", async () => {
     await sql`delete from public.products`;
     await sql`delete from public.categories`;
 
@@ -262,7 +262,7 @@ describe("seeding the fictional catalog", () => {
     expect(await summary()).toEqual(SEEDED);
   });
 
-  it("leaves a top category changed by hand as it is", async () => {
+  it("deja como está una categoría principal modificada a mano", async () => {
     const rename = (name: string) => sql`
       update public.categories set name = ${name} where slug = 'accesorios'`;
     try {
@@ -277,19 +277,19 @@ describe("seeding the fictional catalog", () => {
     }
   });
 
-  it("refuses a slug that a store product uses and changes nothing", async () => {
+  it("rechaza un slug que usa un producto store y no cambia nada", async () => {
     await sql`delete from public.products where slug = 'remera'`;
     await addProduct("Test fixture store product", "store", "remera");
     const before = await everything();
 
     await expect(seedCatalog(sql, sampleCatalog)).rejects.toThrow(
-      /remera.*Nothing was changed/,
+      /remera.*No se modificó nada/,
     );
 
     expect(await everything()).toEqual(before);
   });
 
-  it("changes nothing when a write fails", async () => {
+  it("no cambia nada cuando falla una escritura", async () => {
     const before = await everything();
 
     await expect(seedCatalog(sql, brokenSeed)).rejects.toThrow(
@@ -300,12 +300,12 @@ describe("seeding the fictional catalog", () => {
   });
 });
 
-describe("the seed command", () => {
+describe("el comando seed", () => {
   function seed(variables: Record<string, string> = {}) {
     return spawnSync(
       process.execPath,
       ["--import", "tsx", "scripts/catalog/cli.ts", "seed"],
-      // A variable that is already set wins over the env files.
+      // Una variable ya definida prevalece sobre los archivos env.
       { env: { ...process.env, ...variables }, encoding: "utf8" },
     );
   }
@@ -315,7 +315,7 @@ describe("the seed command", () => {
     await replaceCatalog(sql, sampleCatalog);
   });
 
-  it("restores the fictional catalog and keeps store rows", async () => {
+  it("restaura el catálogo ficticio y conserva las filas store", async () => {
     await addProduct("Test fixture store product");
     await sql`delete from public.products where origin = 'sample'`;
     const before = await storeRows();
@@ -328,8 +328,8 @@ describe("the seed command", () => {
     expect(await summary()).toEqual(SEEDED);
   });
 
-  // Closed ports stand for a stopped stack.
-  it("fails with the message when the database is not running", () => {
+  // Los puertos cerrados representan un entorno detenido.
+  it("falla con el mensaje cuando la base de datos no está en ejecución", () => {
     const result = seed({
       SUPABASE_URL: "http://127.0.0.1:1",
       SUPABASE_DB_URL: "postgresql://postgres:postgres@127.0.0.1:1/postgres",

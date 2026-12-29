@@ -1,52 +1,52 @@
 ---
 name: iniciar-sesion
-description: "Trigger: iniciar sesión, arrancamos, ponete al día, seguimos con MoveFit. Load the current project context and brief the user."
+description: "Trigger: iniciar sesión, arrancamos, ponete al día, seguimos con MoveFit. Carga el contexto actual del proyecto e informa al usuario."
 license: Apache-2.0
 metadata:
   author: "RamiroMunozz"
   version: "1.0"
 ---
 
-## Activation Contract
+## Contrato de activación
 
-Run at the start of a MoveFit session, before any other project work.
+Ejecutar al comienzo de una sesión de MoveFit, antes de cualquier otro trabajo en el proyecto.
 
-## Hard Rules
+## Reglas estrictas
 
-- Read only: no edits, commits, branch changes, `git fetch` or `git push`.
-- Trust the repository over the logbook and memory when they disagree, and report the difference.
-- Never read `.env*` files.
-- Do not start the next stage until the user confirms, unless their message already asks for it.
+- Solo lectura: sin ediciones, commits, cambios de rama, `git fetch` ni `git push`.
+- Confiar en el repositorio por sobre la bitácora y la memoria cuando no coincidan, e informar la diferencia.
+- No leer archivos `.env*`.
+- No empezar la siguiente etapa hasta que el usuario confirme, salvo que su mensaje ya lo pida.
 
-## Decision Gates
+## Criterios de decisión
 
-| Finding | Action |
-|---------|--------|
-| Uncommitted changes | List them, do not touch them, and ask whose they are if unclear |
-| Commits missing from `origin/desarrollo` | Say how many, and that this reflects the last known remote state |
-| Current branch is not `desarrollo` | Report it before proposing work |
-| Active folder in `openspec/changes/` besides `archive/` | Read its `tasks.md` and `apply-progress.md`; resume there |
-| Logbook missing or older than the latest commits | Say so and rebuild the picture from git and `openspec/` |
+| Situación | Acción |
+|-----------|--------|
+| Cambios sin commitear | Listarlos, no tocarlos y preguntar de quién son si no está claro |
+| Commits que faltan en `origin/desarrollo` | Decir cuántos, y que eso refleja el último estado remoto conocido |
+| La rama actual no es `desarrollo` | Informarlo antes de proponer trabajo |
+| Carpeta activa en `openspec/changes/` además de `archive/` | Leer su `tasks.md` y `apply-progress.md`; retomar allí |
+| Falta la bitácora o es anterior a los últimos commits | Decirlo y reconstruir el panorama desde git y `openspec/` |
 
-## Execution Steps
+## Pasos de ejecución
 
-1. Read `docs/bitacora.md` in full.
-2. Run `git status --short --branch`, `git log --oneline -10` and list `openspec/changes/`.
-3. If Engram is available, call `mem_context` for project `movefit` and open the latest session summary. If not, continue without it.
-4. Compare the sources and apply the decision gates.
-5. Read specifications or code only when the next step needs them.
+1. Leer `docs/bitacora.md` completa.
+2. Ejecutar `git status --short --branch`, `git log --oneline -10` y listar `openspec/changes/`.
+3. Si Engram está disponible, llamar a `mem_context` para el proyecto `movefit` y abrir el último resumen de sesión. Si no, continuar sin él.
+4. Comparar las fuentes y aplicar los criterios de decisión.
+5. Leer especificaciones o código solo cuando el próximo paso los necesite.
 
-## Output Contract
+## Contrato de salida
 
-Reply in the user's language, in under 15 lines:
+Responder en el idioma del usuario, en menos de 15 líneas:
 
-- Where the project stands.
-- What was done last.
-- Unsaved or unpushed work, and any mismatch found.
-- What is still needed from the store owner.
-- The recommended next step, ending with one question to confirm it.
+- En qué punto está el proyecto.
+- Qué se hizo por última vez.
+- Trabajo sin guardar o sin subir, y cualquier diferencia encontrada.
+- Qué falta todavía de parte del dueño de la tienda.
+- El próximo paso recomendado, terminando con una pregunta para confirmarlo.
 
-## References
+## Referencias
 
-- `../../../docs/bitacora.md`: roadmap, decisions, pending items and log.
-- `../../../README.md`: commands and structure.
+- `../../../docs/bitacora.md`: hoja de ruta, decisiones, pendientes y registro.
+- `../../../README.md`: comandos y estructura.

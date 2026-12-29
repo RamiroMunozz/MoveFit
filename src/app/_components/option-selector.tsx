@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { OptionChoice, OptionGroup } from "@/domain/catalog/selection";
 
-// States differ by border width and style, weight and text, not by color alone.
-// The horizontal padding makes up for the border, so selecting moves nothing.
+// Los estados difieren en borde, grosor de letra y texto, no solo en color.
+// El padding horizontal compensa el borde, así seleccionar no mueve nada.
 const CHIP =
   "inline-flex min-h-12 min-w-14 items-center justify-center gap-2 rounded-card text-lg";
 const IDLE = "border border-ink-muted px-4.5 hover:bg-surface-muted";
@@ -36,7 +36,7 @@ export function OptionSelector({
   ));
 }
 
-// Each choice is a link, so selecting works without JavaScript.
+// Cada opción es un enlace, así la selección funciona sin JavaScript.
 function Choice({ slug, choice }: { slug: string; choice: OptionChoice }) {
   const { value, selected, target, soldOut } = choice;
 
@@ -49,7 +49,7 @@ function Choice({ slug, choice }: { slug: string; choice: OptionChoice }) {
   }
 
   return (
-    // Replacing keeps Back on the listing instead of replaying each choice.
+    // Al reemplazar, Atrás vuelve al listado en vez de repetir cada elección.
     <Link
       href={`/productos/${slug}?variante=${encodeURIComponent(target.id)}`}
       replace

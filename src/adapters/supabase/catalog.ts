@@ -23,7 +23,7 @@ interface ProductRow {
   variants: VariantRow[];
 }
 
-// Columns are named: the database denies the rest, so "*" would fail.
+// Se nombran las columnas: la base deniega el resto, así que "*" fallaría.
 const PRODUCT_COLUMNS =
   "slug, name, description, option_names, " +
   "category:categories!inner(slug, name), " +
@@ -34,11 +34,11 @@ export interface SupabaseCatalogOptions {
 }
 
 function logInvalidProduct(slug: string, error: unknown): void {
-  console.error(`Product "${slug}" has invalid data.`, error);
+  console.error(`El producto "${slug}" tiene datos no válidos.`, error);
 }
 
-// The client returns errors instead of throwing, and a failure must never look
-// like an empty catalog.
+// El cliente devuelve los errores en vez de lanzarlos, y un fallo nunca debe
+// parecer un catálogo vacío.
 function unwrap<T>({
   data,
   error,
@@ -47,7 +47,7 @@ function unwrap<T>({
   error: { message: string } | null;
 }): T {
   if (error) {
-    throw new Error(`Reading the catalog failed: ${error.message}`, {
+    throw new Error(`No se pudo leer el catálogo: ${error.message}`, {
       cause: error,
     });
   }
@@ -75,7 +75,7 @@ export function createSupabaseCatalog(
   { onInvalidProduct = logInvalidProduct }: SupabaseCatalogOptions = {},
 ): CatalogRepository {
   const variantOrder = { referencedTable: "variants" };
-  // Row-level security already hides everything visitors must not see.
+  // La seguridad por filas ya oculta todo lo que los visitantes no deben ver.
   const products = () =>
     client
       .from("products")
@@ -102,7 +102,7 @@ export function createSupabaseCatalog(
           ? query
           : query.eq("category.slug", categorySlug)),
       );
-      // One bad row must not close the shop.
+      // Una fila defectuosa no debe cerrar la tienda.
       return rows.flatMap((row) => {
         try {
           return [toProduct(row)];

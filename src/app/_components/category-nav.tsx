@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Category } from "@/domain/catalog/product";
 
-/** Without `currentSlug`, the full listing is the current page. */
+/** Sin `currentSlug`, la página actual es el listado completo. */
 export function CategoryNav({
   categories,
   currentSlug,

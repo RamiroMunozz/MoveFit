@@ -1,5 +1,5 @@
-// The only writer of the local catalog. Every change is one transaction over a
-// direct connection.
+// El único que escribe en el catálogo local. Cada cambio es una transacción
+// sobre una conexión directa.
 
 import postgres from "postgres";
 import { sampleCatalog } from "@/adapters/in-memory/sample-catalog";
@@ -8,7 +8,7 @@ import type { CatalogSeed, ProductRecord } from "@/domain/catalog/record";
 export type Sql = postgres.Sql;
 type Queryable = postgres.Sql | postgres.TransactionSql;
 
-/** Every database has these; their place in the list is their position. */
+/** Toda base de datos las tiene; su lugar en la lista es su posición. */
 const TOP_CATEGORIES = sampleCatalog.categories.map((category, position) => ({
   ...category,
   position,
@@ -19,8 +19,8 @@ export function connect(databaseUrl: string): Sql {
 }
 
 /**
- * Throws when the catalog holds data that a test run must not clear. Top
- * categories are ignored unless one was changed by hand.
+ * Lanza un error si el catálogo tiene datos que las pruebas no deben borrar. Las
+ * categorías principales se ignoran salvo que se hayan modificado a mano.
  */
 export async function assertOnlyDisposableData(sql: Queryable): Promise<void> {
   const products = await sql`
@@ -41,8 +41,8 @@ export async function assertOnlyDisposableData(sql: Queryable): Promise<void> {
   const names = [...products, ...changed].map((row) => row.name).slice(0, 5);
   if (names.length > 0) {
     throw new Error(
-      `Data entered by hand was found: ${names.join(", ")}. ` +
-        "Keep it and do not run the tests on this database.",
+      `Se encontraron datos ingresados a mano: ${names.join(", ")}. ` +
+        "Consérvelos y no ejecute las pruebas en esta base de datos.",
     );
   }
 
@@ -50,13 +50,13 @@ export async function assertOnlyDisposableData(sql: Queryable): Promise<void> {
     select 1 from public.products where origin = 'demo' limit 1`;
   if (demo) {
     throw new Error(
-      "Demo products were found. Run npm run demo:remove, then the tests, " +
-        "then npm run demo:load.",
+      "Se encontraron productos demo. Ejecute npm run demo:remove, luego las " +
+        "pruebas y después npm run demo:load.",
     );
   }
 }
 
-/** Adds the seed. A category that is already stored is left as it is. */
+/** Agrega el seed. Una categoría ya guardada se deja como está. */
 async function insertSeed(
   sql: postgres.TransactionSql,
   seed: CatalogSeed,
@@ -101,8 +101,8 @@ async function insertProduct(
 }
 
 /**
- * Leaves the database holding the seed and nothing else, for test runs. It
- * refuses, in the same transaction, before clearing data that is not disposable.
+ * Deja en la base de datos solo el seed, para las pruebas. Se niega, en la misma
+ * transacción, antes de borrar datos que no sean descartables.
  */
 export async function replaceCatalog(
   sql: Sql,
@@ -118,8 +118,8 @@ export async function replaceCatalog(
 }
 
 /**
- * Replaces the sample data with the seed and adds missing categories. Rows that
- * are not sample data are never deleted or changed.
+ * Reemplaza los datos de muestra por el seed y agrega las categorías faltantes.
+ * Las filas que no son de muestra nunca se borran ni se modifican.
  */
 export async function seedCatalog(sql: Sql, seed: CatalogSeed): Promise<void> {
   const slugs = seed.products.map((product) => product.slug);
@@ -131,12 +131,12 @@ export async function seedCatalog(sql: Sql, seed: CatalogSeed): Promise<void> {
       order by slug`;
     if (taken.length > 0) {
       throw new Error(
-        "The sample catalog needs slugs that other products use: " +
-          `${taken.map((row) => row.slug).join(", ")}. Nothing was changed.`,
+        "El catálogo de muestra necesita slugs que usan otros productos: " +
+          `${taken.map((row) => row.slug).join(", ")}. No se modificó nada.`,
       );
     }
     await tx`delete from public.products where origin = 'sample'`;
-    // Left behind by an interrupted test run.
+    // Restos de una ejecución de pruebas interrumpida.
     await tx`
       delete from public.categories c
       where c.origin = 'sample' and c.slug <> all(${kept})

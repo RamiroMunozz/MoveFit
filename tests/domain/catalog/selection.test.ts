@@ -27,11 +27,11 @@ describe("selectVariant", () => {
     variant("long", "available"),
   );
 
-  it("selects the first available variant when none is requested", () => {
+  it("selecciona la primera variante disponible si no se pide ninguna", () => {
     expect(selectVariant(product).id).toBe("medium");
   });
 
-  it("selects the first active variant when none is available", () => {
+  it("selecciona la primera variante activa si ninguna está disponible", () => {
     const soldOut = productWith(
       variant("short", "out-of-stock"),
       variant("long", "out-of-stock"),
@@ -40,18 +40,18 @@ describe("selectVariant", () => {
     expect(selectVariant(soldOut).id).toBe("short");
   });
 
-  it("falls back to the initial variant for an unknown id", () => {
+  it("vuelve a la variante inicial ante un id desconocido", () => {
     expect(selectVariant(product, "huge").id).toBe("medium");
   });
 
-  it.each(["long", "short"])("selects the requested variant %s", (id) => {
+  it.each(["long", "short"])("selecciona la variante pedida %s", (id) => {
     expect(selectVariant(product, id).id).toBe(id);
   });
 });
 
 describe("optionGroups", () => {
-  // Ids read as "size-color". There is no "M / Azul", and there is stock only
-  // where noted.
+  // Los id se leen como "talle-color". No existe "M / Azul" y solo hay stock
+  // donde se indica.
   function shirt(stocked: readonly string[]) {
     return createProduct({
       slug: "shirt",
@@ -76,7 +76,7 @@ describe("optionGroups", () => {
     });
   }
 
-  // Each choice as [value, selected, id of the variant it leads to].
+  // Cada opción como [valor, seleccionado, id de la variante a la que lleva].
   function choices(stocked: readonly string[], selectedId: string) {
     const product = shirt(stocked);
 
@@ -92,7 +92,7 @@ describe("optionGroups", () => {
     );
   }
 
-  it("names each option and lists its values once, in variant order", () => {
+  it("nombra cada opción y lista sus valores una vez, en orden de variante", () => {
     expect(choices(["S-Negro"], "S-Negro")).toEqual([
       [
         "Talle",
@@ -111,7 +111,7 @@ describe("optionGroups", () => {
     ]);
   });
 
-  it("marks a missing combination as not selectable", () => {
+  it("marca una combinación faltante como no seleccionable", () => {
     expect(choices(["M-Negro"], "M-Negro")[1]).toEqual([
       "Color",
       [
@@ -121,7 +121,7 @@ describe("optionGroups", () => {
     ]);
   });
 
-  it("moves to an existing combination when the second value is impossible", () => {
+  it("pasa a una combinación existente cuando el segundo valor es imposible", () => {
     expect(choices(["S-Azul"], "S-Azul")[0]).toEqual([
       "Talle",
       [
@@ -131,7 +131,7 @@ describe("optionGroups", () => {
     ]);
   });
 
-  it("keeps the second value even when that combination has no stock", () => {
+  it("conserva el segundo valor aunque esa combinación no tenga stock", () => {
     expect(choices(["S-Azul", "M-Negro"], "M-Negro")[0]).toEqual([
       "Talle",
       [
@@ -145,7 +145,7 @@ describe("optionGroups", () => {
     { stocked: ["M-Large"], expected: "M-Large" },
     { stocked: [], expected: "M-Small" },
   ])(
-    "adjusts to $expected when the new first value has stock in $stocked",
+    "se ajusta a $expected cuando el nuevo primer valor tiene stock en $stocked",
     ({ stocked, expected }) => {
       const product = createProduct({
         slug: "kit",
@@ -175,7 +175,7 @@ describe("optionGroups", () => {
     },
   );
 
-  // Each group as [value, sold out] pairs.
+  // Cada grupo como pares [valor, agotado].
   function soldOutValues(stocked: readonly string[], selectedId: string) {
     const product = shirt(stocked);
 
@@ -184,29 +184,29 @@ describe("optionGroups", () => {
     );
   }
 
-  it("does not call a first value sold out while another combination has stock", () => {
-    // "S" leads to "S / Negro", which has no stock, but "S / Azul" does.
+  it("no marca agotado un primer valor mientras otra combinación tenga stock", () => {
+    // "S" lleva a "S / Negro", que no tiene stock, pero "S / Azul" sí.
     expect(soldOutValues(["S-Azul", "M-Negro"], "M-Negro")[0]).toEqual([
       ["S", false],
       ["M", false],
     ]);
   });
 
-  it("calls a first value sold out when none of its combinations has stock", () => {
+  it("marca agotado un primer valor cuando ninguna de sus combinaciones tiene stock", () => {
     expect(soldOutValues(["M-Negro"], "M-Negro")[0]).toEqual([
       ["S", true],
       ["M", false],
     ]);
   });
 
-  it("judges a second value only with the selected first value", () => {
+  it("evalúa un segundo valor solo con el primer valor seleccionado", () => {
     expect(soldOutValues(["S-Azul", "M-Negro"], "S-Azul")[1]).toEqual([
       ["Negro", true],
       ["Azul", false],
     ]);
   });
 
-  it("offers every value of a single option", () => {
+  it("ofrece todos los valores de una única opción", () => {
     const product = productWith(
       variant("short", "out-of-stock"),
       variant("long", "out-of-stock"),
@@ -219,7 +219,7 @@ describe("optionGroups", () => {
     ]);
   });
 
-  it("gives no groups for a product without options", () => {
+  it("no devuelve grupos para un producto sin opciones", () => {
     const product = createProduct({
       slug: "bottle",
       name: "Bottle",

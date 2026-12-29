@@ -2,9 +2,9 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { connect, env, removeFixtures } from "./support";
 
-// Everything here goes through the API with the publishable key, as an attacker
-// would. The direct connection only prepares data and proves it exists, so an
-// empty answer means "denied" and not "missing".
+// Todo pasa por la API con la clave publicable, como lo haría un atacante. La
+// conexión directa solo prepara datos y prueba que existen: una respuesta vacía
+// significa "denegado" y no "inexistente".
 const sql = connect();
 const visitor = createClient(env.supabaseUrl, env.publishableKey, {
   auth: { persistSession: false },
@@ -88,8 +88,8 @@ async function stored(table: Table, id: string) {
   return [...rows];
 }
 
-describe("published data", () => {
-  it("lets a visitor read categories", async () => {
+describe("datos publicados", () => {
+  it("permite a un visitante leer las categorías", async () => {
     const { data, error } = await visitor
       .from("categories")
       .select("id, slug, name, position")
@@ -106,7 +106,7 @@ describe("published data", () => {
     ]);
   });
 
-  it("lets a visitor read a published product", async () => {
+  it("permite a un visitante leer un producto publicado", async () => {
     const { data, error } = await visitor
       .from("products")
       .select(
@@ -129,7 +129,7 @@ describe("published data", () => {
     ]);
   });
 
-  it("lets a visitor read active variants, with availability", async () => {
+  it("permite a un visitante leer las variantes activas, con disponibilidad", async () => {
     const { data, error } = await visitor
       .from("variants")
       .select("id, product_id, option_values, price_centavos, in_stock, position")
@@ -142,7 +142,7 @@ describe("published data", () => {
         id: ids.variant.available,
         product_id: ids.published,
         option_values: ["S"],
-        // A JSON number, exact up to the largest price the table accepts.
+        // Un número JSON, exacto hasta el mayor precio que acepta la tabla.
         price_centavos: MAX_PRICE,
         in_stock: true,
         position: 0,
@@ -159,9 +159,9 @@ describe("published data", () => {
   });
 });
 
-describe("hidden data", () => {
+describe("datos ocultos", () => {
   it.each(["draft", "archived", "allInactive"] as const)(
-    "hides the %s product and its variants",
+    "oculta el producto %s y sus variantes",
     async (state) => {
       expect(await stored("products", ids[state])).toHaveLength(1);
       expect(await stored("variants", ids.hiddenVariant[state])).toHaveLength(1);
@@ -180,7 +180,7 @@ describe("hidden data", () => {
     },
   );
 
-  it("hides an inactive variant of a published product", async () => {
+  it("oculta una variante inactiva de un producto publicado", async () => {
     expect(await stored("variants", ids.variant.inactive)).toHaveLength(1);
 
     const answer = await visitor
@@ -191,7 +191,7 @@ describe("hidden data", () => {
     expect(answer).toMatchObject({ error: null, data: [] });
   });
 
-  it("returns only the visible fixture product without a filter", async () => {
+  it("sin filtro, devuelve solo el producto de prueba visible", async () => {
     const { data } = await visitor.from("products").select("id, slug");
 
     expect(
@@ -203,7 +203,7 @@ describe("hidden data", () => {
     ["products", "status"],
     ["variants", "is_active"],
     ["categories", "origin"],
-  ])("denies reading %s.%s", async (table, column) => {
+  ])("deniega la lectura de %s.%s", async (table, column) => {
     const { data, error } = await visitor.from(table).select(column);
 
     expect(data).toBeNull();
@@ -211,19 +211,19 @@ describe("hidden data", () => {
   });
 });
 
-describe("exact stock", () => {
+describe("stock exacto", () => {
   const attempts = {
-    select: () => visitor.from("variants").select("stock"),
-    filter: () => visitor.from("variants").select("id").eq("stock", STOCK),
-    "range filter": () =>
+    "una selección": () => visitor.from("variants").select("stock"),
+    "un filtro": () => visitor.from("variants").select("id").eq("stock", STOCK),
+    "un filtro por rango": () =>
       visitor.from("variants").select("id").gt("stock", STOCK - 1),
-    sort: () => visitor.from("variants").select("id").order("stock"),
-    "select every column": () => visitor.from("variants").select("*"),
-    "select through the product": () =>
+    "un orden": () => visitor.from("variants").select("id").order("stock"),
+    "todas las columnas": () => visitor.from("variants").select("*"),
+    "una selección desde el producto": () =>
       visitor.from("products").select("id, variants(stock)"),
   };
 
-  it.each(Object.entries(attempts))("cannot be read by %s", async (_, attempt) => {
+  it.each(Object.entries(attempts))("no se puede leer mediante %s", async (_, attempt) => {
     const { data, error } = await attempt();
 
     expect(data).toBeNull();
@@ -231,7 +231,7 @@ describe("exact stock", () => {
   });
 
   it.each(["categories", "products"])(
-    "cannot read %s with every column",
+    "no puede leer %s con todas las columnas",
     async (table) => {
       const { data, error } = await visitor.from(table).select("*");
 
@@ -240,7 +240,7 @@ describe("exact stock", () => {
     },
   );
 
-  it("reports a variant as not available when its stock reaches zero", async () => {
+  it("informa una variante como no disponible cuando su stock llega a cero", async () => {
     const availability = async () =>
       (
         await visitor
@@ -256,12 +256,12 @@ describe("exact stock", () => {
   });
 });
 
-describe("the visibility helper", () => {
-  // Guard: the private schema is not exposed by the API.
+describe("la función auxiliar de visibilidad", () => {
+  // Guarda: la API no expone el esquema private.
   it.each([
     ["public", "PGRST202"],
     ["private", "PGRST106"],
-  ])("cannot be called through the %s schema", async (schema, code) => {
+  ])("no se puede invocar a través del esquema %s", async (schema, code) => {
     const { data, error } = await visitor
       .schema(schema)
       .rpc("is_visible", { target: ids.published });
@@ -271,7 +271,7 @@ describe("the visibility helper", () => {
   });
 });
 
-describe("writes", () => {
+describe("escrituras", () => {
   const rows: Record<Table, { id: () => string; insert: () => object }> = {
     categories: {
       id: () => ids.category,
@@ -293,7 +293,7 @@ describe("writes", () => {
   const count = async (table: Table) =>
     (await sql`select count(*) from ${sql(`public.${table}`)}`)[0].count;
 
-  it.each(TABLES)("cannot insert into %s", async (table) => {
+  it.each(TABLES)("no puede insertar en %s", async (table) => {
     const before = await count(table);
 
     const { error } = await visitor.from(table).insert(rows[table].insert());
@@ -302,7 +302,7 @@ describe("writes", () => {
     expect(await count(table)).toBe(before);
   });
 
-  it.each(TABLES)("cannot update %s", async (table) => {
+  it.each(TABLES)("no puede actualizar %s", async (table) => {
     const before = await stored(table, rows[table].id());
 
     const { error } = await visitor
@@ -315,9 +315,9 @@ describe("writes", () => {
     expect(await stored(table, rows[table].id())).toEqual(before);
   });
 
-  // Children first, so that a delete that wrongly succeeds cannot cascade into
-  // the next case.
-  it.each([...TABLES].reverse())("cannot delete from %s", async (table) => {
+  // Primero los hijos, para que un borrado que funcione por error no afecte en
+  // cascada al caso siguiente.
+  it.each([...TABLES].reverse())("no puede borrar de %s", async (table) => {
     const before = await stored(table, rows[table].id());
 
     const { error } = await visitor

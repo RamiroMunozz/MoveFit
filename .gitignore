@@ -1,33 +1,33 @@
-# Dependencies
+# Dependencias
 node_modules/
 
-# Build
+# Compilación
 .next/
 out/
 build/
 next-env.d.ts
 *.tsbuildinfo
 
-# Secrets
+# Secretos
 .env*
 !.env.example
 *.pem
 
-# Test output
+# Resultados de pruebas
 test-results/
 playwright-report/
 blob-report/
 coverage/
 
-# Local tool state
+# Estado local de herramientas
 .claude/settings.local.json
 .atl/
 .codegraph/
 
-# Local database state
+# Estado local de la base de datos
 supabase/.temp/
 supabase/.branches/
 
-# Noise
+# Ruido
 npm-debug.log*
 .DS_Store

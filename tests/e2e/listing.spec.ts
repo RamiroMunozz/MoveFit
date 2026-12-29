@@ -2,24 +2,24 @@ import { expect, test } from "@playwright/test";
 
 const NOTICE = "Catálogo de muestra: los productos y precios son ejemplos.";
 
-// Sample catalog order; the draft "Mochila de muestra" is not part of it.
+// Orden del catálogo de muestra; el borrador "Mochila de muestra" no figura.
 const PUBLISHED = [
   { name: "Proteína en polvo de muestra", price: "Desde $ 12.500,50" },
   { name: "Barra de cereal de muestra", price: "$ 1.500,00" },
-  // Its inactive variant is the cheapest, at $ 5.000,00.
+  // Su variante inactiva es la más barata, a $ 5.000,00.
   { name: "Remera de muestra", price: "Desde $ 9.000,00" },
   { name: "Calza de muestra", price: "$ 18.000,00" },
   { name: "Botella de muestra", price: "$ 8.000,00" },
-  // The cheaper variant, at $ 6.000,00, is out of stock.
+  // La variante más barata, a $ 6.000,00, no tiene stock.
   { name: "Banda elástica de muestra", price: "$ 7.500,00" },
 ];
 
-test.describe("product listing", () => {
+test.describe("listado de productos", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/productos");
   });
 
-  test("is a titled Spanish page", async ({ page }) => {
+  test("es una página en español con título", async ({ page }) => {
     await expect(page.locator("html")).toHaveAttribute("lang", "es-AR");
     await expect(page).toHaveTitle("Productos | MoveFit");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -27,14 +27,14 @@ test.describe("product listing", () => {
     );
   });
 
-  test("lists the published products in order", async ({ page }) => {
+  test("lista los productos publicados en orden", async ({ page }) => {
     const names = page.getByRole("main").getByRole("heading", { level: 2 });
 
     await expect(names).toHaveText(PUBLISHED.map((product) => product.name));
     await expect(page.locator("body")).not.toContainText("Mochila");
   });
 
-  test("shows a loaded image that identifies each product", async ({
+  test("muestra una imagen cargada que identifica cada producto", async ({
     page,
   }) => {
     for (const { name } of PUBLISHED) {
@@ -49,8 +49,8 @@ test.describe("product listing", () => {
     }
   });
 
-  test("shows one listing price per product", async ({ page }) => {
-    // Product entries only: the category navigation is also a list.
+  test("muestra un precio de listado por producto", async ({ page }) => {
+    // Solo productos: la navegación de categorías también es una lista.
     const items = page
       .getByRole("main")
       .getByRole("listitem")
@@ -67,7 +67,7 @@ test.describe("product listing", () => {
     await expect(page.locator("body")).not.toContainText("5.000,00");
   });
 
-  test('marks only the unavailable product "Sin stock"', async ({ page }) => {
+  test('marca "Sin stock" solo en el producto no disponible', async ({ page }) => {
     const soldOut = page
       .getByRole("main")
       .getByRole("listitem")
@@ -77,12 +77,12 @@ test.describe("product listing", () => {
     await expect(soldOut).toContainText("Calza de muestra");
   });
 
-  test("shows the sample-data notice", async ({ page }) => {
+  test("muestra el aviso de datos de muestra", async ({ page }) => {
     await expect(page.getByText(NOTICE)).toBeVisible();
   });
 });
 
-test("is rendered for each request", async ({ page }) => {
+test("se renderiza en cada solicitud", async ({ page }) => {
   const response = await page.goto("/productos");
 
   expect(response?.status()).toBe(200);

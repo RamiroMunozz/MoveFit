@@ -1,11 +1,11 @@
-// What the application needs to read the catalog. It never takes a secret key.
+// Lo que la aplicación necesita para leer el catálogo. Nunca toma una clave secreta.
 
 export interface SupabaseConfig {
   readonly url: string;
   readonly publishableKey: string;
 }
 
-/** Reads the configuration when asked, so that a build needs none. */
+/** Lee la configuración solo cuando se pide, así la compilación no la necesita. */
 export function readSupabaseConfig(
   source: Readonly<Record<string, string | undefined>>,
 ): SupabaseConfig {
@@ -16,10 +16,10 @@ export function readSupabaseConfig(
       !url && "SUPABASE_URL",
       !publishableKey && "SUPABASE_PUBLISHABLE_KEY",
     ].filter(Boolean);
-    throw new Error(`Missing environment variables: ${missing.join(", ")}.`);
+    throw new Error(`Faltan variables de entorno: ${missing.join(", ")}.`);
   }
   if (publishableKey.startsWith("sb_secret_")) {
-    throw new Error("SUPABASE_PUBLISHABLE_KEY holds a secret key.");
+    throw new Error("SUPABASE_PUBLISHABLE_KEY contiene una clave secreta.");
   }
   return { url, publishableKey };
 }

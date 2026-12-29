@@ -5,7 +5,7 @@ import { createInMemoryCatalog } from "@/adapters/in-memory/catalog";
 import { CategoryNav } from "@/app/_components/category-nav";
 import { ProductGrid } from "@/app/_components/product-grid";
 
-// The sample data fills every category, so this state needs its own seed.
+// Los datos de muestra llenan cada categoría: este estado necesita su propio seed.
 const catalog = createInMemoryCatalog({
   origin: "sample",
   categories: [
@@ -33,8 +33,8 @@ const catalog = createInMemoryCatalog({
   ],
 });
 
-describe("a category without published products", () => {
-  it("is still a listed category with no products", async () => {
+describe("una categoría sin productos publicados", () => {
+  it("sigue apareciendo como categoría, sin productos", async () => {
     const categories = await catalog.listCategories();
 
     expect(categories.map((category) => category.slug)).toContain(
@@ -45,7 +45,7 @@ describe("a category without published products", () => {
     ).toEqual([]);
   });
 
-  it("shows the empty message and keeps the navigation links", async () => {
+  it("muestra el mensaje de vacío y mantiene los enlaces de navegación", async () => {
     const products = await catalog.listProducts({
       categorySlug: "sin-publicados",
     });

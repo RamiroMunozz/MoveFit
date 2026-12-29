@@ -3,9 +3,9 @@ import type { Product, Variant } from "./product";
 export interface OptionChoice {
   readonly value: string;
   readonly selected: boolean;
-  /** The variant this value leads to, or null when it is not selectable. */
+  /** La variante a la que lleva este valor, o null si no se puede elegir. */
   readonly target: Variant | null;
-  /** No variant this value can still lead to has stock. */
+  /** Ninguna variante a la que aún puede llevar este valor tiene stock. */
   readonly soldOut: boolean;
 }
 
@@ -15,8 +15,8 @@ export interface OptionGroup {
 }
 
 /**
- * The requested variant, or the initial one when the id is missing or unknown:
- * the first available variant, or the first active one if none is available.
+ * La variante pedida, o la inicial si el id falta o es desconocido: la primera
+ * disponible, o la primera activa si ninguna lo está.
  */
 export function selectVariant(product: Product, variantId?: string): Variant {
   return (
@@ -32,7 +32,7 @@ function firstAvailableOrFirst(variants: Product["variants"]): Variant {
   );
 }
 
-/** Zero, one or two groups; values appear once, in variant order. */
+/** Cero, uno o dos grupos; cada valor aparece una vez, en orden de variante. */
 export function optionGroups(
   product: Product,
   selected: Variant,
@@ -55,7 +55,7 @@ export function optionGroups(
 }
 
 function valuesOf(product: Product, option: number): readonly string[] {
-  // createProduct guarantees one value per option in every variant.
+  // createProduct garantiza un valor por opción en cada variante.
   return [
     ...new Set(
       product.variants.map((variant) => variant.optionValues[option] as string),
@@ -64,8 +64,8 @@ function valuesOf(product: Product, option: number): readonly string[] {
 }
 
 /**
- * The variants a value can lead to. A first value combines with any second one;
- * a second value only combines with the selected first value.
+ * Las variantes a las que puede llevar un valor. Un primer valor combina con
+ * cualquier segundo; un segundo solo combina con el primero seleccionado.
  */
 function candidatesOf(
   product: Product,
@@ -80,7 +80,7 @@ function candidatesOf(
   );
 }
 
-/** Keeps the second value when that combination exists, even without stock. */
+/** Conserva el segundo valor si esa combinación existe, aun sin stock. */
 function targetOf(
   candidates: readonly Variant[],
   selected: Variant,

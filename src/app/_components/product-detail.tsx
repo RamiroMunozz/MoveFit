@@ -64,7 +64,7 @@ export function ProductDetail({
   );
 }
 
-// Stays mounted across selections, so screen readers announce the change.
+// Permanece montado entre selecciones para que se anuncie el cambio.
 function Offer({ variant }: { variant: Variant }) {
   return (
     <div role="status" className="mt-4">

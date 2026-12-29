@@ -17,18 +17,18 @@ const ENTRIES = [
   { link: "Accesorios", path: "/categorias/accesorios", title: "Accesorios" },
 ];
 
-test.describe("home page", () => {
+test.describe("página de inicio", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
   });
 
-  test("declares Argentine Spanish as the document language", async ({
+  test("declara español de Argentina como idioma del documento", async ({
     page,
   }) => {
     await expect(page.locator("html")).toHaveAttribute("lang", "es-AR");
   });
 
-  test("introduces the store in one Spanish sentence", async ({ page }) => {
+  test("presenta la tienda en una frase en español", async ({ page }) => {
     await expect(page).toHaveTitle("MoveFit");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("MoveFit");
     await expect(page.getByText(SENTENCE)).toBeVisible();
@@ -38,7 +38,7 @@ test.describe("home page", () => {
     );
   });
 
-  test("links to the listing and the three categories", async ({ page }) => {
+  test("enlaza al listado y a las tres categorías", async ({ page }) => {
     const links = page.getByRole("link");
 
     await expect(links).toHaveText(ENTRIES.map((entry) => entry.link));
@@ -47,8 +47,8 @@ test.describe("home page", () => {
     }
   });
 
-  test("shows no prices, cart or sample notice", async ({ page }) => {
-    // Wait for the catalog entry first, so an empty page cannot pass.
+  test("no muestra precios, carrito ni aviso de muestra", async ({ page }) => {
+    // Primero espera los enlaces del catálogo, así una página vacía no pasa.
     await expect(page.getByRole("link")).toHaveCount(ENTRIES.length);
     const body = page.locator("body");
 
@@ -57,7 +57,7 @@ test.describe("home page", () => {
     await expect(body).not.toContainText("Catálogo de muestra");
   });
 
-  test("leaves no scaffold or placeholder text", async ({ page }) => {
+  test("no deja texto de plantilla ni de relleno", async ({ page }) => {
     await expect(page.locator("body")).not.toContainText(
       "Sitio en construcción",
     );
@@ -66,7 +66,7 @@ test.describe("home page", () => {
   });
 
   for (const { link, path, title } of ENTRIES) {
-    test(`leads to ${path} by following a link`, async ({ page }) => {
+    test(`lleva a ${path} al seguir un enlace`, async ({ page }) => {
       await page.getByRole("link", { name: link }).click();
 
       await expect(page).toHaveURL(path);
@@ -75,11 +75,11 @@ test.describe("home page", () => {
   }
 });
 
-test.describe("on a 360 px wide screen", () => {
+test.describe("en una pantalla de 360 px de ancho", () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
   for (const path of ["/", "/productos", "/categorias/indumentaria"]) {
-    test(`${path} needs no horizontal scrolling`, async ({ page }) => {
+    test(`${path} no requiere desplazamiento horizontal`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 

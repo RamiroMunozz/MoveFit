@@ -7,7 +7,7 @@ import {
 import type { CatalogRepository } from "@/domain/catalog/repository";
 
 export function createInMemoryCatalog(seed: CatalogSeed): CatalogRepository {
-  // Projected once, so invalid data fails here and is never shown.
+  // Se proyectan una vez: los datos no válidos fallan aquí y nunca se muestran.
   const products = seed.products
     .map((record) => toPublicProduct(record, seed))
     .filter((product) => product !== null);
@@ -33,7 +33,7 @@ function toPublicProduct(
 ): Product | null {
   const category = seed.categories.find((c) => c.slug === record.categorySlug);
   if (!category) {
-    throw new Error(`Product "${record.slug}" has an unknown category.`);
+    throw new Error(`El producto "${record.slug}" tiene una categoría desconocida.`);
   }
   return publishProduct(record, category);
 }

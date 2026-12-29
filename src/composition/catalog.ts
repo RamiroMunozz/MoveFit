@@ -1,5 +1,5 @@
-// The only module that chooses a catalog data source. Tests must not import it:
-// "server-only" is resolved by Next.js, not installed.
+// El único módulo que elige la fuente del catálogo. Las pruebas no deben
+// importarlo: "server-only" lo resuelve Next.js, no está instalado.
 import "server-only";
 import { connection } from "next/server";
 import { createInMemoryCatalog } from "@/adapters/in-memory/catalog";
@@ -9,6 +9,6 @@ import type { CatalogRepository } from "@/domain/catalog/repository";
 const repository = createInMemoryCatalog(sampleCatalog);
 
 export async function getCatalog(): Promise<CatalogRepository> {
-  await connection(); // Prices and stock must never be frozen at build time.
+  await connection(); // Precios y stock nunca deben quedar fijos al compilar.
   return repository;
 }

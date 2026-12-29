@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { listingPrice, productAvailability } from "@/domain/catalog/listing";
 import { createProduct, type Availability } from "@/domain/catalog/product";
 
-/** A product whose variants have the given [price, availability] pairs. */
+/** Un producto cuyas variantes tienen los pares [precio, disponibilidad] dados. */
 function productWith(...variants: [number, Availability][]) {
   return createProduct({
     slug: "remera",
@@ -20,7 +20,7 @@ function productWith(...variants: [number, Availability][]) {
 }
 
 describe("productAvailability", () => {
-  it("is available when any variant is available", () => {
+  it("está disponible cuando alguna variante lo está", () => {
     const product = productWith(
       [900000, "out-of-stock"],
       [1100000, "available"],
@@ -29,7 +29,7 @@ describe("productAvailability", () => {
     expect(productAvailability(product)).toBe("available");
   });
 
-  it("is out of stock when no variant is available", () => {
+  it("está sin stock cuando ninguna variante está disponible", () => {
     const product = productWith(
       [900000, "out-of-stock"],
       [1100000, "out-of-stock"],
@@ -42,7 +42,7 @@ describe("productAvailability", () => {
 describe("listingPrice", () => {
   it.each<[string, [number, Availability][], number, boolean]>([
     [
-      "the lowest price with from when prices differ",
+      "el precio más bajo con from cuando los precios difieren",
       [
         [1200000, "available"],
         [1000000, "available"],
@@ -51,7 +51,7 @@ describe("listingPrice", () => {
       true,
     ],
     [
-      "a shared price without from",
+      "un precio común sin from",
       [
         [800000, "available"],
         [800000, "available"],
@@ -60,7 +60,7 @@ describe("listingPrice", () => {
       false,
     ],
     [
-      "the price in stock when the cheapest is out of stock",
+      "el precio con stock cuando el más barato no tiene",
       [
         [900000, "out-of-stock"],
         [1100000, "available"],
@@ -69,7 +69,7 @@ describe("listingPrice", () => {
       false,
     ],
     [
-      "the lowest of all prices when none is available",
+      "el menor de todos los precios cuando ninguna está disponible",
       [
         [1100000, "out-of-stock"],
         [900000, "out-of-stock"],
@@ -77,7 +77,7 @@ describe("listingPrice", () => {
       900000,
       true,
     ],
-  ])("shows %s", (_case, variants, amount, from) => {
+  ])("muestra %s", (_case, variants, amount, from) => {
     expect(listingPrice(productWith(...variants))).toEqual({ amount, from });
   });
 });

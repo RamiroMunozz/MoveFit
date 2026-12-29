@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-// A title template does not apply in the segment that defines it.
+// Una plantilla de título no se aplica en el segmento que la define.
 export const metadata: Metadata = {
   title: { absolute: "Página no encontrada | MoveFit" },
 };

@@ -1,4 +1,4 @@
-// Internal facts of a data source. Records are never passed to a component.
+// Datos internos de una fuente. Los registros nunca se pasan a un componente.
 import {
   createProduct,
   type Category,
@@ -26,7 +26,7 @@ export interface ProductRecord {
   readonly variants: readonly VariantRecord[];
 }
 
-/** Who a stored row belongs to. Only "store" rows are data to keep. */
+/** A quién pertenece una fila. Solo las "store" son datos a conservar. */
 export type DataOrigin = "store" | "sample" | "demo";
 
 export interface CatalogSeed {
@@ -36,8 +36,8 @@ export interface CatalogSeed {
 }
 
 /**
- * The public view of a record, or null when visitors must not see it: it is not
- * published or has no active variant.
+ * La vista pública de un registro, o null si los visitantes no deben verlo: no
+ * está publicado o no tiene variantes activas.
  */
 export function publishProduct(
   record: ProductRecord,

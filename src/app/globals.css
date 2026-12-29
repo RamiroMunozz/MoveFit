@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Brand tokens: replace these when brand assets exist. */
+/* Tokens de marca: reemplazarlos cuando existan los recursos de marca. */
 @theme {
   --color-*: initial;
   --color-surface: #ffffff;

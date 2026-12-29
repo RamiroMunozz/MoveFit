@@ -24,11 +24,11 @@ const validInput = {
 } as const;
 
 describe("createProduct", () => {
-  it("builds a product with its variants in the given order", () => {
+  it("construye un producto con sus variantes en el orden dado", () => {
     expect(createProduct(validInput)).toEqual(validInput);
   });
 
-  it("accepts a single variant when there are no options", () => {
+  it("acepta una sola variante cuando no hay opciones", () => {
     const input = {
       ...validInput,
       optionNames: [],
@@ -39,26 +39,26 @@ describe("createProduct", () => {
   });
 });
 
-describe("createProduct invariants", () => {
+describe("invariantes de createProduct", () => {
   const [first, second] = validInput.variants;
 
   it.each([
-    ["no variants", { variants: [] }],
+    ["ninguna variante", { variants: [] }],
     [
-      "fewer option values than options",
+      "menos valores de opción que opciones",
       { variants: [{ ...first, optionValues: ["S"] as const }] },
     ],
     [
-      "more option values than options",
+      "más valores de opción que opciones",
       { optionNames: ["Talle"] as const, variants: [first] },
     ],
     [
-      "a repeated option combination",
+      "una combinación de opciones repetida",
       { variants: [first, { ...second, optionValues: first.optionValues }] },
     ],
-    ["a repeated variant id", { variants: [first, { ...second, id: "v1" }] }],
+    ["un id de variante repetido", { variants: [first, { ...second, id: "v1" }] }],
     [
-      "two variants without options",
+      "dos variantes sin opciones",
       {
         optionNames: [] as const,
         variants: [
@@ -67,13 +67,13 @@ describe("createProduct invariants", () => {
         ],
       },
     ],
-    ["a negative price", { variants: [{ ...first, price: -1 }] }],
-    ["a fractional price", { variants: [{ ...first, price: 100.5 }] }],
-  ])("rejects %s", (_case, override) => {
+    ["un precio negativo", { variants: [{ ...first, price: -1 }] }],
+    ["un precio fraccionario", { variants: [{ ...first, price: 100.5 }] }],
+  ])("rechaza %s", (_case, override) => {
     expect(() => createProduct({ ...validInput, ...override })).toThrow();
   });
 
-  it("does not repeat a combination just because the values share text", () => {
+  it("no considera repetida una combinación solo porque los valores comparten texto", () => {
     const variants = [
       { ...first, optionValues: ["A,B", "C"] as const },
       { ...second, optionValues: ["A", "B,C"] as const },
@@ -82,8 +82,8 @@ describe("createProduct invariants", () => {
     expect(createProduct({ ...validInput, variants }).variants).toHaveLength(2);
   });
 
-  // Guard: the factory copies named fields, so this passes on first run.
-  it("does not copy extra facts such as stock", () => {
+  // Guarda: la fábrica copia campos con nombre, así que pasa en la primera ejecución.
+  it("no copia datos adicionales como el stock", () => {
     const input = { ...validInput, variants: [{ ...first, stock: 7 }] };
 
     expect(createProduct(input).variants[0]).toStrictEqual(first);

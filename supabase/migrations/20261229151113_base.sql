@@ -1,4 +1,4 @@
--- Base catalog schema: tables and their rules.
+-- Esquema base del catálogo: tablas y sus reglas.
 
 create table public.categories (
   id uuid primary key default gen_random_uuid(),
@@ -7,14 +7,14 @@ create table public.categories (
     constraint categories_slug_format check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   name text not null,
   position integer not null default 0,
-  -- 'store' is the default, so a row added by hand is treated as data to keep.
+  -- 'store' es el valor por defecto: una fila agregada a mano se conserva.
   origin text not null default 'store'
     constraint categories_origin_check check (origin in ('store', 'sample', 'demo'))
 );
 
 create table public.products (
   id uuid primary key default gen_random_uuid(),
-  -- Null while a draft has none.
+  -- Null mientras un borrador no lo tenga.
   slug text
     constraint products_slug_key unique
     constraint products_slug_format check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
@@ -25,8 +25,8 @@ create table public.products (
   status text not null default 'draft'
     constraint products_status_check
       check (status in ('draft', 'published', 'archived')),
-  -- Zero to two options. The case comes first because array_position fails on a
-  -- two-dimensional array.
+  -- De cero a dos opciones. El case va primero porque array_position falla con
+  -- un arreglo de dos dimensiones.
   option_names text[] not null default '{}'
     constraint products_option_names_check check (
       case
@@ -57,8 +57,8 @@ create table public.variants (
         else false
       end
     ),
-  -- numeric, because an integer column would round a fraction before any check.
-  -- The upper bounds also reject NaN and infinity.
+  -- numeric, porque una columna integer redondearía una fracción antes de
+  -- cualquier check. Los límites superiores también rechazan NaN e infinito.
   price_centavos numeric not null
     constraint variants_price_check check (
       price_centavos = trunc(price_centavos)
@@ -72,8 +72,8 @@ create table public.variants (
   position integer not null default 0
 );
 
--- Without options every combination is '{}', so this also allows only one active
--- variant.
+-- Sin opciones toda combinación es '{}', así que también admite una sola
+-- variante activa.
 create unique index variants_active_combination
   on public.variants (product_id, option_values)
   where is_active;
@@ -84,13 +84,13 @@ alter table public.products
     or (slug is not null and category_id is not null and description ~ '\S')
   );
 
--- Holds what the API must not expose as tables or functions.
+-- Contiene lo que la API no debe exponer como tablas ni funciones.
 create schema private;
 revoke all on schema private from public;
 
--- Every active variant of a published product has one value per option. Checked
--- at commit, so an option and its variants can change in one transaction.
--- Inactive variants keep their old shape and id.
+-- Cada variante activa de un producto publicado tiene un valor por opción. Se
+-- verifica al confirmar, así una opción y sus variantes pueden cambiar en una
+-- transacción. Las variantes inactivas conservan su forma e id anteriores.
 create function private.check_variant_options() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
@@ -110,7 +110,7 @@ begin
     where p.id = target and p.status = 'published' and v.is_active
       and cardinality(v.option_values) <> cardinality(p.option_names)
   ) then
-    raise exception 'product % has an active variant without one value per option', target
+    raise exception 'el producto % tiene una variante activa sin un valor por opción', target
       using errcode = 'check_violation', constraint = 'variants_match_options';
   end if;
   return null;
@@ -128,23 +128,23 @@ create constraint trigger variants_variant_options
   deferrable initially deferred
   for each row execute function private.check_variant_options();
 
--- Every database has the three top categories, in the order of the sample
--- catalog.
+-- Toda base de datos tiene las tres categorías principales, en el orden del
+-- catálogo de muestra.
 insert into public.categories (slug, name, position) values
   ('suplementos', 'Suplementos', 0),
   ('indumentaria', 'Indumentaria', 1),
   ('accesorios', 'Accesorios', 2);
 
--- Public access. Supabase grants new tables to the API roles by default, so
--- everything is revoked first and only named columns are granted back.
+-- Acceso público. Supabase concede por defecto las tablas nuevas a los roles de
+-- la API, así que primero se revoca todo y solo se conceden columnas nombradas.
 revoke all on public.categories, public.products, public.variants
   from public, anon, authenticated, service_role;
 alter table public.categories enable row level security;
 alter table public.products enable row level security;
 alter table public.variants enable row level security;
 
--- No grant on stock, status or is_active: selecting, filtering and ordering on
--- them are all denied, and so is select=*.
+-- Sin permiso sobre stock, status ni is_active: se deniega seleccionar, filtrar
+-- y ordenar por ellas, y también select=*.
 grant select (id, slug, name, position) on public.categories to anon;
 grant select (id, slug, name, description, category_id, option_names, position, origin)
   on public.products to anon;
@@ -153,9 +153,9 @@ grant select (id, product_id, option_values, price_centavos, in_stock, position)
 
 grant usage on schema private to anon;
 
--- The only definition of "visitors may see this product". It runs as the table
--- owner, so row-level security does not apply inside it and policies do not
--- recurse. The private schema is not exposed by the API.
+-- La única definición de "los visitantes pueden ver este producto". Se ejecuta
+-- como el dueño de las tablas: la seguridad por filas no aplica dentro y las
+-- políticas no recurren. La API no expone el esquema private.
 create function private.is_visible(target uuid) returns boolean
 language sql stable security definer set search_path = ''
 as $$

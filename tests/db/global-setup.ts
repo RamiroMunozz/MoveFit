@@ -16,9 +16,9 @@ async function write(env: LocalEnv, seed: CatalogSeed): Promise<void> {
   }
 }
 
-// Database tests fail here, never skip, when the local stack is not usable or
-// holds data they must not clear. They start with no products, and the fictional
-// catalog is restored afterwards.
+// Las pruebas de base de datos fallan aquí, nunca se omiten, si el entorno local
+// no sirve o tiene datos que no deben borrar. Empiezan sin productos y después
+// se restaura el catálogo ficticio.
 export default async function setup(): Promise<() => Promise<void>> {
   try {
     const env = loadLocalEnv();
@@ -26,7 +26,7 @@ export default async function setup(): Promise<() => Promise<void>> {
     await write(env, { ...sampleCatalog, products: [] });
     return () => write(env, sampleCatalog);
   } catch (error) {
-    // Only the message: an underlying client error can repeat a configured value.
+    // Solo el mensaje: un error del cliente puede repetir un valor configurado.
     throw new Error((error as Error).message);
   }
 }

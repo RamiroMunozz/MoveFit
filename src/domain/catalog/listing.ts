@@ -6,8 +6,8 @@ export function productAvailability(product: Product): Availability {
 }
 
 /**
- * The lowest price among the available variants, or among all of them when none
- * is available. `from` is true when those prices differ.
+ * El precio más bajo entre las variantes disponibles, o entre todas si ninguna
+ * lo está. `from` es true cuando esos precios difieren.
  */
 export function listingPrice(product: Product): {
   amount: Centavos;

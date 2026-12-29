@@ -7,8 +7,8 @@ describeCatalogRepository("in-memory", async (seed) =>
 );
 
 describe("createInMemoryCatalog", () => {
-  // Guard: bad data must fail when the adapter is created, not on a later read.
-  it("rejects a product whose category does not exist", () => {
+  // Guarda: los datos malos deben fallar al crear el adaptador, no al leer.
+  it("rechaza un producto cuya categoría no existe", () => {
     const seed = {
       origin: "sample",
       categories: [],
@@ -25,6 +25,6 @@ describe("createInMemoryCatalog", () => {
       ],
     } as const;
 
-    expect(() => createInMemoryCatalog(seed)).toThrow("unknown category");
+    expect(() => createInMemoryCatalog(seed)).toThrow("categoría desconocida");
   });
 });

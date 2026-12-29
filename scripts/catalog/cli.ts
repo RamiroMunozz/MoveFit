@@ -1,4 +1,4 @@
-// Local catalog commands. Run with tsx.
+// Comandos del catálogo local. Se ejecutan con tsx.
 
 import { sampleCatalog } from "@/adapters/in-memory/sample-catalog";
 import { assertReachable, loadLocalEnv } from "./env";
@@ -13,18 +13,18 @@ async function seed(): Promise<void> {
   } finally {
     await sql.end();
   }
-  console.log("The fictional catalog was loaded.");
+  console.log("Se cargó el catálogo ficticio.");
 }
 
 async function main(args: readonly string[]): Promise<void> {
   if (args.length !== 1 || args[0] !== "seed") {
-    throw new Error("Usage: cli.ts seed");
+    throw new Error("Uso: cli.ts seed");
   }
   await seed();
 }
 
 main(process.argv.slice(2)).catch((error: unknown) => {
-  // Only the message: an underlying client error can repeat a configured value.
+  // Solo el mensaje: un error del cliente puede repetir un valor configurado.
   console.error((error as Error).message);
   process.exitCode = 1;
 });

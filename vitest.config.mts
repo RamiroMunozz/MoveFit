@@ -10,9 +10,9 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
-    // These need the local database; vitest.db.config.mts runs them.
+    // Necesitan la base de datos local; las ejecuta vitest.db.config.mts.
     exclude: [...configDefaults.exclude, "tests/db/**"],
-    // The first ESLint load is slow.
+    // La primera carga de ESLint es lenta.
     testTimeout: 30_000,
   },
 });

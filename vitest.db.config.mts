@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-// Tests that need the local database: npm run test:db.
+// Pruebas que necesitan la base de datos local: npm run test:db.
 export default defineConfig({
   resolve: {
     alias: {
@@ -12,7 +12,7 @@ export default defineConfig({
     environment: "node",
     include: ["tests/db/**/*.test.ts"],
     globalSetup: ["tests/db/global-setup.ts"],
-    // All files share one database.
+    // Todos los archivos comparten una base de datos.
     fileParallelism: false,
   },
 });

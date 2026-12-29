@@ -1,11 +1,11 @@
-// Configuration for the local database tools. Error messages name variables,
-// never their values.
+// Configuración de las herramientas de la base de datos local. Los errores
+// nombran las variables, nunca sus valores.
 
 import { existsSync } from "node:fs";
 import postgres from "postgres";
 
 export const UNREACHABLE_MESSAGE =
-  "The local database is not running. Start Docker and run npm run db:start.";
+  "La base de datos local no está en ejecución. Inicie Docker y ejecute npm run db:start.";
 
 const TIMEOUT_SECONDS = 5;
 
@@ -23,7 +23,7 @@ const NAMES = [
   "SUPABASE_DB_URL",
 ] as const;
 
-/** The application file first, then the one only local tools read. */
+/** Primero el archivo de la aplicación; luego el de las herramientas locales. */
 export const ENV_FILES = [".env.local", ".env.tools.local"];
 
 const LOCAL_HOSTS = ["127.0.0.1", "localhost", "[::1]"];
@@ -34,9 +34,9 @@ function isLocalUrl(value: string, protocols: readonly string[]): boolean {
   return protocols.includes(protocol) && LOCAL_HOSTS.includes(hostname);
 }
 
-// A query string could redirect a database connection to another host. The
-// driver does not treat "#" as the end of the host, so URL and the driver could
-// disagree about where it connects.
+// Una cadena de consulta podría redirigir la conexión a otro host. El driver no
+// trata "#" como fin del host, así que URL y el driver podrían discrepar sobre
+// adónde se conecta.
 function isLocalDatabaseUrl(value: string): boolean {
   return (
     !/[?#]/.test(value) && isLocalUrl(value, ["postgres:", "postgresql:"])
@@ -45,17 +45,17 @@ function isLocalDatabaseUrl(value: string): boolean {
 
 function notLocal(name: (typeof NAMES)[number]): Error {
   return new Error(
-    `${name} must point to the local machine (127.0.0.1, localhost or [::1]).`,
+    `${name} debe apuntar al equipo local (127.0.0.1, localhost o [::1]).`,
   );
 }
 
-/** Reads the four variables and refuses any target that is not this machine. */
+/** Lee las cuatro variables y rechaza cualquier destino que no sea este equipo. */
 export function readLocalEnv(
   source: Readonly<Record<string, string | undefined>>,
 ): LocalEnv {
   const missing = NAMES.filter((name) => !source[name]?.trim());
   if (missing.length > 0) {
-    throw new Error(`Missing environment variables: ${missing.join(", ")}.`);
+    throw new Error(`Faltan variables de entorno: ${missing.join(", ")}.`);
   }
   const env: LocalEnv = {
     supabaseUrl: source.SUPABASE_URL!,
@@ -74,8 +74,8 @@ export function readLocalEnv(
 }
 
 /**
- * Loads the local env files that exist, then reads the variables. A variable
- * already set in the process keeps its value.
+ * Carga los archivos env locales que existan y luego lee las variables. Una
+ * variable ya definida en el proceso conserva su valor.
  */
 export function loadLocalEnv(files: readonly string[] = ENV_FILES): LocalEnv {
   for (const file of files) {
@@ -96,8 +96,8 @@ async function pingDatabase({ databaseUrl }: LocalEnv): Promise<void> {
   }
 }
 
-// The server answered and refused: class 28 is authorization, 3D000 an unknown
-// database. Any other failure means the database is not usable yet.
+// El servidor respondió y rechazó: la clase 28 es de autorización y 3D000, una
+// base desconocida. Cualquier otro fallo indica que aún no está disponible.
 async function databaseRefusal(check: Promise<void>): Promise<string | null> {
   try {
     await check;
@@ -107,13 +107,13 @@ async function databaseRefusal(check: Promise<void>): Promise<string | null> {
     if (name !== "PostgresError" || !/^(28...|3D000)$/.test(code ?? "")) {
       throw error;
     }
-    return `The local database rejected the connection (code ${code}). Check SUPABASE_DB_URL.`;
+    return `La base de datos local rechazó la conexión (código ${code}). Revise SUPABASE_DB_URL.`;
   }
 }
 
-// 502 and 503 come from the gateway when a service behind it is down. The local
-// gateway lets any key reach REST, so Storage is what tells a wrong key apart:
-// it refuses one with 400, 401 or 403.
+// El gateway responde 502 y 503 cuando un servicio detrás está caído. El local
+// deja que cualquier clave llegue a REST, así que Storage es quien detecta una
+// clave incorrecta: la rechaza con 400, 401 o 403.
 async function apiRefusal({
   supabaseUrl,
   publishableKey,
@@ -124,7 +124,7 @@ async function apiRefusal({
       redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_SECONDS * 1000),
     });
-    if (response.status >= 500) throw new Error(`API status ${response.status}`);
+    if (response.status >= 500) throw new Error(`Estado ${response.status} de la API`);
     return response.status;
   };
   const [rest, storage] = await Promise.all([
@@ -132,13 +132,13 @@ async function apiRefusal({
     get("/storage/v1/bucket"),
   ]);
   return [401, 403].includes(rest) || [400, 401, 403].includes(storage)
-    ? "The local API rejected the key. Check SUPABASE_PUBLISHABLE_KEY."
+    ? "La API local rechazó la clave. Revise SUPABASE_PUBLISHABLE_KEY."
     : null;
 }
 
 /**
- * Fails unless the database and the API both accept a request. A side that does
- * not answer gives UNREACHABLE_MESSAGE; a refusal names the variable to check.
+ * Falla salvo que la base de datos y la API acepten una solicitud. Si una no
+ * responde, da UNREACHABLE_MESSAGE; un rechazo nombra la variable a revisar.
  */
 export async function assertReachable(
   env: LocalEnv,

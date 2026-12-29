@@ -5,8 +5,8 @@ import { CategoryNav } from "@/app/_components/category-nav";
 import { ProductGrid } from "@/app/_components/product-grid";
 import { getCatalog } from "@/composition/catalog";
 
-// Shared by the metadata and the page. Nothing may stream before this call, or
-// the response status is already 200: no loading.tsx or <Suspense> above it.
+// La comparten los metadatos y la página. Nada puede transmitirse antes de esta
+// llamada, o el estado ya es 200: sin loading.tsx ni <Suspense> por encima.
 const loadCategory = cache(async (slug: string) => {
   const catalog = await getCatalog();
   const categories = await catalog.listCategories();

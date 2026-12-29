@@ -5,12 +5,12 @@ export type { Sql };
 
 export const env = loadLocalEnv();
 
-/** A direct, privileged connection that bypasses grants and row-level security. */
+/** Conexión directa y privilegiada que omite permisos y seguridad por filas. */
 export function connect() {
   return connectTo(env.databaseUrl);
 }
 
-/** Removes the rows these tests create, including those of a killed run. */
+/** Borra las filas que crean estas pruebas, incluso las de una ejecución cortada. */
 export async function removeFixtures(sql: Sql): Promise<void> {
   await sql`delete from public.products where name like 'Test fixture%'`;
   await sql`delete from public.categories where name like 'Test fixture%'`;

@@ -16,7 +16,7 @@ const CATEGORIES = [
   {
     name: "Accesorios",
     path: "/categorias/accesorios",
-    // The draft "Mochila de muestra" belongs here and must stay hidden.
+    // El borrador "Mochila de muestra" pertenece aquí y debe seguir oculto.
     products: ["Botella de muestra", "Banda elástica de muestra"],
   },
 ];
@@ -27,7 +27,7 @@ const NAV = [
 ];
 
 for (const category of CATEGORIES) {
-  test(`shows only the products of ${category.name}`, async ({ page }) => {
+  test(`muestra solo los productos de ${category.name}`, async ({ page }) => {
     const response = await page.goto(category.path);
 
     expect(response?.status()).toBe(200);
@@ -43,7 +43,7 @@ for (const category of CATEGORIES) {
 }
 
 for (const current of NAV) {
-  test(`navigates the catalog from ${current.path}`, async ({ page }) => {
+  test(`navega el catálogo desde ${current.path}`, async ({ page }) => {
     await page.goto(current.path);
     const nav = page.getByRole("navigation", { name: "Categorías" });
 
@@ -61,7 +61,7 @@ for (const current of NAV) {
 }
 
 for (const path of ["/categorias/calzado", "/no-existe"]) {
-  test(`responds not found in Spanish to ${path}`, async ({ page }) => {
+  test(`responde "no encontrada" en español a ${path}`, async ({ page }) => {
     const response = await page.goto(path);
 
     expect(response?.status()).toBe(404);

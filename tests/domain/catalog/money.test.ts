@@ -3,18 +3,18 @@ import { centavos, formatArs } from "@/domain/catalog/money";
 
 describe("centavos", () => {
   it.each([0, 1250050, Number.MAX_SAFE_INTEGER])(
-    "accepts the whole non-negative amount %s",
+    "acepta el importe entero no negativo %s",
     (value) => {
       expect(centavos(value)).toBe(value);
     },
   );
 
   it.each([
-    ["negative", -1],
-    ["fractional", 100.5],
-    ["unsafe integer", Number.MAX_SAFE_INTEGER + 1],
-    ["not a number", Number.NaN],
-  ])("rejects a %s amount", (_case, value) => {
+    ["negativo", -1],
+    ["fraccionario", 100.5],
+    ["entero no seguro", Number.MAX_SAFE_INTEGER + 1],
+    ["no numérico", Number.NaN],
+  ])("rechaza un importe %s", (_case, value) => {
     expect(() => centavos(value)).toThrow(RangeError);
   });
 });
@@ -26,7 +26,7 @@ describe("formatArs", () => {
     [5, "$\u00a00,05"],
     [123456789012, "$\u00a01.234.567.890,12"],
     [Number.MAX_SAFE_INTEGER, "$\u00a090.071.992.547.409,91"],
-  ])("formats %s centavos as Argentine pesos", (amount, expected) => {
+  ])("formatea %s centavos como pesos argentinos", (amount, expected) => {
     expect(formatArs(centavos(amount))).toBe(expected);
   });
 });

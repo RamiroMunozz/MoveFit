@@ -12,7 +12,7 @@ import {
   UNREACHABLE_MESSAGE,
 } from "../../scripts/catalog/env";
 
-// Fictional values; nothing here reaches a real service.
+// Valores ficticios; nada aquí llega a un servicio real.
 const VALID = {
   SUPABASE_URL: "http://127.0.0.1:54321",
   SUPABASE_PUBLISHABLE_KEY: "test-publishable-key",
@@ -26,11 +26,11 @@ function errorMessage(source: Record<string, string | undefined>): string {
   } catch (error) {
     return (error as Error).message;
   }
-  throw new Error("Expected readLocalEnv to throw.");
+  throw new Error("Se esperaba que readLocalEnv lanzara un error.");
 }
 
 describe("readLocalEnv", () => {
-  it("returns the four values", () => {
+  it("devuelve los cuatro valores", () => {
     expect(readLocalEnv(VALID)).toEqual({
       supabaseUrl: "http://127.0.0.1:54321",
       publishableKey: "test-publishable-key",
@@ -39,7 +39,7 @@ describe("readLocalEnv", () => {
     });
   });
 
-  it.each(["127.0.0.1", "localhost", "[::1]"])("accepts the host %s", (host) => {
+  it.each(["127.0.0.1", "localhost", "[::1]"])("acepta el host %s", (host) => {
     const env = readLocalEnv({
       ...VALID,
       SUPABASE_URL: `http://${host}:54321`,
@@ -61,32 +61,32 @@ describe("readLocalEnv", () => {
     ["SUPABASE_DB_URL", "postgresql:///postgres"],
     ["SUPABASE_DB_URL", "http://127.0.0.1:54322/postgres"],
     ["SUPABASE_DB_URL", "not a url"],
-  ])("refuses %s set to %s", (name, value) => {
+  ])("rechaza %s con el valor %s", (name, value) => {
     expect(errorMessage({ ...VALID, [name]: value })).toMatch(
-      new RegExp(`^${name} must point to the local machine`),
+      new RegExp(`^${name} debe apuntar al equipo local`),
     );
   });
 
-  it("refuses a database URL with a query string, even on a local host", () => {
+  it("rechaza una URL de base de datos con cadena de consulta, aun en un host local", () => {
     const url = `${VALID.SUPABASE_DB_URL}?host=db.example.com`;
 
     expect(errorMessage({ ...VALID, SUPABASE_DB_URL: url })).toMatch(
-      /^SUPABASE_DB_URL must point to the local machine/,
+      /^SUPABASE_DB_URL debe apuntar al equipo local/,
     );
   });
 
-  // The driver ends the host part only at "/" or "?", so it would read the host
-  // after "#" and connect there, while URL reports localhost.
+  // El driver termina el host solo en "/" o "?": leería el host después de "#" y
+  // se conectaría allí, mientras URL indica localhost.
   it.each([
     "postgresql://localhost#@db.example.com/postgres",
     `${VALID.SUPABASE_DB_URL}?`,
-  ])("refuses %s, which URL and the driver could read differently", (url) => {
+  ])("rechaza %s, que URL y el driver podrían leer de forma distinta", (url) => {
     expect(errorMessage({ ...VALID, SUPABASE_DB_URL: url })).toMatch(
-      /^SUPABASE_DB_URL must point to the local machine/,
+      /^SUPABASE_DB_URL debe apuntar al equipo local/,
     );
   });
 
-  it("does not repeat a refused value", () => {
+  it("no repite un valor rechazado", () => {
     const message = errorMessage({
       ...VALID,
       SUPABASE_DB_URL: "postgresql://u:hunter2@db.example.com/postgres",
@@ -96,7 +96,7 @@ describe("readLocalEnv", () => {
     expect(message).not.toContain("example.com");
   });
 
-  it("names every missing or blank variable without printing values", () => {
+  it("nombra cada variable faltante o vacía sin mostrar valores", () => {
     const message = errorMessage({
       ...VALID,
       SUPABASE_URL: undefined,
@@ -104,13 +104,13 @@ describe("readLocalEnv", () => {
     });
 
     expect(message).toBe(
-      "Missing environment variables: SUPABASE_URL, SUPABASE_SECRET_KEY.",
+      "Faltan variables de entorno: SUPABASE_URL, SUPABASE_SECRET_KEY.",
     );
   });
 
-  it("names a single missing variable", () => {
+  it("nombra una sola variable faltante", () => {
     expect(errorMessage({ ...VALID, SUPABASE_DB_URL: undefined })).toBe(
-      "Missing environment variables: SUPABASE_DB_URL.",
+      "Faltan variables de entorno: SUPABASE_DB_URL.",
     );
   });
 });
@@ -125,7 +125,7 @@ describe("assertReachable", () => {
     requests.length = 0;
   });
 
-  // Stands in for the API gateway. Storage may answer differently from REST.
+  // Reemplaza al gateway de la API. Storage puede responder distinto que REST.
   async function apiAnswering(
     status: number,
     storageStatus = status,
@@ -140,7 +140,7 @@ describe("assertReachable", () => {
     return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   }
 
-  // Port 1 has no listener.
+  // Nada escucha en el puerto 1.
   const CLOSED_API = "http://127.0.0.1:1";
   const CLOSED_DATABASE = "postgresql://tester:pw@127.0.0.1:1/postgres";
 
@@ -148,14 +148,14 @@ describe("assertReachable", () => {
     return readLocalEnv({ ...VALID, SUPABASE_URL: supabaseUrl });
   }
 
-  it("says how to start the database", () => {
+  it("indica cómo iniciar la base de datos", () => {
     expect(UNREACHABLE_MESSAGE).toBe(
-      "The local database is not running. Start Docker and run npm run db:start.",
+      "La base de datos local no está en ejecución. Inicie Docker y ejecute npm run db:start.",
     );
   });
 
-  // Below 500, and not a refused key, means the API itself is serving.
-  it.each([200, 404])("passes when the API answers %i", async (status) => {
+  // Menos de 500, sin clave rechazada, significa que la API está atendiendo.
+  it.each([200, 404])("pasa cuando la API responde %i", async (status) => {
     const env = envWith(await apiAnswering(status));
 
     await expect(
@@ -170,7 +170,7 @@ describe("assertReachable", () => {
     );
   });
 
-  it("fails when the gateway reports the API is down", async () => {
+  it("falla cuando el gateway informa que la API está caída", async () => {
     const env = envWith(await apiAnswering(503));
 
     await expect(
@@ -178,13 +178,13 @@ describe("assertReachable", () => {
     ).rejects.toThrow(UNREACHABLE_MESSAGE);
   });
 
-  it("fails when nothing listens on the API port", async () => {
+  it("falla cuando nada escucha en el puerto de la API", async () => {
     await expect(
       assertReachable(envWith(CLOSED_API), { checkDatabase: databaseUp }),
     ).rejects.toThrow(UNREACHABLE_MESSAGE);
   });
 
-  it("fails when the database check fails, without repeating its error", async () => {
+  it("falla cuando falla la comprobación de la base, sin repetir su error", async () => {
     const env = envWith(await apiAnswering(200));
     const checkDatabase = async () => {
       throw new Error("password authentication failed");
@@ -196,7 +196,7 @@ describe("assertReachable", () => {
     );
   });
 
-  // Errors as the driver raises them when the server answers and says no.
+  // Errores tal como los lanza el driver cuando el servidor responde que no.
   const serverError = (code: string) => async () => {
     throw Object.assign(new Error("password=hunter2"), {
       name: "PostgresError",
@@ -205,7 +205,7 @@ describe("assertReachable", () => {
   };
 
   it.each([401, 403])(
-    "names the publishable key when the API answers %i",
+    "nombra la clave publicable cuando la API responde %i",
     async (status) => {
       const env = envWith(await apiAnswering(status));
 
@@ -213,25 +213,25 @@ describe("assertReachable", () => {
         assertReachable(env, { checkDatabase: databaseUp }),
       ).rejects.toHaveProperty(
         "message",
-        "The local API rejected the key. Check SUPABASE_PUBLISHABLE_KEY.",
+        "La API local rechazó la clave. Revise SUPABASE_PUBLISHABLE_KEY.",
       );
     },
   );
 
-  // The local gateway lets any key, or none, reach REST. Storage refuses a key
-  // it does not know with status 400.
-  it("names the publishable key when only Storage refuses it", async () => {
+  // El gateway local deja llegar a REST con cualquier clave, o sin ella. Storage
+  // rechaza con estado 400 una clave que no conoce.
+  it("nombra la clave publicable cuando solo Storage la rechaza", async () => {
     const env = envWith(await apiAnswering(200, 400));
 
     await expect(
       assertReachable(env, { checkDatabase: databaseUp }),
     ).rejects.toHaveProperty(
       "message",
-      "The local API rejected the key. Check SUPABASE_PUBLISHABLE_KEY.",
+      "La API local rechazó la clave. Revise SUPABASE_PUBLISHABLE_KEY.",
     );
   });
 
-  it("says not running when Storage is down", async () => {
+  it("informa que no está en ejecución cuando Storage está caído", async () => {
     const env = envWith(await apiAnswering(200, 503));
 
     await expect(
@@ -239,9 +239,9 @@ describe("assertReachable", () => {
     ).rejects.toHaveProperty("message", UNREACHABLE_MESSAGE);
   });
 
-  // Wrong database name, wrong password, role not allowed to log in.
+  // Nombre de base erróneo, contraseña errónea, rol sin permiso de acceso.
   it.each(["3D000", "28P01", "28000"])(
-    "names the database URL when the server refuses with %s",
+    "nombra la URL de la base cuando el servidor rechaza con %s",
     async (code) => {
       const env = envWith(await apiAnswering(200));
 
@@ -249,24 +249,24 @@ describe("assertReachable", () => {
         assertReachable(env, { checkDatabase: serverError(code) }),
       ).rejects.toHaveProperty(
         "message",
-        `The local database rejected the connection (code ${code}). Check SUPABASE_DB_URL.`,
+        `La base de datos local rechazó la conexión (código ${code}). Revise SUPABASE_DB_URL.`,
       );
     },
   );
 
-  it("names both variables when both are refused", async () => {
+  it("nombra ambas variables cuando ambas son rechazadas", async () => {
     const env = envWith(await apiAnswering(401));
 
     await expect(
       assertReachable(env, { checkDatabase: serverError("28P01") }),
     ).rejects.toHaveProperty(
       "message",
-      "The local database rejected the connection (code 28P01). Check SUPABASE_DB_URL. The local API rejected the key. Check SUPABASE_PUBLISHABLE_KEY.",
+      "La base de datos local rechazó la conexión (código 28P01). Revise SUPABASE_DB_URL. La API local rechazó la clave. Revise SUPABASE_PUBLISHABLE_KEY.",
     );
   });
 
-  // 57P03: the server answers while it is still starting up.
-  it("says not running while the database is starting", async () => {
+  // 57P03: el servidor responde mientras todavía está iniciando.
+  it("informa que no está en ejecución mientras la base de datos inicia", async () => {
     const env = envWith(await apiAnswering(200));
 
     await expect(
@@ -274,7 +274,7 @@ describe("assertReachable", () => {
     ).rejects.toHaveProperty("message", UNREACHABLE_MESSAGE);
   });
 
-  it("says not running when one side is down, whatever the other says", async () => {
+  it("informa que no está en ejecución si un lado está caído, diga lo que diga el otro", async () => {
     await expect(
       assertReachable(envWith(CLOSED_API), {
         checkDatabase: serverError("28P01"),
@@ -282,7 +282,7 @@ describe("assertReachable", () => {
     ).rejects.toHaveProperty("message", UNREACHABLE_MESSAGE);
   });
 
-  it("connects to the database by default", async () => {
+  it("se conecta a la base de datos por defecto", async () => {
     const env = readLocalEnv({
       ...VALID,
       SUPABASE_URL: await apiAnswering(200),
@@ -298,7 +298,7 @@ describe("loadLocalEnv", () => {
   let previous: Record<string, string | undefined>;
   let folder: string;
 
-  // The shell's own values are set aside, so no real value can reach a diff.
+  // Se apartan los valores del shell, así ningún valor real llega a un diff.
   beforeEach(() => {
     previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
     for (const name of names) delete process.env[name];
@@ -324,15 +324,15 @@ describe("loadLocalEnv", () => {
   const toolsFile = () =>
     fixture("tools.vars", ["SUPABASE_SECRET_KEY", "SUPABASE_DB_URL"]);
 
-  it("reads the two local files", () => {
+  it("lee los dos archivos locales", () => {
     expect(ENV_FILES).toEqual([".env.local", ".env.tools.local"]);
   });
 
-  it("combines the values of both files", () => {
+  it("combina los valores de ambos archivos", () => {
     expect(loadLocalEnv([appFile(), toolsFile()])).toEqual(readLocalEnv(VALID));
   });
 
-  it("keeps a variable that is already set", () => {
+  it("conserva una variable ya definida", () => {
     process.env.SUPABASE_PUBLISHABLE_KEY = "from-the-shell";
 
     expect(loadLocalEnv([appFile(), toolsFile()]).publishableKey).toBe(
@@ -340,15 +340,15 @@ describe("loadLocalEnv", () => {
     );
   });
 
-  it("names the variables of a missing file", () => {
+  it("nombra las variables de un archivo ausente", () => {
     expect(() => loadLocalEnv([appFile(), join(folder, "absent.vars")])).toThrow(
-      "Missing environment variables: SUPABASE_SECRET_KEY, SUPABASE_DB_URL.",
+      "Faltan variables de entorno: SUPABASE_SECRET_KEY, SUPABASE_DB_URL.",
     );
   });
 
-  it("names all four when neither file exists", () => {
+  it("nombra las cuatro cuando no existe ningún archivo", () => {
     expect(() => loadLocalEnv([join(folder, "absent.vars")])).toThrow(
-      "Missing environment variables: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, SUPABASE_DB_URL.",
+      "Faltan variables de entorno: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, SUPABASE_DB_URL.",
     );
   });
 });

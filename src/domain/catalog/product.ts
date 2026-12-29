@@ -2,7 +2,7 @@ import { centavos, type Centavos } from "./money";
 
 export type Availability = "available" | "out-of-stock";
 
-/** One entry per product option, so zero, one or two. */
+/** Una entrada por opción del producto: cero, una o dos. */
 export type OptionValues =
   | readonly []
   | readonly [string]
@@ -14,7 +14,7 @@ export interface Category {
 }
 
 export interface Variant {
-  /** Opaque and stable. */
+  /** Opaco y estable. */
   readonly id: string;
   readonly optionValues: OptionValues;
   readonly price: Centavos;
@@ -30,7 +30,7 @@ export interface Product {
   readonly variants: readonly [Variant, ...Variant[]];
 }
 
-/** A variant before validation: the price is a raw number of centavos. */
+/** Variante sin validar: el precio es un número de centavos sin procesar. */
 export interface VariantInput {
   readonly id: string;
   readonly optionValues: OptionValues;
@@ -47,14 +47,14 @@ export interface ProductInput {
   readonly variants: readonly VariantInput[];
 }
 
-// Fields are copied by name, so internal facts such as stock never leak.
+// Los campos se copian por nombre: datos internos como el stock no se filtran.
 export function createProduct(input: ProductInput): Product {
   assertOneValuePerOption(input);
-  // Without options every combination is [], so this also allows one variant.
-  assertUnique(input, "option combination", (variant) =>
+  // Sin opciones toda combinación es [], así que también admite una sola variante.
+  assertUnique(input, "una combinación de opciones", (variant) =>
     JSON.stringify(variant.optionValues),
   );
-  assertUnique(input, "variant id", (variant) => variant.id);
+  assertUnique(input, "un id de variante", (variant) => variant.id);
 
   return {
     slug: input.slug,
@@ -69,7 +69,7 @@ export function createProduct(input: ProductInput): Product {
 function toVariants(input: ProductInput): Product["variants"] {
   const [first, ...rest] = input.variants.map(toVariant);
   if (!first) {
-    throw new Error(`Product "${input.slug}" has no variants.`);
+    throw new Error(`El producto "${input.slug}" no tiene variantes.`);
   }
   return [first, ...rest];
 }
@@ -87,7 +87,7 @@ function assertOneValuePerOption(input: ProductInput): void {
   const expected = input.optionNames.length;
   if (input.variants.some((v) => v.optionValues.length !== expected)) {
     throw new Error(
-      `Product "${input.slug}" needs ${expected} option values per variant.`,
+      `El producto "${input.slug}" necesita ${expected} valores de opción por variante.`,
     );
   }
 }
@@ -98,6 +98,6 @@ function assertUnique(
   keyOf: (variant: VariantInput) => string,
 ): void {
   if (new Set(input.variants.map(keyOf)).size !== input.variants.length) {
-    throw new Error(`Product "${input.slug}" repeats a ${what}.`);
+    throw new Error(`El producto "${input.slug}" repite ${what}.`);
   }
 }

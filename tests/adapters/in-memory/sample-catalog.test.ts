@@ -13,8 +13,8 @@ beforeAll(async () => {
 const prices = (product: Product) =>
   new Set(product.variants.map((variant) => variant.price));
 
-describe("sample catalog", () => {
-  it("has exactly the three categories", async () => {
+describe("catálogo de muestra", () => {
+  it("tiene exactamente las tres categorías", async () => {
     expect(await catalog.listCategories()).toEqual([
       { slug: "suplementos", name: "Suplementos" },
       { slug: "indumentaria", name: "Indumentaria" },
@@ -23,7 +23,7 @@ describe("sample catalog", () => {
   });
 
   it.each(["suplementos", "indumentaria", "accesorios"])(
-    "has a published product in %s",
+    "tiene un producto publicado en %s",
     async (categorySlug) => {
       const inCategory = await catalog.listProducts({ categorySlug });
 
@@ -32,15 +32,15 @@ describe("sample catalog", () => {
   );
 
   it.each<[string, (product: Product) => boolean]>([
-    ["two options", (p) => p.optionNames.length === 2],
-    ["no options", (p) => p.optionNames.length === 0],
-    ["variants that differ in price", (p) => prices(p).size > 1],
+    ["dos opciones", (p) => p.optionNames.length === 2],
+    ["ninguna opción", (p) => p.optionNames.length === 0],
+    ["variantes con precios distintos", (p) => prices(p).size > 1],
     [
-      "no available variant",
+      "ninguna variante disponible",
       (p) => p.variants.every((v) => v.availability === "out-of-stock"),
     ],
     [
-      "a missing option combination",
+      "una combinación de opciones faltante",
       (p) => {
         if (p.optionNames.length !== 2) return false;
         const first = new Set(p.variants.map((v) => v.optionValues[0]));
@@ -48,11 +48,11 @@ describe("sample catalog", () => {
         return p.variants.length < first.size * second.size;
       },
     ],
-  ])("has a product with %s", (_case, matches) => {
+  ])("tiene un producto con %s", (_case, matches) => {
     expect(products.filter(matches)).not.toEqual([]);
   });
 
-  it("has a published product whose cheapest variant is inactive", () => {
+  it("tiene un producto publicado cuya variante más barata está inactiva", () => {
     const matches = sampleCatalog.products.filter((product) => {
       const cheapest = Math.min(
         ...product.variants.map((v) => v.priceCentavos),
@@ -69,14 +69,14 @@ describe("sample catalog", () => {
     expect(matches).not.toEqual([]);
   });
 
-  it("has a draft product that is hidden", async () => {
+  it("tiene un producto en borrador que está oculto", async () => {
     const draft = sampleCatalog.products.find((p) => p.status === "draft");
 
     expect(draft).toBeDefined();
     expect(await catalog.getProductBySlug(draft!.slug)).toBeNull();
   });
 
-  it("has a distinctive stock quantity to look for in responses", () => {
+  it("tiene una cantidad de stock distintiva para buscar en las respuestas", () => {
     const stocks = sampleCatalog.products.flatMap((p) =>
       p.variants.map((v) => v.stock),
     );
@@ -84,8 +84,8 @@ describe("sample catalog", () => {
     expect(stocks.filter((stock) => stock === 48271)).toHaveLength(1);
   });
 
-  // The database stores variant ids as uuid.
-  it("is sample data with a distinct UUID for every variant", () => {
+  // La base de datos guarda los id de variante como uuid.
+  it("son datos de muestra con un UUID distinto en cada variante", () => {
     const ids = sampleCatalog.products.flatMap((p) =>
       p.variants.map((v) => v.id),
     );
@@ -97,7 +97,7 @@ describe("sample catalog", () => {
     }
   });
 
-  it("says in every description that the product is a sample", () => {
+  it("indica en cada descripción que el producto es de muestra", () => {
     expect(sampleCatalog.products).toHaveLength(7);
     for (const product of sampleCatalog.products) {
       expect(product.description).toContain("de muestra");

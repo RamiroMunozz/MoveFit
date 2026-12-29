@@ -1,4 +1,4 @@
-// Fictional data: no real brands, no health or performance claims.
+// Datos ficticios: sin marcas reales ni afirmaciones de salud o rendimiento.
 import type { CatalogSeed, VariantRecord } from "@/domain/catalog/record";
 import type { OptionValues } from "@/domain/catalog/product";
 
@@ -60,7 +60,7 @@ export const sampleCatalog: CatalogSeed = {
         variant("5a000000-0000-4000-8000-000000000007", ["S", "Negro"], 900000, 8),
         variant("5a000000-0000-4000-8000-000000000008", ["S", "Azul"], 950000, 0),
         variant("5a000000-0000-4000-8000-000000000009", ["M", "Negro"], 1100000, 5),
-        // Inactive and cheapest: visitors must never see it.
+        // Inactiva y la más barata: los visitantes nunca deben verla.
         variant("5a000000-0000-4000-8000-000000000010", ["S", "Blanco"], 500000, 3, false),
       ],
     },

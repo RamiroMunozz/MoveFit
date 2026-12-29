@@ -2,9 +2,9 @@ import postgres from "postgres";
 import { describe, expect, it } from "vitest";
 import { loadLocalEnv } from "../../scripts/catalog/env";
 
-// Only statuses and versions are asserted, so a failure prints no configured
-// value.
-describe("the local environment", () => {
+// Solo se comprueban estados y versiones, así un fallo no muestra ningún valor
+// configurado.
+describe("el entorno local", () => {
   const env = loadLocalEnv();
 
   async function status(path: string, apikey: string): Promise<number> {
@@ -16,7 +16,7 @@ describe("the local environment", () => {
     return response.status;
   }
 
-  it("reaches PostgreSQL 15 or later through the database URL", async () => {
+  it("accede a PostgreSQL 15 o posterior mediante la URL de la base de datos", async () => {
     const sql = postgres(env.databaseUrl, { max: 1 });
     try {
       const [row] = await sql`
@@ -28,16 +28,16 @@ describe("the local environment", () => {
     }
   });
 
-  it("has the project root as the API URL", () => {
+  it("tiene la raíz del proyecto como URL de la API", () => {
     expect(new URL(env.supabaseUrl).pathname).toBe("/");
   });
 
-  it("has an API that accepts the publishable key", async () => {
+  it("tiene una API que acepta la clave publicable", async () => {
     expect(await status("/storage/v1/bucket", env.publishableKey)).toBe(200);
   });
 
-  // Also catches the two keys pasted into each other's variable.
-  it("lets only the secret key use an administration endpoint", async () => {
+  // También detecta las dos claves pegadas en la variable de la otra.
+  it("solo permite a la clave secreta usar un endpoint de administración", async () => {
     const path = "/auth/v1/admin/users?per_page=1";
 
     expect(await status(path, env.secretKey)).toBe(200);

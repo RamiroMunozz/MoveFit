@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createSupabaseCatalog } from "@/adapters/supabase/catalog";
 import { createSupabaseClient } from "@/adapters/supabase/client";
 
-// The API is faked at the network, so the real client parses the answers.
+// La API se simula en la red, así el cliente real interpreta las respuestas.
 function catalogAnswering(
   body: unknown,
   { status = 200, onInvalidProduct = vi.fn() } = {},
@@ -28,8 +28,8 @@ function row(slug: string, price = 250000) {
   };
 }
 
-describe("row mapping", () => {
-  it("builds a product, with availability from in_stock", async () => {
+describe("mapeo de filas", () => {
+  it("construye un producto, con la disponibilidad según in_stock", async () => {
     const found = await catalogAnswering([row("tee")]).getProductBySlug("tee");
 
     expect(found).toEqual({
@@ -49,7 +49,7 @@ describe("row mapping", () => {
     ["listCategories", (c: ReturnType<typeof catalogAnswering>) => c.listCategories()],
     ["listProducts", (c: ReturnType<typeof catalogAnswering>) => c.listProducts()],
     ["getProductBySlug", (c: ReturnType<typeof catalogAnswering>) => c.getProductBySlug("tee")],
-  ])("rejects when the API answers %s with an error", async (_, read) => {
+  ])("rechaza cuando la API responde %s con un error", async (_, read) => {
     const catalog = catalogAnswering(
       { code: "42501", message: "permission denied" },
       { status: 401 },
@@ -59,11 +59,11 @@ describe("row mapping", () => {
   });
 });
 
-describe("a malformed row", () => {
-  // A fractional price cannot be stored, but the adapter does not rely on that.
+describe("una fila mal formada", () => {
+  // Un precio fraccionario no se puede guardar, pero el adaptador no depende de eso.
   const rows = [row("good"), row("bad", 100.5)];
 
-  it("is left out of the list and reported", async () => {
+  it("queda fuera de la lista y se informa", async () => {
     const onInvalidProduct = vi.fn();
     const catalog = catalogAnswering(rows, { onInvalidProduct });
 
@@ -75,13 +75,13 @@ describe("a malformed row", () => {
     ]);
   });
 
-  it("fails its own page instead of being unknown", async () => {
+  it("hace fallar su propia página en vez de ser desconocida", async () => {
     const catalog = catalogAnswering([row("bad", 100.5)]);
 
     await expect(catalog.getProductBySlug("bad")).rejects.toThrow(RangeError);
   });
 
-  it("is reported to the console by default", async () => {
+  it("se informa en la consola por defecto", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const client = createSupabaseClient(
       { url: "http://127.0.0.1:54321", publishableKey: "sb_publishable_x" },

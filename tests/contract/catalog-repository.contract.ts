@@ -6,7 +6,7 @@ import type {
 } from "@/domain/catalog/record";
 import type { CatalogRepository } from "@/domain/catalog/repository";
 
-/** A published product with one active variant and no options. */
+/** Producto publicado con una variante activa y sin opciones. */
 function record(
   slug: string,
   categorySlug: string,
@@ -43,7 +43,7 @@ const variant = (
   ...change,
 });
 
-// Display order on purpose differs from alphabetical order.
+// El orden de visualización difiere a propósito del alfabético.
 const seed: CatalogSeed = {
   origin: "sample",
   categories: [
@@ -99,12 +99,12 @@ const seed: CatalogSeed = {
   ],
 };
 
-/** The behavior every catalog data source must have. Tests are read-only. */
+/** El comportamiento de toda fuente del catálogo. Las pruebas solo leen. */
 export function describeCatalogRepository(
   name: string,
   create: (seed: CatalogSeed) => Promise<CatalogRepository>,
 ): void {
-  describe(`${name} catalog repository`, () => {
+  describe(`repositorio de catálogo ${name}`, () => {
     let catalog: CatalogRepository;
 
     beforeAll(async () => {
@@ -116,11 +116,11 @@ export function describeCatalogRepository(
       return products.map((product) => product.slug);
     }
 
-    it("lists categories in display order", async () => {
+    it("lista las categorías en orden de visualización", async () => {
       expect(await catalog.listCategories()).toEqual(seed.categories);
     });
 
-    it("lists products in display order", async () => {
+    it("lista los productos en orden de visualización", async () => {
       const products = await catalog.listProducts();
 
       expect(products.map((p) => p.slug)).toEqual([
@@ -132,16 +132,16 @@ export function describeCatalogRepository(
       ]);
     });
 
-    it("filters products by category, keeping their order", async () => {
+    it("filtra los productos por categoría sin cambiar su orden", async () => {
       expect(await slugs("shoes")).toEqual(["trail", "court", "tee"]);
       expect(await slugs("bags")).toEqual(["duffel", "tote"]);
     });
 
-    it("lists nothing for an unknown category", async () => {
+    it("no lista nada para una categoría desconocida", async () => {
       expect(await slugs("hats")).toEqual([]);
     });
 
-    it("lists a category that has no products, with no products", async () => {
+    it("lista una categoría sin productos, sin productos", async () => {
       expect(await catalog.listCategories()).toContainEqual({
         slug: "empty",
         name: "Empty",
@@ -149,7 +149,7 @@ export function describeCatalogRepository(
       expect(await slugs("empty")).toEqual([]);
     });
 
-    it("finds a product by slug with its category", async () => {
+    it("encuentra un producto por slug con su categoría", async () => {
       expect(await catalog.getProductBySlug("duffel")).toMatchObject({
         slug: "duffel",
         name: "Product duffel",
@@ -159,21 +159,21 @@ export function describeCatalogRepository(
     });
 
     it.each([
-      ["a draft product", "draft"],
-      ["an archived product", "archived"],
-      ["a product with no active variant", "withdrawn"],
-    ])("hides %s in lists and by slug", async (_case, slug) => {
+      ["un producto en borrador", "draft"],
+      ["un producto archivado", "archived"],
+      ["un producto sin variantes activas", "withdrawn"],
+    ])("oculta %s en las listas y por slug", async (_case, slug) => {
       expect(await slugs()).not.toContain(slug);
       expect(await catalog.getProductBySlug(slug)).toBeNull();
     });
 
-    it("omits inactive variants", async () => {
+    it("omite las variantes inactivas", async () => {
       const product = await catalog.getProductBySlug("tote");
 
       expect(product?.variants.map((v) => v.optionValues)).toEqual([["M"]]);
     });
 
-    it("derives availability from stock", async () => {
+    it("deriva la disponibilidad del stock", async () => {
       const product = await catalog.getProductBySlug("tee");
 
       expect(product?.variants.map((v) => v.availability)).toEqual([
@@ -183,7 +183,7 @@ export function describeCatalogRepository(
       ]);
     });
 
-    it("keeps variants in their defined order, with price", async () => {
+    it("mantiene las variantes en su orden definido, con precio", async () => {
       const product = await catalog.getProductBySlug("tee");
 
       expect(product?.variants.map((v) => [v.id.slice(-2), v.price])).toEqual([
@@ -194,10 +194,10 @@ export function describeCatalogRepository(
     });
 
     it.each([
-      ["no options", "trail", [], [[]]],
-      ["one option", "tote", ["Size"], [["M"]]],
+      ["ninguna opción", "trail", [], [[]]],
+      ["una opción", "tote", ["Size"], [["M"]]],
       [
-        "two options",
+        "dos opciones",
         "tee",
         ["Size", "Color"],
         [
@@ -206,20 +206,20 @@ export function describeCatalogRepository(
           ["S", "Blue"],
         ],
       ],
-    ])("returns a product with %s", async (_case, slug, names, values) => {
+    ])("devuelve un producto con %s", async (_case, slug, names, values) => {
       const product = await catalog.getProductBySlug(slug);
 
       expect(product?.optionNames).toEqual(names);
       expect(product?.variants.map((v) => v.optionValues)).toEqual(values);
     });
 
-    // Guard: the adapter already returns null for a slug it does not have.
-    it("returns null for an unknown slug", async () => {
+    // Guarda: el adaptador ya devuelve null para un slug que no tiene.
+    it("devuelve null para un slug desconocido", async () => {
       expect(await catalog.getProductBySlug("missing")).toBeNull();
     });
 
-    // Guard: the factory copies named fields, so no internal fact can leak.
-    it("exposes exactly the public fields", async () => {
+    // Guarda: la fábrica copia campos con nombre, así no se filtran datos internos.
+    it("expone exactamente los campos públicos", async () => {
       const keys = (value: object) => Object.keys(value).sort();
       const products = await catalog.listProducts();
       const found = await catalog.getProductBySlug("tee");

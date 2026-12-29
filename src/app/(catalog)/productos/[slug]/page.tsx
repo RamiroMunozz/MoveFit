@@ -5,8 +5,8 @@ import { ProductDetail } from "@/app/_components/product-detail";
 import { getCatalog } from "@/composition/catalog";
 import { selectVariant } from "@/domain/catalog/selection";
 
-// Unknown and hidden products take the same path. Nothing may stream before this
-// call, or the response status is already 200: no loading.tsx or <Suspense>.
+// Los productos desconocidos y ocultos siguen el mismo camino. Nada puede
+// transmitirse antes, o el estado ya es 200: sin loading.tsx ni <Suspense>.
 const loadProduct = cache(async (slug: string) => {
   const catalog = await getCatalog();
   const product = await catalog.getProductBySlug(slug);
@@ -30,7 +30,7 @@ export default async function ProductPage({
 }: PageProps<"/productos/[slug]">) {
   const product = await loadProduct((await params).slug);
   const { variante } = await searchParams;
-  // A repeated parameter arrives as an array and counts as no selection.
+  // Un parámetro repetido llega como arreglo y cuenta como sin selección.
   const selected = selectVariant(
     product,
     typeof variante === "string" ? variante : undefined,

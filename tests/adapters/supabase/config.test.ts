@@ -10,11 +10,11 @@ function messageOf(source: Record<string, string | undefined>): string {
   } catch (error) {
     return (error as Error).message;
   }
-  throw new Error("Expected readSupabaseConfig to throw.");
+  throw new Error("Se esperaba que readSupabaseConfig lanzara un error.");
 }
 
 describe("readSupabaseConfig", () => {
-  it("returns the URL and the publishable key", () => {
+  it("devuelve la URL y la clave publicable", () => {
     const source = {
       SUPABASE_URL: URL_VALUE,
       SUPABASE_PUBLISHABLE_KEY: KEY_VALUE,
@@ -38,14 +38,14 @@ describe("readSupabaseConfig", () => {
       {},
       "sb_publishable_fixture",
     ],
-  ])("names the missing %s without values", (names, source, value) => {
+  ])("nombra %s como faltante, sin valores", (names, source, value) => {
     const message = messageOf(source);
 
-    expect(message).toBe(`Missing environment variables: ${names}.`);
+    expect(message).toBe(`Faltan variables de entorno: ${names}.`);
     expect(message).not.toContain(value);
   });
 
-  it("rejects a secret key as the publishable key, without printing it", () => {
+  it("rechaza una clave secreta como clave publicable, sin mostrarla", () => {
     const message = messageOf({
       SUPABASE_URL: URL_VALUE,
       SUPABASE_PUBLISHABLE_KEY: "sb_secret_fixture",

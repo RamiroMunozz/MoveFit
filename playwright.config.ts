@@ -5,7 +5,7 @@ const baseURL = "http://127.0.0.1:3100";
 export default defineConfig({
   testDir: "tests/e2e",
   reporter: "list",
-  // Parallel browsers stall on loopback requests on some Windows machines.
+  // En algunos equipos Windows, los navegadores en paralelo se traban en loopback.
   workers: 1,
   use: {
     baseURL,
@@ -13,7 +13,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    // A fresh production build, so the test runs against what ships.
+    // Compilación de producción nueva, para probar lo que se publica.
     command:
       "npm run build && npm run start -- --hostname 127.0.0.1 --port 3100",
     url: baseURL,

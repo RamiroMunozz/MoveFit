@@ -1,53 +1,53 @@
 ---
 name: cerrar-sesion
-description: "Trigger: cerrar sesión, cerramos la sesión, terminamos por hoy. Update the logbook, commit it and save the session summary."
+description: "Trigger: cerrar sesión, cerramos la sesión, terminamos por hoy. Actualiza la bitácora, la commitea y guarda el resumen de la sesión."
 license: Apache-2.0
 metadata:
   author: "RamiroMunozz"
   version: "1.0"
 ---
 
-## Activation Contract
+## Contrato de activación
 
-Run when the user ends a MoveFit session. Asking how to close one is not a request to run it.
+Ejecutar cuando el usuario termina una sesión de MoveFit. Preguntar cómo cerrar una no es pedir que se ejecute.
 
-## Hard Rules
+## Reglas estrictas
 
-- Never push; give the user the command.
-- Commit only `docs/bitacora.md`. Never stage other changes.
-- Record only what happened. Mark checks that failed or were not run, and never tick an item without evidence.
-- The repository may be public: no secrets, phone numbers, emails, customer data or machine paths in the logbook.
-- Write the logbook in neutral Spanish. Use a conventional commit without AI attribution.
-- Keep earlier log entries; correct one only if it is wrong.
+- No hacer push; dar el comando al usuario.
+- Commitear solo `docs/bitacora.md`. No agregar otros cambios al stage.
+- Registrar solo lo que ocurrió. Señalar las verificaciones que fallaron o no se ejecutaron, y no marcar un punto sin evidencia.
+- El repositorio puede ser público: nada de secretos, teléfonos, correos, datos de clientes ni rutas del equipo en la bitácora.
+- Escribir la bitácora en español neutro. Usar un commit convencional sin atribución a IA.
+- Conservar las entradas anteriores; corregir una solo si está mal.
 
-## Decision Gates
+## Criterios de decisión
 
-| Finding | Action |
-|---------|--------|
-| Uncommitted work besides the logbook | Leave it, log it as unfinished and tell the user |
-| Agent or command still running | Report it and ask whether to wait before closing |
-| Entry for today already exists | Extend it instead of adding another |
-| Nothing changed this session | Skip the logbook edit and commit |
-| Current branch is not `desarrollo` | Do not commit; tell the user |
+| Situación | Acción |
+|-----------|--------|
+| Trabajo sin commitear además de la bitácora | Dejarlo, registrarlo como inconcluso y avisar al usuario |
+| Un agente o comando sigue en ejecución | Informarlo y preguntar si se espera antes de cerrar |
+| Ya existe una entrada de hoy | Ampliarla en lugar de agregar otra |
+| Nada cambió en esta sesión | Omitir la edición de la bitácora y el commit |
+| La rama actual no es `desarrollo` | No commitear; avisar al usuario |
 
-## Execution Steps
+## Pasos de ejecución
 
-1. Run `git status --short --branch` and `git log --oneline origin/desarrollo..HEAD`, then review the session.
-2. Update `docs/bitacora.md`: date, current state, next step, roadmap, decisions with reasons, assumptions, pending items, and a dated entry placed first in the log.
-3. Read the diff and check it against the hard rules.
-4. Commit with `git commit -m "docs: update project logbook" -- docs/bitacora.md`.
-5. If Engram is available, call `mem_session_summary` for project `movefit`. If it fails, say so and continue.
+1. Ejecutar `git status --short --branch` y `git log --oneline origin/desarrollo..HEAD`, y luego repasar la sesión.
+2. Actualizar `docs/bitacora.md`: fecha, estado actual, próximo paso, hoja de ruta, decisiones con sus razones, supuestos, pendientes y una entrada fechada al principio del registro.
+3. Leer el diff y contrastarlo con las reglas estrictas.
+4. Commitear con `git commit -m "docs: actualizar la bitácora" -- docs/bitacora.md`.
+5. Si Engram está disponible, llamar a `mem_session_summary` para el proyecto `movefit`. Si falla, decirlo y continuar.
 
-## Output Contract
+## Contrato de salida
 
-Reply in the user's language, in under 12 lines:
+Responder en el idioma del usuario, en menos de 12 líneas:
 
-- What was achieved and what was left unfinished.
-- The logbook commit, or why there is none.
-- Number of unpushed commits and `git push origin desarrollo`, if any.
-- The next step and what to bring for it.
-- `/exit` to leave, and `/iniciar-sesion` for next time.
+- Qué se logró y qué quedó inconcluso.
+- El commit de la bitácora, o por qué no hay ninguno.
+- Cantidad de commits sin subir y `git push origin desarrollo`, si los hay.
+- El próximo paso y qué traer para hacerlo.
+- `/exit` para salir, y `/iniciar-sesion` para la próxima vez.
 
-## References
+## Referencias
 
-- `../../../docs/bitacora.md`: the file to update.
+- `../../../docs/bitacora.md`: el archivo a actualizar.

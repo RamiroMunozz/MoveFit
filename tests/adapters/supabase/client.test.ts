@@ -20,7 +20,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("createSupabaseClient", () => {
   it.each([
     [
-      "database",
+      "la base de datos",
       "/rest/v1/products",
       (client: ReturnType<typeof createSupabaseClient>) =>
         client.from("products").select("slug"),
@@ -31,7 +31,7 @@ describe("createSupabaseClient", () => {
       (client: ReturnType<typeof createSupabaseClient>) =>
         client.storage.from("images").download("a.png"),
     ],
-  ])("sends %s calls uncached, with a 5 s timeout", async (_, path, call) => {
+  ])("envía las llamadas de %s sin caché, con un límite de 5 s", async (_, path, call) => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
     const { calls, fetchImpl } = recordingFetch();
 
@@ -43,8 +43,8 @@ describe("createSupabaseClient", () => {
     expect(calls[0]?.init.signal).toBe(timeout.mock.results[0]?.value);
   });
 
-  // A retried timeout would make a visitor wait several times the limit.
-  it("does not retry a database call that fails", async () => {
+  // Reintentar tras expirar haría esperar al visitante varias veces el límite.
+  it("no reintenta una llamada a la base de datos que falla", async () => {
     const { calls, fetchImpl } = recordingFetch(() =>
       Promise.reject(new DOMException("Timed out.", "TimeoutError")),
     );

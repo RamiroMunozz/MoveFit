@@ -25,7 +25,7 @@ export function ProductCard({ product }: { product: Product }) {
         ) : null}
       </div>
       <h2 className="mt-3 text-lg leading-snug font-bold">
-        {/* Stretched over the card, so the image and price open it too. */}
+        {/* Se extiende sobre la tarjeta, así la imagen y el precio también lo abren. */}
         <Link
           href={`/productos/${product.slug}`}
           className="after:absolute after:-inset-2 after:rounded-card focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
