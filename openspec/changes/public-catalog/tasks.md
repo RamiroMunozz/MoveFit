@@ -99,7 +99,7 @@ Chain strategy: stacked-to-main
 - [x] 4.6 GREEN then REFACTOR: update `src/app/page.tsx` (categories read through the port) and the description in `src/app/layout.tsx`.
 - [x] 4.7 Manual: `npm run dev` serves the Spanish home page; the build route report shows home, listing and category routes as dynamic. [Development server; Current Catalog Data]
 - [x] 4.8 Visual check: home, one category and the not-found page at 360 px and 1280 px, stored outside the repository; review layout, contrast and focus.
-- [ ] 4.9 Gate: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build` exit 0. Check the line count. Commit, for example `feat(catalog): add category pages and not-found page` and `feat(home): link the home page to the catalog`.
+- [x] 4.9 Gate: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build` exit 0. Check the line count. Commit, for example `feat(catalog): add category pages and not-found page` and `feat(home): link the home page to the catalog`.
   - Open: lint, typecheck, unit (88/88), build and `npm run test:e2e -- --workers=1` (28/28) pass, and both commits exist. Plain `npm run test:e2e` fails on this machine (parallel browser stall, see apply-progress).
 
 ## Phase 5: Unit 3a - Detail With Initial Variant

@@ -103,3 +103,7 @@ Work unit evidence: focused `npm run test:e2e -- tests/e2e/categories.spec.ts te
 ## Status
 
 41 of 59 tasks complete (1.1-1.14, 2.1-2.9, 3.1-3.10, 4.1-4.8). Open: 4.9 (plain e2e command). Next after that: unit 3a, task 5.1.
+
+## Task 4.9 closure (orchestrator)
+
+Deviation from the design (which expected no configuration change): `playwright.config.ts` now sets `workers: 1`. The default parallel run was reproduced failing (9 failed, 19 passed, `page.goto` timeouts). With one worker, `npm run test:e2e` passed 28/28 in two consecutive runs. Lint, typecheck, `npm test` (88/88) and build also exit 0.
