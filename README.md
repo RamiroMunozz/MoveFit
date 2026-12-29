@@ -1,7 +1,8 @@
 # MoveFit
 
 Web application for MoveFit, a store for supplements, sportswear and sports
-accessories. It currently serves a Spanish placeholder home page.
+accessories. It serves a public catalog in Spanish with fictional sample data.
+There is no cart, ordering, admin panel or database yet.
 
 ## Prerequisites
 
@@ -36,11 +37,38 @@ upgrading Playwright.
 `npm run test:e2e` builds the application and serves it on
 `http://127.0.0.1:3100`, so that port must be free.
 
+## Catalog
+
+| URL | Page |
+|-----|------|
+| `/` | Home, with links into the catalog |
+| `/productos` | Every published product |
+| `/categorias/<slug>` | One category: `suplementos`, `indumentaria` or `accesorios` |
+| `/productos/<slug>` | Product detail; `?variante=<id>` selects a variant |
+
+Unknown and unpublished products respond 404. Catalog pages are rendered for each
+request. Option values are links, so selecting works without JavaScript. Only
+availability reaches the browser, never stock quantities.
+
+### Sample data
+
+Products and prices are invented and live in
+`src/adapters/in-memory/sample-catalog.ts`; every catalog page says so. To use
+another source, implement `CatalogRepository`
+(`src/domain/catalog/repository.ts`), run the contract suite in `tests/contract/`
+against it and select it in `src/composition/catalog.ts`.
+
 ## Structure
 
 ```text
-src/app/              Next.js pages, layout and styles
+src/app/              Next.js pages, components and styles
+src/composition/      Chooses the catalog data source
+src/adapters/         Implementations of the domain ports
 src/domain/           Business rules, framework-free
+tests/domain/         Vitest tests for the business rules
+tests/contract/       Expectations every catalog data source must meet
+tests/adapters/       Runs the contract and checks the sample data
+tests/app/            Vitest tests for component markup
 tests/architecture/   Vitest checks for the domain import rule
 tests/e2e/            Playwright tests
 openspec/             Specifications and change planning

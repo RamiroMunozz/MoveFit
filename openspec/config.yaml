@@ -4,7 +4,9 @@ context: |
   Product: MoveFit sells supplements, sportswear and sports accessories; owned by Tato.
   v1: public catalog with a cart; the order is sent through WhatsApp; no online payment.
   Later: an admin panel for Tato to manage the catalog, built after the public catalog.
-  State: foundation in place. Spanish placeholder home page; no business features yet.
+  State: public catalog in place (home, listing, category and product pages, variant
+    selection) with fictional in-memory data behind a repository port. No cart,
+    ordering, persistence or admin panel yet.
   Stack (installed): Next.js, TypeScript, Tailwind CSS. Decided, not installed: Supabase (Postgres, Auth, Storage).
   Testing (installed): Vitest (unit/integration), Playwright (e2e). Package manager: npm.
   Hosting: Vercel intended; final decision deferred until before production.
