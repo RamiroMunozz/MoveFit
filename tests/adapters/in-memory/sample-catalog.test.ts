@@ -16,9 +16,16 @@ const prices = (product: Product) =>
 describe("catálogo de muestra", () => {
   it("tiene exactamente las tres categorías", async () => {
     expect(await catalog.listCategories()).toEqual([
-      { slug: "suplementos", name: "Suplementos" },
-      { slug: "indumentaria", name: "Indumentaria" },
-      { slug: "accesorios", name: "Accesorios" },
+      { slug: "suplementos", name: "Suplementos", subcategorias: [] },
+      {
+        slug: "indumentaria",
+        name: "Indumentaria",
+        subcategorias: [
+          { slug: "mujer", name: "Mujer" },
+          { slug: "hombre", name: "Hombre" },
+        ],
+      },
+      { slug: "accesorios", name: "Accesorios", subcategorias: [] },
     ]);
   });
 
@@ -102,6 +109,17 @@ describe("catálogo de muestra", () => {
     for (const product of sampleCatalog.products) {
       expect(product.description).toContain("de muestra");
     }
+  });
+
+  it("tiene un producto en una subcategoría junto a uno directo", () => {
+    const clothing = products.filter((p) => p.category.slug === "indumentaria");
+
+    expect(clothing.map((p) => [p.slug, p.subcategoria?.slug ?? null])).toEqual(
+      [
+        ["remera", null],
+        ["calza", "mujer"],
+      ],
+    );
   });
 
   it("tiene productos con una marca ficticia y otros sin marca", () => {

@@ -16,7 +16,7 @@ export function ProductDetail({
   product: Product;
   selected: Variant;
 }) {
-  const { category } = product;
+  const { category, subcategoria } = product;
 
   return (
     <article>
@@ -32,6 +32,16 @@ export function ProductDetail({
               {category.name}
             </Link>
           </li>
+          {subcategoria ? (
+            <li>
+              <Link
+                href={`/categorias/${category.slug}/${subcategoria.slug}`}
+                className={NAV_LINK}
+              >
+                {subcategoria.name}
+              </Link>
+            </li>
+          ) : null}
         </ul>
       </nav>
 

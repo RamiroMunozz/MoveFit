@@ -7,6 +7,7 @@ const validInput = {
   description: "Remera de muestra.",
   category: { slug: "indumentaria", name: "Indumentaria" },
   marca: "Marca Ejemplo",
+  subcategoria: { slug: "remeras", name: "Remeras" },
   optionNames: ["Talle", "Color"],
   variants: [
     {
@@ -31,6 +32,24 @@ describe("createProduct", () => {
 
   it("acepta un producto sin marca", () => {
     expect(createProduct({ ...validInput, marca: null }).marca).toBeNull();
+  });
+
+  it("acepta un producto sin subcategoría", () => {
+    const product = createProduct({ ...validInput, subcategoria: null });
+
+    expect(product.subcategoria).toBeNull();
+  });
+
+  it("copia solo el slug y el nombre de las categorías", () => {
+    const extra = { slug: "remeras", name: "Remeras", position: 3 };
+    const product = createProduct({
+      ...validInput,
+      category: { ...validInput.category, ...{ subcategorias: [extra] } },
+      subcategoria: extra,
+    });
+
+    expect(product.category).toEqual(validInput.category);
+    expect(product.subcategoria).toEqual(validInput.subcategoria);
   });
 
   it("acepta una sola variante cuando no hay opciones", () => {

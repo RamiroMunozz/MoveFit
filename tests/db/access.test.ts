@@ -366,6 +366,67 @@ describe("marcas", () => {
   });
 });
 
+describe("subcategorías", () => {
+  let subcategoria = "";
+
+  beforeAll(async () => {
+    const [row] = await sql`
+      insert into public.categories (slug, name, padre_id)
+      values ('test-fixture-sub', 'Test fixture subcategory', ${ids.category})
+      returning id`;
+    subcategoria = row!.id as string;
+  });
+
+  it("permite leer una subcategoría y su categoría superior", async () => {
+    const { data, error } = await visitor
+      .from("categories")
+      .select("slug, padre_id")
+      .eq("id", subcategoria);
+
+    expect(error).toBeNull();
+    expect(data).toEqual([
+      { slug: "test-fixture-sub", padre_id: ids.category },
+    ]);
+  });
+
+  it.each(["origin", "padre_es_principal"])(
+    "deniega la lectura de %s",
+    async (column) => {
+      const { data, error } = await visitor.from("categories").select(column);
+
+      expect(data).toBeNull();
+      expect(error?.code).toBe(PERMISSION_DENIED);
+    },
+  );
+
+  it("no puede insertar, cambiar ni borrar subcategorías", async () => {
+    const all = async () => [
+      ...(await sql`select * from public.categories order by id`),
+    ];
+    const before = await all();
+
+    const insert = await visitor.from("categories").insert({
+      slug: "test-fixture-sub-nueva",
+      name: "Test fixture nueva",
+      padre_id: ids.category,
+    });
+    const update = await visitor
+      .from("categories")
+      .update({ name: "Test fixture cambiada", padre_id: null })
+      .eq("id", subcategoria);
+    // Sin productos que la usen: solo los permisos pueden impedir el borrado.
+    const remove = await visitor
+      .from("categories")
+      .delete()
+      .eq("id", subcategoria);
+
+    expect(insert.error?.code).toBe(PERMISSION_DENIED);
+    expect(update.error?.code).toBe(PERMISSION_DENIED);
+    expect(remove.error?.code).toBe(PERMISSION_DENIED);
+    expect(await all()).toEqual(before);
+  });
+});
+
 describe("escrituras", () => {
   const rows: Record<Table, { id: () => string; insert: () => object }> = {
     categories: {

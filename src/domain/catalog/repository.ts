@@ -1,4 +1,4 @@
-import type { Category, Product } from "./product";
+import type { CategoriaPrincipal, Product } from "./product";
 
 /**
  * Acceso de lectura al catálogo público. Solo devuelve productos publicados y
@@ -6,10 +6,14 @@ import type { Category, Product } from "./product";
  * rechazan la promesa.
  */
 export interface CatalogRepository {
-  listCategories(): Promise<readonly Category[]>;
-  /** Una categoría desconocida no tiene productos. */
+  listCategories(): Promise<readonly CategoriaPrincipal[]>;
+  /**
+   * Una categoría incluye los productos de sus subcategorías. Una categoría o
+   * subcategoría desconocida no tiene productos.
+   */
   listProducts(filter?: {
-    readonly categorySlug?: string;
+    readonly categorySlug: string;
+    readonly slugSubcategoria?: string;
   }): Promise<readonly Product[]>;
   /** Null para un producto desconocido u oculto, sin indicar cuál. */
   getProductBySlug(slug: string): Promise<Product | null>;

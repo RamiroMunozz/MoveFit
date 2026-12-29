@@ -145,20 +145,22 @@ Cada unidad es un commit en `desarrollo`. La reversión es por revert, primero e
 - [x] 4.5 RED y luego GREEN: marca en tarjeta y detalle, ninguna y sin etiqueta vacía cuando no hay: `tests/e2e/listing.spec.ts`, `tests/e2e/product.spec.ts`, `src/app/_components/{product-card,product-detail}.tsx`.
 - [x] 4.6 [P] Actualizar `README.md` y `openspec/config.yaml`.
 - [x] 4.7 Compuerta. Commit `feat(catalog): agregar marcas de productos`.
-  - Compuerta aprobada. Pendiente: el commit del usuario.
+  - Compuerta aprobada. Commit `74a2eda`.
 
 ## Fase 5: Porción 4 - Subcategorías
 
-- [ ] 5.1 **[USER]** Confirmar la respuesta del dueño: ¿alcanza un nivel de subcategoría para la indumentaria? Sin respuesta, usar un nivel y registrarlo como valor por defecto. Una respuesta distinta detiene la porción para actualizar el diseño.
-- [ ] 5.2 RED: `tests/db/schema.test.ts`: subcategoría de otra categoría rechazada, segundo nivel rechazado, subcategoría sin categoría rechazada, unicidad de slug entre hermanas.
-- [ ] 5.3 GREEN, verificar **V7**: `supabase/migrations/*_subcategorias.sql` (quitar `products_category`; claves compuestas; permisos). Si una columna generada no puede ser destino de clave foránea, usar un trigger; si falla la incrustación mediante `products_categoria_principal`/`products_subcategoria`, unir las categorías en el adaptador.
-- [ ] 5.4 RED: casos de contrato y de dominio: `CategoriaPrincipal` con subcategorías ordenadas, `subcategoria` en los productos, la lista de la categoría superior incluye los productos directos y descendientes una sola vez en orden global, la lista hija solo los propios, producto sin subcategoría. Cambiar el helper `slugs()` para que no pase filtro sin slug; aserciones sin cambios.
-- [ ] 5.5 GREEN: `src/domain/catalog/{product,record,repository}.ts`, ambos adaptadores, `scripts/catalog/store.ts` (la guarda y el reinicio incluyen subcategorías `store`; reutilización por categoría superior y slug), datos de muestra con un producto en subcategoría junto a uno directo; pruebas de acceso y lista de privilegios.
-- [ ] 5.6 RED: `tests/e2e/categories.spec.ts` y `product.spec.ts`: URL directa de subcategoría, título `<Sub> - <Categoría> | MoveFit`, aviso, enlace a la categoría superior; subcategoría vacía 200 con mensaje; desconocida, categoría superior equivocada y subcategoría como categoría dan 404; la navegación muestra las subcategorías de la categoría actual; el inicio muestra solo las principales; el producto enlaza su subcategoría o no muestra etiqueta.
-- [ ] 5.7 GREEN y luego REFACTOR: `src/app/(catalog)/categorias/[slug]/[subcategoria]/page.tsx`, página de categoría, `src/app/_components/{category-nav,product-detail}.tsx`, `src/app/page.tsx` si hace falta.
-- [ ] 5.8 RED y luego GREEN (o **guarda**): en `tests/e2e/datos-en-vivo.spec.ts`, una marca, subcategoría, nombre de opción y valor nuevos almacenados con acceso privilegiado aparecen sin recompilar; eliminarlos después.
-- [ ] 5.9 [P] Actualizar `README.md` y `openspec/config.yaml`.
-- [ ] 5.10 Compuerta. Commit `feat(catalog): agregar páginas de subcategoría`.
+- [x] 5.1 **[USER]** Confirmar la respuesta del dueño: ¿alcanza un nivel de subcategoría para la indumentaria? Sin respuesta, usar un nivel y registrarlo como valor por defecto. Una respuesta distinta detiene la porción para actualizar el diseño.
+  - Valor por defecto aplicado (2026-12-29): un solo nivel (Indumentaria > Mujer, Hombre). La recomendación se presentó y no hubo respuesta explícita. **Pendiente de confirmación del dueño**; no es una decisión del usuario ni del dueño.
+- [x] 5.2 RED: `tests/db/schema.test.ts`: subcategoría de otra categoría rechazada, segundo nivel rechazado, subcategoría sin categoría rechazada, unicidad de slug entre hermanas.
+- [x] 5.3 GREEN, verificar **V7**: `supabase/migrations/*_subcategorias.sql` (quitar `products_category`; claves compuestas; permisos). Si una columna generada no puede ser destino de clave foránea, usar un trigger; si falla la incrustación mediante `products_categoria_principal`/`products_subcategoria`, unir las categorías en el adaptador.
+- [x] 5.4 RED: casos de contrato y de dominio: `CategoriaPrincipal` con subcategorías ordenadas, `subcategoria` en los productos, la lista de la categoría superior incluye los productos directos y descendientes una sola vez en orden global, la lista hija solo los propios, producto sin subcategoría. Cambiar el helper `slugs()` para que no pase filtro sin slug; aserciones sin cambios.
+- [x] 5.5 GREEN: `src/domain/catalog/{product,record,repository}.ts`, ambos adaptadores, `scripts/catalog/store.ts` (la guarda y el reinicio incluyen subcategorías `store`; reutilización por categoría superior y slug), datos de muestra con un producto en subcategoría junto a uno directo; pruebas de acceso y lista de privilegios.
+- [x] 5.6 RED: `tests/e2e/categories.spec.ts` y `product.spec.ts`: URL directa de subcategoría, título `<Sub> - <Categoría> | MoveFit`, aviso, enlace a la categoría superior; subcategoría vacía 200 con mensaje; desconocida, categoría superior equivocada y subcategoría como categoría dan 404; la navegación muestra las subcategorías de la categoría actual; el inicio muestra solo las principales; el producto enlaza su subcategoría o no muestra etiqueta.
+- [x] 5.7 GREEN y luego REFACTOR: `src/app/(catalog)/categorias/[slug]/[subcategoria]/page.tsx`, página de categoría, `src/app/_components/{category-nav,product-detail}.tsx`, `src/app/page.tsx` si hace falta.
+- [x] 5.8 RED y luego GREEN (o **guarda**): en `tests/e2e/datos-en-vivo.spec.ts`, una marca, subcategoría, nombre de opción y valor nuevos almacenados con acceso privilegiado aparecen sin recompilar; eliminarlos después.
+- [x] 5.9 [P] Actualizar `README.md` y `openspec/config.yaml`.
+- [x] 5.10 Compuerta. Commit `feat(catalog): agregar páginas de subcategoría`.
+  - Compuerta aprobada. Pendiente: el commit del usuario.
 
 ## Fase 6: Porción 5a - Almacenamiento de imágenes, adaptador, ruta
 

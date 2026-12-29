@@ -9,6 +9,7 @@ function productWith(...variants: [number, Availability][]) {
     name: "Remera",
     description: "Remera de muestra.",
     category: { slug: "indumentaria", name: "Indumentaria" },
+    subcategoria: null,
     marca: null,
     optionNames: ["Talle"],
     variants: variants.map(([price, availability], index) => ({

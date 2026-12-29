@@ -30,6 +30,46 @@ test("muestra un precio nuevo sin recompilar", async ({ page }) => {
   await expect(price).toHaveText("$ 12.345,00");
 });
 
+// Las filas son de origen "sample", así la restauración las borra.
+test("muestra valores nuevos guardados solo como datos", async ({ page }) => {
+  const nav = page.getByRole("navigation", { name: "Secciones de Accesorios" });
+  await page.goto("/categorias/accesorios");
+  await expect(nav).toHaveCount(0);
+
+  await sql.begin(async (tx) => {
+    const [marca] = await tx`
+      insert into public.marcas (nombre, origen)
+      values ('Test fixture marca viva', 'sample') returning id`;
+    const [subcategoria] = await tx`
+      insert into public.categories (slug, name, origin, padre_id)
+      select 'test-fixture-viva', 'Test fixture sección', 'sample', id
+      from public.categories where slug = 'accesorios' and padre_id is null
+      returning id`;
+    const [product] = await tx`
+      update public.products
+      set marca_id = ${marca!.id}, subcategoria_id = ${subcategoria!.id},
+        option_names = '{Material}'
+      where slug = 'botella' returning id`;
+    await tx`
+      update public.variants set option_values = '{Acero}'
+      where product_id = ${product!.id}`;
+  });
+
+  await page.reload();
+  await nav.getByRole("link", { name: "Test fixture sección" }).click();
+  await expect(page).toHaveURL("/categorias/accesorios/test-fixture-viva");
+  await page.getByRole("link", { name: "Botella de muestra" }).click();
+
+  const main = page.getByRole("main");
+  await expect(main).toContainText("Test fixture marca viva");
+  await expect(
+    main.getByRole("link", { name: "Test fixture sección" }),
+  ).toBeVisible();
+  await expect(
+    main.getByRole("group", { name: "Material" }).getByRole("link"),
+  ).toHaveText(["Acero"]);
+});
+
 test("deja de mostrar un producto archivado", async ({ page }) => {
   const names = page.getByRole("main").getByRole("heading", { level: 2 });
   await page.goto("/productos");

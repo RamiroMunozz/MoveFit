@@ -2,7 +2,7 @@
 
 **Modo**: TDD estricto (`npm test`, Vitest)
 **Entrega**: commits ordenados en `desarrollo` (stacked-to-main), `exception-ok` para la porción 2a. La porción 1 está confirmada como `5adb652`, `9ce3220` y `de919ef`. El agente no hizo ningún commit.
-**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10 (porción 2b en `2266134`), 4.1 a 4.7 (porción 3, sin confirmar). **Pendiente**: el commit del usuario para la porción 3; `npm ci` y compilación con Docker detenido (1.17, 3.8). **Siguiente**: porción 4 (5.1).
+**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10 (porción 2b en `2266134`), 4.1 a 4.7 (porción 3 en `74a2eda`), 5.1 a 5.10 (porción 4, sin confirmar). **Pendiente**: el commit del usuario para la porción 4; `npm ci` y compilación con Docker detenido (1.17, 3.8). **Siguiente**: porción 5a (6.1).
 
 ## V0 (tarea 1.2): aprobada
 
@@ -279,3 +279,53 @@ Refactor: el marcado de la marca quedó en un solo componente, `src/app/_compone
 ### Tamaño
 
 557 líneas propias cambiadas (estimación: 180), sin contar estos artefactos; la mayoría son pruebas. `size:exception` aceptada (`exception-ok`).
+
+## Porción 4: Subcategorías (tareas 5.1 a 5.10)
+
+**5.1**: valor por defecto aplicado, un solo nivel (Indumentaria > Mujer, Hombre). La recomendación se presentó y no hubo respuesta explícita. Pendiente de confirmación del dueño.
+
+Red de seguridad antes de los cambios: `npm test` 189/189, `test:db` 171/171, `test:e2e` 70/70.
+
+### TDD Cycle Evidence
+
+| Tarea | Archivo de prueba | RED | GREEN | Triangulación y notas |
+|-------|-------------------|-----|-------|-----------------------|
+| 5.1 | ninguno | Omitido: decisión | n/a | |
+| 5.2 esquema | `tests/db/schema.test.ts` | 12 fallaron, faltaban `padre_id` y las restricciones nuevas | Con 5.3 | Segundo nivel, otra categoría, sin categoría, slug entre hermanas y entre categorías |
+| 5.3 migración, V7 | `tests/db/{schema,access}.test.ts` | (RED de 5.2) | 134/134 | Estado permisivo sobre `categories`: 8 negativas fallaron |
+| 5.4 contrato y dominio | contrato, dominio, adaptadores, escritor, reinicio | 15 fallaron en `npm test`, 29 en `test:db` | Con 5.5 | El helper `slugs()` ya no pasa filtro sin slug |
+| 5.5 adaptadores y escritor | los de 5.4 | (RED de 5.4); luego 1 y 1 fallaron | `npm test` 199/199, `test:db` 202/202 | Guardas: subcategoría store vacía, reinicio, vaciado con producto store |
+| 5.6 navegador | `tests/e2e/{categories,product}.spec.ts` | 5 fallaron | Con 5.7 | Guardas: los cuatro 404 y el producto sin subcategoría |
+| 5.7 página y navegación | los de 5.6 | (RED de 5.6) | `test:e2e` 81/81 | No hizo falta refactorizar |
+| 5.8 datos en vivo | `tests/e2e/datos-en-vivo.spec.ts` | 1 falló: sin navegación de subcategorías | Con 5.7 | Marca, subcategoría, opción y valor nuevos |
+| 5.9 documentación | ninguno | Omitido: documentación | n/a | |
+
+Las pruebas detectaron dos defectos antes del cierre: la limpieza de categorías sobrantes de `db:seed` también alcanzaba a las subcategorías (solo la clave foránea impedía el borrado), y el adaptador en memoria no rechazaba una subcategoría desconocida en un producto oculto.
+
+### V7: aprobada, sin alternativas
+
+La columna generada `es_principal` sirve como destino de clave foránea y la incrustación mediante `products_categoria_principal` y `products_subcategoria` funciona. No hizo falta trigger ni unir categorías por nombre.
+
+### Work Unit Evidence
+
+| Evidencia | Valor |
+|-----------|-------|
+| Prueba enfocada | `npm run test:e2e`: 81 pasaron; `npm run test:db`: 202 pasaron |
+| Arnés de ejecución | Subcategoría `store` vacía insertada y comprobada: `db:reset`, `test:db` y Playwright se niegan y la fila sigue igual; `db:seed` la conserva. `db reset --version 20261229160000` y luego `npm run db:reset`: reinicia desde una base anterior. Capturas a 375 px y 1280 px sin desplazamiento horizontal |
+| Límite de reversión | La migración `*_subcategorias.sql`, la ruta `[subcategoria]`, navegación y detalle, los cambios de dominio, adaptadores, `store.ts`, datos de muestra, pruebas, README y configuración; luego `npm run db:reset` |
+
+### Compuerta
+
+`db:reset` (aplica las tres migraciones y carga), lint, typecheck, `npm test` 199/199, `test:db` 202/202, compilación y `test:e2e` 81/81. El entorno quedó en ejecución con el catálogo ficticio y sin servidores propios.
+
+### Desviaciones
+
+- La restricción única entre hermanas conserva el nombre `categories_slug_key`, así la prueba existente no cambia.
+- La prueba "rechaza una categoría que no existe" espera ahora `products_categoria_principal`, que reemplaza a `products_category`.
+- Pruebas existentes ampliadas por la forma nueva (`subcategorias`, `subcategoria`, `slugSubcategoria`) y consultas limitadas a `padre_id is null`; las aserciones no se debilitaron.
+- La navegación de subcategorías es un segundo `nav`, "Secciones de <Categoría>"; en una subcategoría la categoría superior usa `aria-current="true"` y la subcategoría `"page"`.
+- El escritor falla si un producto pide una subcategoría que no existe.
+
+### Tamaño
+
+Unas 1.250 líneas propias cambiadas (estimación: 350), sin contar estos artefactos: código y migración unas 415, pruebas unas 810, documentación 28. `size:exception` aceptada (`exception-ok`).

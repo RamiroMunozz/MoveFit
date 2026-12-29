@@ -13,6 +13,12 @@ export interface Category {
   readonly name: string;
 }
 
+/** Una categoría principal. Hay un solo nivel de subcategorías. */
+export interface CategoriaPrincipal extends Category {
+  /** En orden de visualización. */
+  readonly subcategorias: readonly Category[];
+}
+
 export interface Variant {
   /** Opaco y estable. */
   readonly id: string;
@@ -26,6 +32,8 @@ export interface Product {
   readonly name: string;
   readonly description: string;
   readonly category: Category;
+  /** Null cuando el producto está directamente en su categoría. */
+  readonly subcategoria: Category | null;
   /** Null cuando el producto no tiene marca. */
   readonly marca: string | null;
   readonly optionNames: OptionValues;
@@ -45,6 +53,7 @@ export interface ProductInput {
   readonly name: string;
   readonly description: string;
   readonly category: Category;
+  readonly subcategoria: Category | null;
   readonly marca: string | null;
   readonly optionNames: OptionValues;
   readonly variants: readonly VariantInput[];
@@ -63,11 +72,16 @@ export function createProduct(input: ProductInput): Product {
     slug: input.slug,
     name: input.name,
     description: input.description,
-    category: { slug: input.category.slug, name: input.category.name },
+    category: copyCategory(input.category),
+    subcategoria: input.subcategoria && copyCategory(input.subcategoria),
     marca: input.marca,
     optionNames: input.optionNames,
     variants: toVariants(input),
   };
+}
+
+function copyCategory({ slug, name }: Category): Category {
+  return { slug, name };
 }
 
 function toVariants(input: ProductInput): Product["variants"] {

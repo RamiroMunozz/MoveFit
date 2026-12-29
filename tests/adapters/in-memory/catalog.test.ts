@@ -18,6 +18,7 @@ describe("createInMemoryCatalog", () => {
           name: "Orphan",
           description: "No category.",
           categorySlug: "missing",
+          slugSubcategoria: null,
           marca: null,
           status: "published",
           optionNames: [],
@@ -27,5 +28,29 @@ describe("createInMemoryCatalog", () => {
     } as const;
 
     expect(() => createInMemoryCatalog(seed)).toThrow("categoría desconocida");
+  });
+
+  it("rechaza un producto cuya subcategoría no es de su categoría", () => {
+    const seed = {
+      origin: "sample",
+      categories: [{ slug: "shoes", name: "Shoes", subcategorias: [] }],
+      products: [
+        {
+          slug: "orphan",
+          name: "Orphan",
+          description: "No subcategory.",
+          categorySlug: "shoes",
+          slugSubcategoria: "missing",
+          marca: null,
+          status: "published",
+          optionNames: [],
+          variants: [],
+        },
+      ],
+    } as const;
+
+    expect(() => createInMemoryCatalog(seed)).toThrow(
+      "subcategoría desconocida",
+    );
   });
 });

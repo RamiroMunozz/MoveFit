@@ -21,6 +21,10 @@ function row(slug: string, price = 250000) {
     description: "A fictional product.",
     option_names: ["Size"],
     category: { slug: "shoes", name: "Shoes" },
+    subcategoria: { slug: "running", name: "Running" } as {
+      slug: string;
+      name: string;
+    } | null,
     marca: { nombre: "Fixture brand" } as { nombre: string } | null,
     variants: [
       { id: `${slug}-s`, option_values: ["S"], price_centavos: price, in_stock: true },
@@ -39,6 +43,7 @@ describe("mapeo de filas", () => {
       description: "A fictional product.",
       category: { slug: "shoes", name: "Shoes" },
       marca: "Fixture brand",
+      subcategoria: { slug: "running", name: "Running" },
       optionNames: ["Size"],
       variants: [
         { id: "tee-s", optionValues: ["S"], price: 250000, availability: "available" },
@@ -51,6 +56,39 @@ describe("mapeo de filas", () => {
     const catalog = catalogAnswering([{ ...row("tee"), marca: null }]);
 
     expect((await catalog.getProductBySlug("tee"))?.marca).toBeNull();
+  });
+
+  it("deja la subcategoría en null cuando el producto no tiene", async () => {
+    const catalog = catalogAnswering([{ ...row("tee"), subcategoria: null }]);
+
+    expect((await catalog.getProductBySlug("tee"))?.subcategoria).toBeNull();
+  });
+
+  it("anida cada subcategoría bajo su categoría, en orden", async () => {
+    const stored = (id: string, padre_id: string | null) => ({
+      id,
+      slug: id,
+      name: id,
+      padre_id,
+    });
+    const catalog = catalogAnswering([
+      stored("a", null),
+      stored("b1", "b"),
+      stored("b", null),
+      stored("b2", "b"),
+    ]);
+
+    expect(await catalog.listCategories()).toEqual([
+      { slug: "a", name: "a", subcategorias: [] },
+      {
+        slug: "b",
+        name: "b",
+        subcategorias: [
+          { slug: "b1", name: "b1" },
+          { slug: "b2", name: "b2" },
+        ],
+      },
+    ]);
   });
 
   it.each([

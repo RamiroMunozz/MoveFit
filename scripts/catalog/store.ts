@@ -20,20 +20,24 @@ export function connect(databaseUrl: string): Sql {
 
 /**
  * Hasta cinco nombres de datos ingresados a mano. Las categorías principales se
- * ignoran salvo que se hayan modificado a mano. Una marca cuenta aunque ningún
- * producto la use.
+ * ignoran salvo que se hayan modificado a mano. Una subcategoría o una marca
+ * cuentan aunque ningún producto las use.
  */
 export async function handEnteredNames(sql: Queryable): Promise<string[]> {
   const products = await sql`
     select name from public.products where origin = 'store'
     order by name limit 5`;
+  // to_jsonb no exige la columna: el reinicio también lee bases anteriores a
+  // la migración de subcategorías.
   const categories = await sql`
-    select slug, name, position from public.categories where origin = 'store'
+    select slug, name, position, to_jsonb(c) ->> 'padre_id' as padre_id
+    from public.categories c where origin = 'store'
     order by name`;
   const changed = categories.filter(
     (row) =>
       !TOP_CATEGORIES.some(
         (top) =>
+          row.padre_id === null &&
           top.slug === row.slug &&
           top.name === row.name &&
           top.position === row.position,
@@ -74,17 +78,28 @@ export async function assertOnlyDisposableData(sql: Queryable): Promise<void> {
   }
 }
 
-/** Agrega el seed. Una categoría ya guardada se deja como está. */
+/**
+ * Agrega el seed. Una categoría o subcategoría ya guardada, identificada por su
+ * categoría superior y su slug, se deja como está.
+ */
 async function insertSeed(
   sql: postgres.TransactionSql,
   seed: CatalogSeed,
 ): Promise<void> {
-  for (const [position, { slug, name }] of seed.categories.entries()) {
+  for (const [position, category] of seed.categories.entries()) {
+    const { slug, name, subcategorias } = category;
     const isTop = TOP_CATEGORIES.some((top) => top.slug === slug);
     await sql`
       insert into public.categories (slug, name, position, origin)
       values (${slug}, ${name}, ${position}, ${isTop ? "store" : seed.origin})
-      on conflict (slug) do nothing`;
+      on conflict (padre_id, slug) do nothing`;
+    for (const [childPosition, child] of subcategorias.entries()) {
+      await sql`
+        insert into public.categories (slug, name, position, origin, padre_id)
+        select ${child.slug}, ${child.name}, ${childPosition}, ${seed.origin}, id
+        from public.categories where slug = ${slug} and padre_id is null
+        on conflict (padre_id, slug) do nothing`;
+    }
   }
   for (const [position, product] of seed.products.entries()) {
     await insertProduct(sql, product, position, seed.origin);
@@ -98,14 +113,17 @@ async function insertProduct(
   origin: CatalogSeed["origin"],
 ): Promise<void> {
   const marcaId = await buscarOAgregarMarca(sql, product.marca, origin);
+  const subcategoriaId = await buscarSubcategoria(sql, product);
   const [row] = await sql`
     insert into public.products
-      (slug, name, description, category_id, marca_id, status, option_names,
-       position, origin)
+      (slug, name, description, category_id, subcategoria_id, marca_id, status,
+       option_names, position, origin)
     values (
       ${product.slug}, ${product.name}, ${product.description},
-      (select id from public.categories where slug = ${product.categorySlug}),
-      ${marcaId}, ${product.status}, ${[...product.optionNames]}, ${position}, ${origin})
+      (select id from public.categories
+       where slug = ${product.categorySlug} and padre_id is null),
+      ${subcategoriaId}, ${marcaId}, ${product.status},
+      ${[...product.optionNames]}, ${position}, ${origin})
     returning id`;
   for (const [variantPosition, variant] of product.variants.entries()) {
     await sql`
@@ -117,6 +135,25 @@ async function insertProduct(
         ${String(variant.priceCentavos)}::numeric, ${variant.stock},
         ${variant.isActive}, ${variantPosition})`;
   }
+}
+
+/** Falla en vez de guardar el producto sin la subcategoría que pide. */
+async function buscarSubcategoria(
+  sql: postgres.TransactionSql,
+  { slug, categorySlug, slugSubcategoria }: ProductRecord,
+): Promise<string | null> {
+  if (slugSubcategoria === null) return null;
+  const [row] = await sql`
+    select s.id from public.categories s
+    join public.categories c on c.id = s.padre_id
+    where c.slug = ${categorySlug} and s.slug = ${slugSubcategoria}`;
+  if (!row) {
+    throw new Error(
+      `El producto "${slug}" necesita una subcategoría que no existe: ` +
+        `${categorySlug}/${slugSubcategoria}.`,
+    );
+  }
+  return row.id as string;
 }
 
 /**
@@ -149,15 +186,18 @@ export async function replaceCatalog(
   await sql.begin(async (tx) => {
     await assertOnlyDisposableData(tx);
     await tx`delete from public.products where origin <> 'store'`;
-    await tx`delete from public.categories where slug <> all(${kept})`;
+    // La guarda ya descartó que haya subcategorías store.
+    await tx`
+      delete from public.categories
+      where padre_id is not null or slug <> all(${kept})`;
     await tx`delete from public.marcas where origen <> 'store'`;
     await insertSeed(tx, seed);
   });
 }
 
 /**
- * Reemplaza los datos de muestra por el seed y agrega las categorías y marcas
- * faltantes.
+ * Reemplaza los datos de muestra por el seed y agrega las categorías,
+ * subcategorías y marcas faltantes.
  * Las filas que no son de muestra nunca se borran ni se modifican.
  */
 export async function seedCatalog(sql: Sql, seed: CatalogSeed): Promise<void> {
@@ -175,12 +215,20 @@ export async function seedCatalog(sql: Sql, seed: CatalogSeed): Promise<void> {
       );
     }
     await tx`delete from public.products where origin = 'sample'`;
+    // Una subcategoría de muestra que otro producto usa se conserva.
+    await tx`
+      delete from public.categories c
+      where c.origin = 'sample' and c.padre_id is not null
+        and not exists
+          (select 1 from public.products p where p.subcategoria_id = c.id)`;
     // Restos de una ejecución de pruebas interrumpida.
     await tx`
       delete from public.categories c
-      where c.origin = 'sample' and c.slug <> all(${kept})
+      where c.origin = 'sample' and c.padre_id is null and c.slug <> all(${kept})
         and not exists
-          (select 1 from public.products p where p.category_id = c.id)`;
+          (select 1 from public.products p where p.category_id = c.id)
+        and not exists
+          (select 1 from public.categories h where h.padre_id = c.id)`;
     // Una marca de muestra que otro producto usa se conserva.
     await tx`
       delete from public.marcas m

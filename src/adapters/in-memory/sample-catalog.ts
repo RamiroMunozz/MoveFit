@@ -15,9 +15,17 @@ function variant(
 export const sampleCatalog: CatalogSeed = {
   origin: "sample",
   categories: [
-    { slug: "suplementos", name: "Suplementos" },
-    { slug: "indumentaria", name: "Indumentaria" },
-    { slug: "accesorios", name: "Accesorios" },
+    { slug: "suplementos", name: "Suplementos", subcategorias: [] },
+    {
+      slug: "indumentaria",
+      name: "Indumentaria",
+      subcategorias: [
+        { slug: "mujer", name: "Mujer" },
+        // Sin productos: muestra una página de subcategoría vacía.
+        { slug: "hombre", name: "Hombre" },
+      ],
+    },
+    { slug: "accesorios", name: "Accesorios", subcategorias: [] },
   ],
   products: [
     {
@@ -26,6 +34,7 @@ export const sampleCatalog: CatalogSeed = {
       description:
         "Producto de muestra: polvo en envase, con opciones de sabor y peso. No es un artículo real.",
       categorySlug: "suplementos",
+      slugSubcategoria: null,
       marca: "Velquira",
       status: "published",
       optionNames: ["Sabor", "Peso"],
@@ -42,6 +51,7 @@ export const sampleCatalog: CatalogSeed = {
       description:
         "Producto de muestra: barra envasada, en dos sabores. No es un artículo real.",
       categorySlug: "suplementos",
+      slugSubcategoria: null,
       marca: "Velquira",
       status: "published",
       optionNames: ["Sabor"],
@@ -56,6 +66,7 @@ export const sampleCatalog: CatalogSeed = {
       description:
         "Producto de muestra: remera lisa, con opciones de talle y color. No es un artículo real.",
       categorySlug: "indumentaria",
+      slugSubcategoria: null,
       marca: "Zolvenda",
       status: "published",
       optionNames: ["Talle", "Color"],
@@ -73,6 +84,7 @@ export const sampleCatalog: CatalogSeed = {
       description:
         "Producto de muestra: calza lisa, con opciones de talle. No es un artículo real.",
       categorySlug: "indumentaria",
+      slugSubcategoria: "mujer",
       marca: "Zolvenda",
       status: "published",
       optionNames: ["Talle"],
@@ -87,6 +99,7 @@ export const sampleCatalog: CatalogSeed = {
       description:
         "Producto de muestra: botella reutilizable. No es un artículo real.",
       categorySlug: "accesorios",
+      slugSubcategoria: null,
       marca: null,
       status: "published",
       optionNames: [],
@@ -98,6 +111,7 @@ export const sampleCatalog: CatalogSeed = {
       description:
         "Producto de muestra: banda elástica, con opciones de largo. No es un artículo real.",
       categorySlug: "accesorios",
+      slugSubcategoria: null,
       marca: null,
       status: "published",
       optionNames: ["Largo"],
@@ -112,6 +126,7 @@ export const sampleCatalog: CatalogSeed = {
       description:
         "Producto de muestra: mochila todavía sin publicar. No es un artículo real.",
       categorySlug: "accesorios",
+      slugSubcategoria: null,
       marca: null,
       status: "draft",
       optionNames: [],

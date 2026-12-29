@@ -51,6 +51,28 @@ test.describe("detalle de producto", () => {
     await expect(page.locator("h1 + p")).toHaveText("Marca: Velquira");
   });
 
+  test("enlaza la subcategoría del producto", async ({ page }) => {
+    await page.goto("/productos/calza");
+    const links = page.getByRole("main").getByRole("navigation").getByRole("link");
+
+    await expect(links).toHaveText([
+      "Todos los productos",
+      "Indumentaria",
+      "Mujer",
+    ]);
+    await links.last().click();
+    await expect(page).toHaveURL("/categorias/indumentaria/mujer");
+  });
+
+  // Guarda: sin subcategoría no queda un enlace vacío.
+  test("sin subcategoría, enlaza solo su categoría", async ({ page }) => {
+    await page.goto("/productos/remera");
+
+    await expect(
+      page.getByRole("main").getByRole("navigation").getByRole("listitem"),
+    ).toHaveText(["Todos los productos", "Indumentaria"]);
+  });
+
   test("sin marca, no muestra la etiqueta ni deja un hueco", async ({
     page,
   }) => {

@@ -245,8 +245,109 @@ describe("slugs y categorías", () => {
   it("rechaza una categoría que no existe", async () => {
     await expectRejected(
       insertProduct({ categoryId: randomUUID() }),
-      "products_category",
+      "products_categoria_principal",
     );
+  });
+});
+
+describe("subcategorías", () => {
+  async function insertSubcategory(padre: string, slug = uniqueSlug()) {
+    const [row] = await sql`
+      insert into public.categories (slug, name, padre_id)
+      values (${slug}, 'Test fixture category', ${padre})
+      returning id`;
+    return row!.id as string;
+  }
+
+  const assign = (category: string | null, subcategoria: string | null) => sql`
+    insert into public.products (name, category_id, subcategoria_id)
+    values ('Test fixture product', ${category}, ${subcategoria})`;
+
+  it("acepta un producto en una subcategoría de su categoría", async () => {
+    const padre = await insertCategory();
+
+    await expect(
+      assign(padre, await insertSubcategory(padre)),
+    ).resolves.toHaveProperty("count", 1);
+  });
+
+  it("rechaza una subcategoría de otra categoría", async () => {
+    const ajena = await insertSubcategory(await insertCategory());
+
+    await expectRejected(
+      assign(await insertCategory(), ajena),
+      "products_subcategoria",
+    );
+  });
+
+  it("rechaza una categoría principal como subcategoría", async () => {
+    await expectRejected(
+      assign(await insertCategory(), await insertCategory()),
+      "products_subcategoria",
+    );
+  });
+
+  it("rechaza una subcategoría como categoría del producto", async () => {
+    const hija = await insertSubcategory(await insertCategory());
+
+    await expectRejected(assign(hija, null), "products_categoria_principal");
+  });
+
+  it("rechaza una subcategoría sin categoría", async () => {
+    const hija = await insertSubcategory(await insertCategory());
+
+    await expectRejected(
+      assign(null, hija),
+      "products_subcategoria_con_categoria",
+    );
+  });
+
+  it("rechaza un segundo nivel", async () => {
+    const hija = await insertSubcategory(await insertCategory());
+
+    await expectRejected(insertSubcategory(hija), "categorias_un_nivel");
+  });
+
+  it("rechaza que una categoría con subcategorías pase a ser una", async () => {
+    const padre = await insertCategory();
+    await insertSubcategory(padre);
+    const otra = await insertCategory();
+
+    await expectRejected(
+      sql`update public.categories set padre_id = ${otra} where id = ${padre}`,
+      "categorias_un_nivel",
+    );
+  });
+
+  it("no permite esquivar el límite de un nivel", async () => {
+    const hija = await insertSubcategory(await insertCategory());
+
+    await expectRejected(
+      sql`
+        insert into public.categories (slug, name, padre_id, padre_es_principal)
+        values (${uniqueSlug()}, 'Test fixture category', ${hija}, false)`,
+      "categorias_padre_es_principal",
+    );
+  });
+
+  it("rechaza un slug repetido entre subcategorías hermanas", async () => {
+    const padre = await insertCategory();
+    const slug = uniqueSlug();
+    await insertSubcategory(padre, slug);
+
+    await expectRejected(
+      insertSubcategory(padre, slug),
+      "categories_slug_key",
+    );
+  });
+
+  it("acepta el mismo slug bajo otra categoría", async () => {
+    const slug = uniqueSlug();
+    await insertSubcategory(await insertCategory(), slug);
+
+    await expect(
+      insertSubcategory(await insertCategory(), slug),
+    ).resolves.toEqual(expect.any(String));
   });
 });
 
@@ -434,7 +535,7 @@ describe("categorías principales", () => {
   it("vienen con la migración y coinciden con el catálogo de muestra", async () => {
     const rows = await sql`
       select slug, name, position, origin from public.categories
-      where name not like 'Test fixture%'
+      where name not like 'Test fixture%' and padre_id is null
       order by position, id`;
 
     expect([...rows]).toEqual(
@@ -453,9 +554,12 @@ describe("categorías principales", () => {
 describe("privilegios", () => {
   // Todo lo que anon puede hacer en el esquema public, columna por columna.
   const ANON = [
-    ...["id", "name", "position", "slug"].map((c) => `SELECT categories.${c}`),
+    ...["es_principal", "id", "name", "padre_id", "position", "slug"].map(
+      (c) => `SELECT categories.${c}`,
+    ),
     ...["id", "nombre"].map((c) => `SELECT marcas.${c}`),
     ...[
+      "categoria_es_principal",
       "category_id",
       "description",
       "id",
@@ -465,6 +569,7 @@ describe("privilegios", () => {
       "origin",
       "position",
       "slug",
+      "subcategoria_id",
     ].map((c) => `SELECT products.${c}`),
     ...[
       "id",

@@ -78,13 +78,15 @@ queda fuera de la aplicación.
 `npm run db:seed` escribe el catálogo de muestra ficticio. Reemplaza solo las
 filas cuyo origen es `sample`, agrega las categorías principales que falten y deja
 las demás filas como están. Si ya hay una marca con el mismo nombre, sin
-distinguir mayúsculas, la usa sin modificarla. Si una fila que no es de muestra ya
+distinguir mayúsculas, o una subcategoría con el mismo slug en la misma categoría,
+la usa sin modificarla. Una marca o subcategoría de muestra que usa otro producto
+se conserva. Si una fila que no es de muestra ya
 usa uno de sus slugs de producto, no cambia nada e indica cuál.
 
 `npm run test:db` y `npm run test:e2e` usan la misma base de datos. Antes de
 tocar nada se detienen si encuentran datos ingresados a mano (un producto
-`store`, una marca `store` aunque ningún producto la use, una categoría agregada o
-una categoría principal modificada) o productos demo, y no cambian nada. En caso
+`store`, una marca o subcategoría `store` aunque ningún producto la use, una
+categoría agregada o una categoría principal modificada) o productos demo, y no cambian nada. En caso
 contrario **borran todo el catálogo** (incluidas las filas `sample`), se
 ejecutan y vuelven a cargar el catálogo ficticio. Las ediciones hechas a mano en
 filas `sample` se pierden.
@@ -96,7 +98,7 @@ migraciones y carga el catálogo ficticio. Antes verifica los datos:
 | Qué encuentra | `npm run db:reset` |
 |---------------|--------------------|
 | Ningún dato ingresado a mano, o ninguna tabla del catálogo | Reinicia |
-| Productos o marcas `store`, categorías agregadas o categorías principales modificadas | Se niega y enumera hasta cinco nombres |
+| Productos, marcas o subcategorías `store`, categorías agregadas o categorías principales modificadas | Se niega y enumera hasta cinco nombres |
 | La base no responde, la verificación falla o `SUPABASE_DB_URL` no es la base `postgres` del puerto 54322 | Se niega: no puede descartar datos ingresados a mano |
 
 `npm run db:reset -- --borrar-datos-store` omite la verificación y **borra también
@@ -116,6 +118,11 @@ Una marca es una fila de `marcas` (`nombre`, único sin distinguir mayúsculas) 
 producto la indica en `products.marca_id`, que es opcional. La tarjeta y el
 detalle muestran su nombre; sin marca no muestran nada.
 
+Una subcategoría es una fila de `categories` con `padre_id`; hay un solo nivel. Su
+slug es único entre las subcategorías de la misma categoría. Un producto indica su
+categoría principal en `category_id` y, si tiene, la subcategoría en
+`subcategoria_id`; la base rechaza la subcategoría de otra categoría.
+
 Una tabla nueva en `public` recibe los permisos por defecto de Supabase.
 Revóquelos, habilite la seguridad por filas y conceda solo lo que necesitan los
 visitantes; de lo contrario `npm run test:db` falla.
@@ -129,9 +136,13 @@ La CLI de Supabase informa datos de uso salvo que se desactive con
 |-----|--------|
 | `/` | Inicio, con enlaces al catálogo |
 | `/productos` | Todos los productos publicados |
-| `/categorias/<slug>` | Una categoría: `suplementos`, `indumentaria` o `accesorios` |
+| `/categorias/<slug>` | Una categoría, con los productos de sus subcategorías: `suplementos`, `indumentaria` o `accesorios` |
+| `/categorias/<slug>/<subcategoria>` | Los productos de una subcategoría, por ejemplo `indumentaria/mujer` |
 | `/productos/<slug>` | Detalle del producto; `?variante=<id>` selecciona una variante |
 
+La navegación muestra las categorías principales y, en una categoría, sus
+subcategorías; la página de inicio, solo las principales. Una subcategoría sin
+productos muestra un mensaje; una desconocida o bajo otra categoría responde 404.
 Los productos desconocidos y los no publicados responden 404. Las páginas del
 catálogo se renderizan en cada solicitud, así que un cambio en la base de datos
 aparece sin recompilar. Los valores de opción son enlaces, así

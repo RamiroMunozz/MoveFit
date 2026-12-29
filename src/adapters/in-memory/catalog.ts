@@ -16,10 +16,15 @@ export function createInMemoryCatalog(seed: CatalogSeed): CatalogRepository {
     async listCategories() {
       return seed.categories;
     },
-    async listProducts({ categorySlug } = {}) {
-      return categorySlug === undefined
-        ? products
-        : products.filter((p) => p.category.slug === categorySlug);
+    async listProducts(filter) {
+      if (filter === undefined) return products;
+      const { categorySlug, slugSubcategoria } = filter;
+      return products.filter(
+        (p) =>
+          p.category.slug === categorySlug &&
+          (slugSubcategoria === undefined ||
+            p.subcategoria?.slug === slugSubcategoria),
+      );
     },
     async getProductBySlug(slug) {
       return products.find((p) => p.slug === slug) ?? null;

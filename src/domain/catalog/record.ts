@@ -1,7 +1,7 @@
 // Datos internos de una fuente. Los registros nunca se pasan a un componente.
 import {
   createProduct,
-  type Category,
+  type CategoriaPrincipal,
   type OptionValues,
   type Product,
 } from "./product";
@@ -21,6 +21,8 @@ export interface ProductRecord {
   readonly name: string;
   readonly description: string;
   readonly categorySlug: string;
+  /** Una subcategoría de la categoría anterior, o null. */
+  readonly slugSubcategoria: string | null;
   /** El nombre de la marca, o null. */
   readonly marca: string | null;
   readonly status: ProductStatus;
@@ -33,7 +35,7 @@ export type DataOrigin = "store" | "sample" | "demo";
 
 export interface CatalogSeed {
   readonly origin: DataOrigin;
-  readonly categories: readonly Category[];
+  readonly categories: readonly CategoriaPrincipal[];
   readonly products: readonly ProductRecord[];
 }
 
@@ -43,8 +45,19 @@ export interface CatalogSeed {
  */
 export function publishProduct(
   record: ProductRecord,
-  category: Category,
+  category: CategoriaPrincipal,
 ): Product | null {
+  // Se verifica aunque el registro no sea visible: es un dato mal formado.
+  const subcategoria =
+    record.slugSubcategoria === null
+      ? null
+      : category.subcategorias.find((c) => c.slug === record.slugSubcategoria);
+  if (subcategoria === undefined) {
+    throw new Error(
+      `El producto "${record.slug}" tiene una subcategoría desconocida.`,
+    );
+  }
+
   const active = record.variants.filter((variant) => variant.isActive);
   if (record.status !== "published" || active.length === 0) {
     return null;
@@ -55,6 +68,7 @@ export function publishProduct(
     name: record.name,
     description: record.description,
     category,
+    subcategoria,
     marca: record.marca,
     optionNames: record.optionNames,
     variants: active.map((variant) => ({

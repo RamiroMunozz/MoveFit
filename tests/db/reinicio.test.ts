@@ -72,6 +72,25 @@ describe("el estado que ve el reinicio", () => {
     ).resolves.toEqual({ tipo: "sin-datos-store" });
   });
 
+  it("nombra una subcategoría ingresada a mano sin productos", async () => {
+    await sql`
+      insert into public.categories (slug, name, padre_id)
+      select 'test-fixture-sub', 'Test fixture sub', id from public.categories
+      where slug = 'accesorios' and padre_id is null`;
+
+    await expect(leerEstadoReinicio(env)).resolves.toEqual({
+      tipo: "datos-store",
+      nombres: ["Test fixture sub"],
+    });
+  });
+
+  // Una base anterior a la migración de subcategorías también se puede reiniciar.
+  it("lee el estado de una base que todavía no tiene subcategorías", async () => {
+    await expect(
+      estadoCon(["alter table public.categories rename column padre_id to otra"]),
+    ).resolves.toEqual({ tipo: "sin-datos-store" });
+  });
+
   it("reconoce una base sin las tablas del catálogo", async () => {
     await expect(
       estadoCon([
@@ -110,6 +129,31 @@ describe("el reinicio sobre una base con una marca ingresada a mano", () => {
     const [row] = await sql`
       select count(*)::int as total from public.marcas
       where nombre = 'Test fixture store marca'`;
+    expect(row?.total).toBe(1);
+  });
+});
+
+describe("el reinicio sobre una base con una subcategoría ingresada a mano", () => {
+  it("se niega, no ejecuta nada y la subcategoría sobrevive", async () => {
+    await sql`
+      insert into public.categories (slug, name, padre_id)
+      select 'test-fixture-sub', 'Test fixture sub', id from public.categories
+      where slug = 'accesorios' and padre_id is null`;
+    const ejecutarReinicio = vi.fn(async () => {});
+
+    await expect(
+      reiniciar([], {
+        cargarEntorno: () => env,
+        leerEstado: leerEstadoReinicio,
+        ejecutarReinicio,
+        cargarCatalogo: async () => {},
+      }),
+    ).rejects.toThrow("Test fixture sub");
+
+    expect(ejecutarReinicio).not.toHaveBeenCalled();
+    const [row] = await sql`
+      select count(*)::int as total from public.categories
+      where slug = 'test-fixture-sub'`;
     expect(row?.total).toBe(1);
   });
 });

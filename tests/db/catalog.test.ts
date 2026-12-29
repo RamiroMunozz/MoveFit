@@ -94,6 +94,61 @@ async function refusal(): Promise<string> {
   throw new Error("Se esperaba que la protección se negara.");
 }
 
+function addSubcategory(
+  padre: string,
+  slug: string,
+  name: string,
+  position: number,
+  origin = "store",
+) {
+  return sql`
+    insert into public.categories (slug, name, position, origin, padre_id)
+    select ${slug}, ${name}, ${position}, ${origin}, id from public.categories
+    where slug = ${padre} and padre_id is null`;
+}
+
+// removeFixtures no reconoce todos estos nombres.
+async function removeStoreSubcategories() {
+  await sql`delete from public.products where name like 'Test fixture%'`;
+  await sql`
+    update public.products set subcategoria_id = null
+    where subcategoria_id in (select id from public.categories
+      where padre_id is not null and origin = 'store')`;
+  await sql`
+    delete from public.categories
+    where padre_id is not null and origin = 'store'`;
+}
+
+/** Asigna una subcategoría guardada, y su categoría, a un producto. */
+function useSubcategory(product: string, padre: string, slug: string) {
+  return sql`
+    update public.products p
+    set category_id = s.padre_id, subcategoria_id = s.id
+    from public.categories s
+    join public.categories c on c.id = s.padre_id
+    where p.name = ${product} and c.slug = ${padre} and s.slug = ${slug}`;
+}
+
+/** Categoría, slug, nombre, posición y origen de cada subcategoría. */
+async function subcategorias() {
+  const rows = await sql`
+    select c.slug as padre, s.slug, s.name, s.position, s.origin
+    from public.categories s
+    join public.categories c on c.id = s.padre_id
+    order by c.position, s.position, s.id`;
+  return rows.map((r) => [r.padre, r.slug, r.name, r.position, r.origin]);
+}
+
+/** Cada producto en una subcategoría, con el origen de esta. */
+async function productSubcategories() {
+  const rows = await sql`
+    select p.slug, s.slug as subcategoria, s.origin
+    from public.products p
+    join public.categories s on s.id = p.subcategoria_id
+    order by p.position, p.id`;
+  return rows.map((row) => [row.slug, row.subcategoria, row.origin]);
+}
+
 /** El catálogo de muestra con un producto más, que la base rechaza. */
 const brokenSeed: CatalogSeed = {
   ...sampleCatalog,
@@ -122,7 +177,8 @@ describe("el escritor del catálogo", () => {
 
   it("escribe el catálogo de muestra, con las categorías principales como filas store", async () => {
     const rows = await sql`
-      select slug, position, origin from public.categories order by position`;
+      select slug, position, origin from public.categories
+      where padre_id is null order by position`;
     const [counts] = await sql`
       select count(*)::int as products,
         count(*) filter (where origin = 'sample')::int as sample
@@ -164,6 +220,83 @@ describe("el escritor del catálogo", () => {
     expect(message).toContain("ingresados a mano: Test fixture store marca.");
     await expect(replaceCatalog(sql, sampleCatalog)).rejects.toThrow(message);
     await expect(setup()).rejects.toThrow(message);
+    expect(await everything()).toEqual(before);
+  });
+
+  it("escribe las subcategorías de muestra bajo su categoría y las asigna", async () => {
+    expect(await subcategorias()).toEqual([
+      ["indumentaria", "mujer", "Mujer", 0, "sample"],
+      ["indumentaria", "hombre", "Hombre", 1, "sample"],
+    ]);
+    expect(await productSubcategories()).toContainEqual([
+      "calza",
+      "mujer",
+      "sample",
+    ]);
+  });
+
+  it.each([
+    ["vacía", "indumentaria", "test-fixture-sub", "Test fixture sub", 7],
+    // Igual a una categoría principal salvo por tener una categoría superior.
+    ["que imita a una principal", "suplementos", "accesorios", "Accesorios", 2],
+  ])(
+    "se detiene ante una subcategoría ingresada a mano %s y no cambia nada",
+    async (_case, padre, slug, name, position) => {
+      try {
+        await addSubcategory(padre, slug, name, position);
+        const before = await everything();
+
+        const message = await refusal();
+
+        expect(message).toContain(`ingresados a mano: ${name}.`);
+        await expect(replaceCatalog(sql, sampleCatalog)).rejects.toThrow(message);
+        await expect(setup()).rejects.toThrow(message);
+        expect(await everything()).toEqual(before);
+      } finally {
+        await removeStoreSubcategories();
+      }
+    },
+  );
+
+  it("al vaciar, quita las subcategorías que no son store", async () => {
+    await addSubcategory("accesorios", "test-fixture-demo", "Test fixture demo", 0, "demo");
+
+    await replaceCatalog(sql, { ...sampleCatalog, products: [] });
+
+    expect((await subcategorias()).map((row) => row[1])).toEqual([
+      "mujer",
+      "hombre",
+    ]);
+    await replaceCatalog(sql, sampleCatalog);
+  });
+
+  it("al vaciar, se niega ante una subcategoría que usa un producto store", async () => {
+    try {
+      await addProduct("Test fixture store product");
+      await useSubcategory("Test fixture store product", "indumentaria", "mujer");
+      const before = await everything();
+
+      await expect(replaceCatalog(sql, sampleCatalog)).rejects.toThrow(
+        "Test fixture store product",
+      );
+
+      expect(await everything()).toEqual(before);
+    } finally {
+      await removeFixtures(sql);
+    }
+  });
+
+  it("no guarda un producto cuya subcategoría no existe", async () => {
+    const before = await everything();
+    const seed: CatalogSeed = {
+      ...sampleCatalog,
+      products: [
+        { ...sampleCatalog.products[0]!, slugSubcategoria: "test-fixture-no" },
+      ],
+    };
+
+    await expect(replaceCatalog(sql, seed)).rejects.toThrow("test-fixture-no");
+
     expect(await everything()).toEqual(before);
   });
 
@@ -273,7 +406,7 @@ async function summary() {
       (select count(*)::int from public.products where origin = 'sample')
         as sample,
       (select array_agg(slug order by position, slug) from public.categories
-        where name not like 'Test fixture%') as categories`;
+        where name not like 'Test fixture%' and padre_id is null) as categories`;
   return row;
 }
 
@@ -316,6 +449,85 @@ describe("carga del catálogo ficticio", () => {
       where product_id in
         (select id from public.products where origin = 'sample')`;
     expect(cheapest?.price).toBe(150000);
+  });
+
+  const stored = async (slug: string) => [
+    ...(await sql`
+      select * from public.categories where slug = ${slug} order by id`),
+  ];
+
+  it("no borra ni modifica una subcategoría store vacía", async () => {
+    try {
+      await addSubcategory("accesorios", "test-fixture-sub", "Test fixture sub", 7);
+      const before = await stored("test-fixture-sub");
+
+      await seedCatalog(sql, sampleCatalog);
+      await seedCatalog(sql, sampleCatalog);
+
+      expect(before).toHaveLength(1);
+      expect(await stored("test-fixture-sub")).toEqual(before);
+    } finally {
+      await removeStoreSubcategories();
+    }
+  });
+
+  it("reutiliza una subcategoría store por categoría y slug, sin modificarla", async () => {
+    try {
+      await sql`delete from public.products`;
+      await sql`delete from public.categories where padre_id is not null`;
+      await addSubcategory("indumentaria", "mujer", "Test fixture mujer", 9);
+      // El mismo slug en otra categoría no sirve.
+      await addSubcategory("accesorios", "mujer", "Test fixture otra", 8);
+      const before = await stored("mujer");
+
+      await seedCatalog(sql, sampleCatalog);
+      await seedCatalog(sql, sampleCatalog);
+
+      expect(before).toHaveLength(2);
+      expect(await stored("mujer")).toEqual(before);
+      expect(await productSubcategories()).toContainEqual([
+        "calza",
+        "mujer",
+        "store",
+      ]);
+      expect((await subcategorias()).map((row) => row[2])).not.toContain("Mujer");
+    } finally {
+      await sql`delete from public.products`;
+      await removeStoreSubcategories();
+    }
+  });
+
+  it("conserva una subcategoría de muestra que usa un producto store", async () => {
+    await addSubcategory("accesorios", "test-fixture-used", "Test fixture used", 0, "sample");
+    await addSubcategory("accesorios", "test-fixture-spare", "Test fixture spare", 1, "sample");
+    await addProduct("Test fixture store product");
+    await useSubcategory("Test fixture store product", "accesorios", "test-fixture-used");
+    const before = await stored("test-fixture-used");
+
+    await seedCatalog(sql, sampleCatalog);
+
+    expect(before).toHaveLength(1);
+    expect(await stored("test-fixture-used")).toEqual(before);
+    expect(await stored("test-fixture-spare")).toEqual([]);
+  });
+
+  // Una categoría que sobró de las pruebas no se borra si tiene subcategorías.
+  it("conserva una categoría de muestra con una subcategoría store", async () => {
+    try {
+      await sql`
+        insert into public.categories (slug, name, origin)
+        values ('test-fixture-leftover', 'Leftover of a test run', 'sample')`;
+      await addSubcategory("test-fixture-leftover", "test-fixture-sub", "Test fixture sub", 0);
+      const before = await stored("test-fixture-sub");
+
+      await seedCatalog(sql, sampleCatalog);
+
+      expect(before).toHaveLength(1);
+      expect(await stored("test-fixture-sub")).toEqual(before);
+    } finally {
+      await removeStoreSubcategories();
+      await sql`delete from public.categories where slug = 'test-fixture-leftover'`;
+    }
   });
 
   async function marcas() {

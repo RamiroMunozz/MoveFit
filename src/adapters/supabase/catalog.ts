@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   createProduct,
+  type CategoriaPrincipal,
   type Category,
   type OptionValues,
   type Product,
@@ -20,16 +21,31 @@ interface ProductRow {
   description: string;
   option_names: string[];
   category: Category;
+  subcategoria: Category | null;
   marca: { nombre: string } | null;
   variants: VariantRow[];
 }
 
-// Se nombran las columnas: la base deniega el resto, así que "*" fallaría.
-const PRODUCT_COLUMNS =
-  "slug, name, description, option_names, " +
-  "category:categories!inner(slug, name), " +
-  "marca:marcas(nombre), " +
-  "variants(id, option_values, price_centavos, in_stock)";
+interface CategoryRow {
+  id: string;
+  slug: string;
+  name: string;
+  padre_id: string | null;
+}
+
+// Se nombran las columnas: la base deniega el resto, así que "*" fallaría. Hay
+// dos claves foráneas hacia categories, así que cada una se nombra.
+function productColumns(porSubcategoria: boolean): string {
+  // Sin "inner", filtrar por la subcategoría solo la anularía en cada fila.
+  const inner = porSubcategoria ? "!inner" : "";
+  return (
+    "slug, name, description, option_names, " +
+    "category:categories!products_categoria_principal!inner(slug, name), " +
+    `subcategoria:categories!products_subcategoria${inner}(slug, name), ` +
+    "marca:marcas(nombre), " +
+    "variants(id, option_values, price_centavos, in_stock)"
+  );
+}
 
 export interface SupabaseCatalogOptions {
   readonly onInvalidProduct?: (slug: string, error: unknown) => void;
@@ -62,6 +78,7 @@ function toProduct(row: ProductRow): Product {
     name: row.name,
     description: row.description,
     category: row.category,
+    subcategoria: row.subcategoria,
     marca: row.marca?.nombre ?? null,
     optionNames: row.option_names as unknown as OptionValues,
     variants: row.variants.map((variant) => ({
@@ -73,16 +90,29 @@ function toProduct(row: ProductRow): Product {
   });
 }
 
+// Las filas llegan ordenadas, así que cada grupo conserva su orden.
+function toCategorias(rows: readonly CategoryRow[]): CategoriaPrincipal[] {
+  return rows
+    .filter((row) => row.padre_id === null)
+    .map(({ id, slug, name }) => ({
+      slug,
+      name,
+      subcategorias: rows
+        .filter((row) => row.padre_id === id)
+        .map((row) => ({ slug: row.slug, name: row.name })),
+    }));
+}
+
 export function createSupabaseCatalog(
   client: SupabaseClient,
   { onInvalidProduct = logInvalidProduct }: SupabaseCatalogOptions = {},
 ): CatalogRepository {
   const variantOrder = { referencedTable: "variants" };
   // La seguridad por filas ya oculta todo lo que los visitantes no deben ver.
-  const products = () =>
+  const products = (porSubcategoria = false) =>
     client
       .from("products")
-      .select(PRODUCT_COLUMNS)
+      .select(productColumns(porSubcategoria))
       .order("position")
       .order("id")
       .order("position", variantOrder)
@@ -90,21 +120,25 @@ export function createSupabaseCatalog(
 
   return {
     async listCategories() {
-      return unwrap<Category[]>(
+      const rows = unwrap<CategoryRow[]>(
         await client
           .from("categories")
-          .select("slug, name")
+          .select("id, slug, name, padre_id")
           .order("position")
           .order("id"),
       );
+      return toCategorias(rows);
     },
-    async listProducts({ categorySlug } = {}) {
-      const query = products();
-      const rows = unwrap<ProductRow[]>(
-        await (categorySlug === undefined
-          ? query
-          : query.eq("category.slug", categorySlug)),
-      );
+    async listProducts(filter) {
+      const { categorySlug, slugSubcategoria } = filter ?? {};
+      let query = products(slugSubcategoria !== undefined);
+      if (categorySlug !== undefined) {
+        query = query.eq("category.slug", categorySlug);
+      }
+      if (slugSubcategoria !== undefined) {
+        query = query.eq("subcategoria.slug", slugSubcategoria);
+      }
+      const rows = unwrap<ProductRow[]>(await query);
       // Una fila defectuosa no debe cerrar la tienda.
       return rows.flatMap((row) => {
         try {

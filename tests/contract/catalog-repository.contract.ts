@@ -17,6 +17,7 @@ function record(
     name: `Product ${slug}`,
     description: `Description of ${slug}.`,
     categorySlug,
+    slugSubcategoria: null,
     marca: null,
     status: "published",
     optionNames: [],
@@ -48,16 +49,35 @@ const variant = (
 const seed: CatalogSeed = {
   origin: "sample",
   categories: [
-    { slug: "shoes", name: "Shoes" },
-    { slug: "bags", name: "Bags" },
-    { slug: "empty", name: "Empty" },
+    {
+      slug: "shoes",
+      name: "Shoes",
+      subcategorias: [
+        { slug: "running", name: "Running" },
+        { slug: "casual", name: "Casual" },
+      ],
+    },
+    // Repite un slug de shoes: cada subcategoría pertenece a su categoría.
+    {
+      slug: "bags",
+      name: "Bags",
+      subcategorias: [
+        { slug: "running", name: "Running bags" },
+        { slug: "bare", name: "Bare" },
+      ],
+    },
+    { slug: "empty", name: "Empty", subcategorias: [] },
   ],
   products: [
     {
       ...record("trail", "shoes", "00000000-0000-4000-8000-000000000001"),
+      slugSubcategoria: "running",
       marca: "Fixture brand A",
     },
-    record("duffel", "bags", "00000000-0000-4000-8000-000000000002"),
+    {
+      ...record("duffel", "bags", "00000000-0000-4000-8000-000000000002"),
+      slugSubcategoria: "running",
+    },
     {
       ...record("draft", "shoes", "00000000-0000-4000-8000-000000000004"),
       status: "draft",
@@ -92,6 +112,7 @@ const seed: CatalogSeed = {
     },
     {
       ...record("tee", "shoes", "00000000-0000-4000-8000-000000000010"),
+      slugSubcategoria: "casual",
       marca: "Fixture brand B",
       optionNames: ["Size", "Color"],
       variants: [
@@ -119,8 +140,12 @@ export function describeCatalogRepository(
       catalog = await create(seed);
     });
 
-    async function slugs(categorySlug?: string) {
-      const products = await catalog.listProducts({ categorySlug });
+    async function slugs(categorySlug?: string, slugSubcategoria?: string) {
+      const products = await catalog.listProducts(
+        categorySlug === undefined
+          ? undefined
+          : { categorySlug, slugSubcategoria },
+      );
       return products.map((product) => product.slug);
     }
 
@@ -153,6 +178,7 @@ export function describeCatalogRepository(
       expect(await catalog.listCategories()).toContainEqual({
         slug: "empty",
         name: "Empty",
+        subcategorias: [],
       });
       expect(await slugs("empty")).toEqual([]);
     });
@@ -164,6 +190,41 @@ export function describeCatalogRepository(
         description: "Description of duffel.",
         category: { slug: "bags", name: "Bags" },
       });
+    });
+
+    // court no tiene subcategoría y aparece junto a los descendientes, una vez.
+    it("lista cada subcategoría solo con sus propios productos", async () => {
+      expect(await slugs("shoes", "running")).toEqual(["trail"]);
+      expect(await slugs("shoes", "casual")).toEqual(["tee"]);
+      expect(await slugs("bags", "running")).toEqual(["duffel"]);
+      expect(await slugs("bags", "bare")).toEqual([]);
+    });
+
+    it.each([
+      ["desconocida", "shoes", "sandals"],
+      ["de otra categoría", "bags", "casual"],
+    ])(
+      "no lista nada para una subcategoría %s",
+      async (_case, category, subcategoria) => {
+        expect(await slugs(category, subcategoria)).toEqual([]);
+      },
+    );
+
+    it("devuelve la subcategoría de cada producto, o null", async () => {
+      const products = await catalog.listProducts();
+
+      expect(products.map((p) => [p.slug, p.subcategoria])).toEqual([
+        ["trail", { slug: "running", name: "Running" }],
+        ["duffel", { slug: "running", name: "Running bags" }],
+        ["court", null],
+        ["tote", null],
+        ["tee", { slug: "casual", name: "Casual" }],
+      ]);
+      expect((await catalog.getProductBySlug("tee"))?.subcategoria).toEqual({
+        slug: "casual",
+        name: "Casual",
+      });
+      expect((await catalog.getProductBySlug("court"))?.subcategoria).toBeNull();
     });
 
     it("devuelve la marca de cada producto, o null cuando no tiene", async () => {
@@ -250,7 +311,10 @@ export function describeCatalogRepository(
       expect(products).toHaveLength(5);
 
       for (const category of await catalog.listCategories()) {
-        expect(keys(category)).toEqual(["name", "slug"]);
+        expect(keys(category)).toEqual(["name", "slug", "subcategorias"]);
+        for (const subcategoria of category.subcategorias) {
+          expect(keys(subcategoria)).toEqual(["name", "slug"]);
+        }
       }
       for (const product of [...products, found!]) {
         expect(keys(product)).toEqual([
@@ -260,9 +324,13 @@ export function describeCatalogRepository(
           "name",
           "optionNames",
           "slug",
+          "subcategoria",
           "variants",
         ]);
         expect(keys(product.category)).toEqual(["name", "slug"]);
+        if (product.subcategoria) {
+          expect(keys(product.subcategoria)).toEqual(["name", "slug"]);
+        }
         for (const variant of product.variants) {
           expect(keys(variant)).toEqual([
             "availability",

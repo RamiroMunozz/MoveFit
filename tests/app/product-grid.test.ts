@@ -19,6 +19,7 @@ describe("ProductGrid", () => {
       name: "Cuerda de prueba",
       description: "Solo para esta prueba.",
       category: { slug: "accesorios", name: "Accesorios" },
+      subcategoria: null,
       marca: null,
       optionNames: [],
       variants: [

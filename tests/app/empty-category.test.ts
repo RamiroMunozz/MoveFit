@@ -9,8 +9,8 @@ import { ProductGrid } from "@/app/_components/product-grid";
 const catalog = createInMemoryCatalog({
   origin: "sample",
   categories: [
-    { slug: "con-productos", name: "Con productos" },
-    { slug: "sin-publicados", name: "Sin publicados" },
+    { slug: "con-productos", name: "Con productos", subcategorias: [] },
+    { slug: "sin-publicados", name: "Sin publicados", subcategorias: [] },
   ],
   products: [
     {
@@ -18,6 +18,7 @@ const catalog = createInMemoryCatalog({
       name: "Borrador de prueba",
       description: "Solo para esta prueba.",
       categorySlug: "sin-publicados",
+      slugSubcategoria: null,
       marca: null,
       status: "draft",
       optionNames: [],
