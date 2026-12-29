@@ -153,7 +153,7 @@ Each published product MUST have a detail page with a stable URL that can be ope
 
 ### Requirement: Variant Selection
 
-For a product with options, the detail page MUST let the visitor select a value for each option, showing the option's name and only values used by active variants. Selecting a value MUST update the shown price and availability to the resulting variant. A combination that exists but has no stock MUST remain selectable and show "Sin stock".
+For a product with options, the detail page MUST let the visitor select a value for each option, showing the option's name and only values used by active variants. Selecting a value MUST update the shown price and availability to the resulting variant. A combination that exists but has no stock MUST remain selectable and show "Sin stock". An option value MAY be labeled "Sin stock" only when no active variant it can lead to is available: any variant with that value for the first option, or the variant combining it with the selected first value for the second option.
 
 #### Scenario: Selection updates price and availability
 
@@ -166,6 +166,12 @@ For a product with options, the detail page MUST let the visitor select a value 
 - GIVEN an existing variant without stock
 - WHEN the visitor selects it
 - THEN its price and "Sin stock" are shown
+
+#### Scenario: Value with stock in another combination
+
+- GIVEN a flavor without stock in the selected weight but with stock in another weight
+- WHEN the visitor views the flavor options
+- THEN that flavor is not labeled "Sin stock"
 
 ### Requirement: Initial Variant Selection
 

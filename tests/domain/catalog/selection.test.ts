@@ -175,6 +175,37 @@ describe("optionGroups", () => {
     },
   );
 
+  // Each group as [value, sold out] pairs.
+  function soldOutValues(stocked: readonly string[], selectedId: string) {
+    const product = shirt(stocked);
+
+    return optionGroups(product, selectVariant(product, selectedId)).map(
+      (group) => group.choices.map((choice) => [choice.value, choice.soldOut]),
+    );
+  }
+
+  it("does not call a first value sold out while another combination has stock", () => {
+    // "S" leads to "S / Negro", which has no stock, but "S / Azul" does.
+    expect(soldOutValues(["S-Azul", "M-Negro"], "M-Negro")[0]).toEqual([
+      ["S", false],
+      ["M", false],
+    ]);
+  });
+
+  it("calls a first value sold out when none of its combinations has stock", () => {
+    expect(soldOutValues(["M-Negro"], "M-Negro")[0]).toEqual([
+      ["S", true],
+      ["M", false],
+    ]);
+  });
+
+  it("judges a second value only with the selected first value", () => {
+    expect(soldOutValues(["S-Azul", "M-Negro"], "S-Azul")[1]).toEqual([
+      ["Negro", true],
+      ["Azul", false],
+    ]);
+  });
+
   it("offers every value of a single option", () => {
     const product = productWith(
       variant("short", "out-of-stock"),

@@ -5,6 +5,8 @@ export interface OptionChoice {
   readonly selected: boolean;
   /** The variant this value leads to, or null when it is not selectable. */
   readonly target: Variant | null;
+  /** No variant this value can still lead to has stock. */
+  readonly soldOut: boolean;
 }
 
 export interface OptionGroup {
@@ -37,11 +39,18 @@ export function optionGroups(
 ): readonly OptionGroup[] {
   return product.optionNames.map((name, option) => ({
     name,
-    choices: valuesOf(product, option).map((value) => ({
-      value,
-      selected: selected.optionValues[option] === value,
-      target: targetOf(product, selected, option, value),
-    })),
+    choices: valuesOf(product, option).map((value) => {
+      const candidates = candidatesOf(product, selected, option, value);
+
+      return {
+        value,
+        selected: selected.optionValues[option] === value,
+        target: targetOf(candidates, selected),
+        soldOut: candidates.every(
+          (variant) => variant.availability === "out-of-stock",
+        ),
+      };
+    }),
   }));
 }
 
@@ -55,21 +64,27 @@ function valuesOf(product: Product, option: number): readonly string[] {
 }
 
 /**
- * The first option is always selectable: it keeps the second value when that
- * combination exists, even without stock. The second one only combines with the
- * selected first value.
+ * The variants a value can lead to. A first value combines with any second one;
+ * a second value only combines with the selected first value.
  */
-function targetOf(
+function candidatesOf(
   product: Product,
   selected: Variant,
   option: number,
   value: string,
-): Variant | null {
-  const candidates = product.variants.filter(
+): readonly Variant[] {
+  return product.variants.filter(
     (variant) =>
       variant.optionValues[option] === value &&
       (option === 0 || variant.optionValues[0] === selected.optionValues[0]),
   );
+}
+
+/** Keeps the second value when that combination exists, even without stock. */
+function targetOf(
+  candidates: readonly Variant[],
+  selected: Variant,
+): Variant | null {
   const [first, ...rest] = candidates;
   if (!first) {
     return null;

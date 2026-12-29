@@ -38,7 +38,7 @@ export function OptionSelector({
 
 // Each choice is a link, so selecting works without JavaScript.
 function Choice({ slug, choice }: { slug: string; choice: OptionChoice }) {
-  const { value, selected, target } = choice;
+  const { value, selected, target, soldOut } = choice;
 
   if (!target) {
     return (
@@ -59,7 +59,7 @@ function Choice({ slug, choice }: { slug: string; choice: OptionChoice }) {
       className={`${CHIP} ${selected ? SELECTED : IDLE}`}
     >
       {value}
-      {target.availability === "out-of-stock" ? (
+      {soldOut ? (
         <>
           {" "}
           <span className="text-sm font-medium text-ink-muted">Sin stock</span>

@@ -182,6 +182,22 @@ test.describe("variant selection", () => {
     await expect(page).toHaveURL(`${PROTEIN}?variante=proteina-chocolate-1kg`);
   });
 
+  test("does not call a flavor sold out while another weight has stock", async ({
+    page,
+  }) => {
+    await page.goto(PROTEIN);
+
+    // Chocolate has no stock in 500 g, but it does in 1 kg.
+    await expect(
+      page.getByRole("group", { name: "Sabor" }).getByRole("link"),
+    ).toHaveText(["Vainilla", "Chocolate"]);
+
+    await option(page, "Sabor", "Chocolate").click();
+    await expect(
+      page.getByRole("group", { name: "Peso" }).getByRole("link"),
+    ).toHaveText(["500 g Sin stock", "1 kg"]);
+  });
+
   test("names each group and reports the state of its values", async ({
     page,
   }) => {

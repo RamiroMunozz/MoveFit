@@ -148,3 +148,14 @@ Work unit evidence: focused `npm test -- tests/domain/catalog` and `npm run test
 ## Final status
 
 59 of 59 tasks complete. Nothing was pushed; all commits are on `desarrollo`.
+
+## Follow-up: misleading "Sin stock" label (orchestrator)
+
+Found while reviewing the screenshots: a first-option value was labeled "Sin stock" when its combination with the selected second value had none, even if another combination had stock. `OptionChoice` now carries `soldOut`, and the specification states the rule.
+
+| Test | RED observed | GREEN |
+|------|--------------|-------|
+| `tests/domain/catalog/selection.test.ts` | 3 failed: `expected [ [ 'S', undefined ], ... ]` | 16/16 |
+| `tests/e2e/product.spec.ts` | 1 failed with the previous component: received "Chocolate Sin stock" | 1/1, full run 55/55 |
+
+The first browser RED was a build type error and was discarded; the row above is the valid one. Lint and typecheck exit 0; `npm test` 104/104.
