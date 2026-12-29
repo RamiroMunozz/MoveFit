@@ -49,20 +49,20 @@ Chain strategy: stacked-to-main
 
 ## Phase 1: Unit 1a - Model and Listing Rules
 
-- [ ] 1.1 RED: create `tests/domain/catalog/money.test.ts` rejecting negative, fractional and unsafe-integer centavos with `RangeError`. Run `npm test -- tests/domain/catalog/money.test.ts`; expect module not found. [Price Display; D1]
-- [ ] 1.2 GREEN: create `src/domain/catalog/money.ts` with the branded `Centavos` type and `centavos()`. Same command passes.
-- [ ] 1.3 RED, check **A1**: in `tests/domain/catalog/money.test.ts`, assert `formatArs` of 1250050 is "$", U+00A0, "12.500,50", plus a whole amount showing ",00"; stub `formatArs` in `src/domain/catalog/money.ts`. Expect assertion failure. [Price Display; D8]
-- [ ] 1.4 GREEN: implement `formatArs` in `src/domain/catalog/money.ts` with es-AR `Intl.NumberFormat`, whitespace replaced by U+00A0. If A1 is false, build the string from the integer in the domain.
-- [ ] 1.5 RED: create `tests/domain/catalog/product.test.ts` accepting a valid product through `createProduct`. Run `npm test -- tests/domain/catalog/product.test.ts`; expect module not found. [Catalog Organization; D1]
-- [ ] 1.6 GREEN: create `src/domain/catalog/product.ts` with the types from the design and a minimal `createProduct` that copies named fields.
-- [ ] 1.7 RED: in `tests/domain/catalog/product.test.ts`, add one case per violation: no variants, option-value count mismatch, repeated combination, repeated variant id, two variants without options, invalid price. Expect "to throw" assertions to fail. Add the extra-`stock`-not-copied case as a **guard**. [Catalog Organization, Price Display, Exact Stock]
-- [ ] 1.8 GREEN: enforce those invariants in `src/domain/catalog/product.ts`; REFACTOR the checks into small named functions.
-- [ ] 1.9 RED: create `tests/domain/catalog/listing.test.ts` for `productAvailability` (any available, none available). Run `npm test -- tests/domain/catalog/listing.test.ts`; expect module not found. [Definitions; Listing]
-- [ ] 1.10 GREEN: create `src/domain/catalog/listing.ts` with `productAvailability`.
-- [ ] 1.11 RED: in `tests/domain/catalog/listing.test.ts`, cover `listingPrice`: different prices (10.000/12.000), shared price (8.000), cheapest out of stock (9.000/11.000), none available; stub it in `src/domain/catalog/listing.ts`. Expect assertion failures. [Listing Price]
-- [ ] 1.12 GREEN then REFACTOR: implement `listingPrice` in `src/domain/catalog/listing.ts`.
-- [ ] 1.13 Update `src/domain/README.md` to name the catalog rules. [domain-isolation: Dedicated Business-Rule Directory]
-- [ ] 1.14 Gate: `npm run lint`, `npm run typecheck`, `npm test` exit 0 (lint boundary test is a **guard**). Check the line count. Commit, for example `feat(catalog): add product model and listing price rules`.
+- [x] 1.1 RED: create `tests/domain/catalog/money.test.ts` rejecting negative, fractional and unsafe-integer centavos with `RangeError`. Run `npm test -- tests/domain/catalog/money.test.ts`; expect module not found. [Price Display; D1]
+- [x] 1.2 GREEN: create `src/domain/catalog/money.ts` with the branded `Centavos` type and `centavos()`. Same command passes.
+- [x] 1.3 RED, check **A1**: in `tests/domain/catalog/money.test.ts`, assert `formatArs` of 1250050 is "$", U+00A0, "12.500,50", plus a whole amount showing ",00"; stub `formatArs` in `src/domain/catalog/money.ts`. Expect assertion failure. [Price Display; D8]
+- [x] 1.4 GREEN: implement `formatArs` in `src/domain/catalog/money.ts` with es-AR `Intl.NumberFormat`, whitespace replaced by U+00A0. If A1 is false, build the string from the integer in the domain.
+- [x] 1.5 RED: create `tests/domain/catalog/product.test.ts` accepting a valid product through `createProduct`. Run `npm test -- tests/domain/catalog/product.test.ts`; expect module not found. [Catalog Organization; D1]
+- [x] 1.6 GREEN: create `src/domain/catalog/product.ts` with the types from the design and a minimal `createProduct` that copies named fields.
+- [x] 1.7 RED: in `tests/domain/catalog/product.test.ts`, add one case per violation: no variants, option-value count mismatch, repeated combination, repeated variant id, two variants without options, invalid price. Expect "to throw" assertions to fail. Add the extra-`stock`-not-copied case as a **guard**. [Catalog Organization, Price Display, Exact Stock]
+- [x] 1.8 GREEN: enforce those invariants in `src/domain/catalog/product.ts`; REFACTOR the checks into small named functions.
+- [x] 1.9 RED: create `tests/domain/catalog/listing.test.ts` for `productAvailability` (any available, none available). Run `npm test -- tests/domain/catalog/listing.test.ts`; expect module not found. [Definitions; Listing]
+- [x] 1.10 GREEN: create `src/domain/catalog/listing.ts` with `productAvailability`.
+- [x] 1.11 RED: in `tests/domain/catalog/listing.test.ts`, cover `listingPrice`: different prices (10.000/12.000), shared price (8.000), cheapest out of stock (9.000/11.000), none available; stub it in `src/domain/catalog/listing.ts`. Expect assertion failures. [Listing Price]
+- [x] 1.12 GREEN then REFACTOR: implement `listingPrice` in `src/domain/catalog/listing.ts`.
+- [x] 1.13 Update `src/domain/README.md` to name the catalog rules. [domain-isolation: Dedicated Business-Rule Directory]
+- [x] 1.14 Gate: `npm run lint`, `npm run typecheck`, `npm test` exit 0 (lint boundary test is a **guard**). Check the line count. Commit, for example `feat(catalog): add product model and listing price rules`.
 
 ## Phase 2: Unit 1b - Port, Adapter, Contract, Sample Data
 

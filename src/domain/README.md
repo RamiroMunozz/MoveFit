@@ -1,6 +1,8 @@
 # Domain
 
-Business rules live here (future cart, pricing and WhatsApp order message).
+Business rules live here. Today `catalog/` holds the catalog rules: amounts in
+ARS centavos and their format, product and variant invariants, availability and
+the listing price. The cart and the WhatsApp order message are future work.
 This folder stays independent of the framework and the infrastructure.
 
 ## Import rule
