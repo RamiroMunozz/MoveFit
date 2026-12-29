@@ -20,6 +20,8 @@ Chain strategy: stacked-to-main
 
 **Approved:** the user approved the nine slices on 2026-12-29.
 
+**Slice 1 is committed in two parts**, because it would exceed 400 authored lines. Part one is tasks 1.2-1.8, `chore(db): add local supabase tooling`. Part two is tasks 1.9-1.17, with the message in 1.17.
+
 | Slice | Design estimate | Budget risk | Split point if it exceeds 400 |
 |-------|-----------------|-------------|-------------------------------|
 | 1 Tooling, schema, access | 380 | High | Tooling and constraints (1.1-1.9), then grants and RLS |
@@ -76,14 +78,16 @@ Each unit is one commit on `desarrollo`. Rollback is by revert, newest first, th
 
 ## Phase 1: Slice 1 - Tooling, Base Schema, Access
 
-- [ ] 1.1 **[USER]** Start Docker Desktop and confirm it is running.
-- [ ] 1.2 **V0, hard gate.** Add pinned `supabase` (dev) to `package.json`, initialize `supabase/config.toml`, and verify: `npm ci` installs the CLI; `start`, `status`, `db reset`, `stop` work; `db reset` acts only on the local stack; `stop` keeps data. Record config file name, key names (not values), PostgreSQL version (15 or later), readiness after reset, memory use and services that can be disabled. **Stop and report before writing any schema if anything fails.**
-- [ ] 1.3 Ignore `supabase/.temp/`, `supabase/.branches/` and any other local state seen in 1.2 in `.gitignore`; confirm with `git status`. Disable unused services in `supabase/config.toml` and the SQL seed.
-- [ ] 1.4 Add pinned `@supabase/supabase-js` (runtime), `postgres` and `tsx` (dev); add scripts `db:start`, `db:stop`, `db:reset` (plain CLI), `test:db` to `package.json`.
-- [ ] 1.5 RED: `tests/scripts/env.test.ts` for the local-only rule (`127.0.0.1`, `localhost`, `[::1]`; non-local host and database URL with query string refused; missing variable named without values). Run `npm test -- tests/scripts/env.test.ts`.
-- [ ] 1.6 GREEN: `scripts/catalog/env.ts` with variables, local-only check and reachability check ("The local database is not running. Start Docker and run npm run db:start.").
+- [x] 1.1 **[USER]** Start Docker Desktop and confirm it is running.
+- [x] 1.2 **V0, hard gate.** Add pinned `supabase` (dev) to `package.json`, initialize `supabase/config.toml`, and verify: `npm ci` installs the CLI; `start`, `status`, `db reset`, `stop` work; `db reset` acts only on the local stack; `stop` keeps data. Record config file name, key names (not values), PostgreSQL version (15 or later), readiness after reset, memory use and services that can be disabled. **Stop and report before writing any schema if anything fails.**
+  - Result: passed. The CLI (3.8.0) creates `supabase/config.jsonc`, not `config.toml`. `auth` must stay enabled, or no publishable or secret key is created. Details in `apply-progress.md`.
+- [x] 1.3 Ignore `supabase/.temp/`, `supabase/.branches/` and any other local state seen in 1.2 in `.gitignore`; confirm with `git status`. Disable unused services in `supabase/config.toml` and the SQL seed.
+- [x] 1.4 Add pinned `@supabase/supabase-js` (runtime), `postgres` and `tsx` (dev); add scripts `db:start`, `db:stop`, `db:reset` (plain CLI), `test:db` to `package.json`.
+- [x] 1.5 RED: `tests/scripts/env.test.ts` for the local-only rule (`127.0.0.1`, `localhost`, `[::1]`; non-local host and database URL with query string refused; missing variable named without values). Run `npm test -- tests/scripts/env.test.ts`.
+- [x] 1.6 GREEN: `scripts/catalog/env.ts` with variables, local-only check and reachability check ("The local database is not running. Start Docker and run npm run db:start.").
 - [ ] 1.7 **[USER]** Create `.env.local` (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`), `.env.tools.local` (`SUPABASE_SECRET_KEY`, `SUPABASE_DB_URL`) and `.env.example` (the four names, no secret values) by hand, taking values from `supabase status`.
-- [ ] 1.8 Create `vitest.db.config.mts` (`fileParallelism: false`, `@` alias) and `tests/db/global-setup.ts` (check database and API, fail non-zero, never skip); exclude `tests/db/**` in `vitest.config.mts`. Verify with the stack stopped that `npm run test:db` fails with the message and `npm test` passes. Check **V4** (part): `tsx` resolves `@/`, `postgres` runs one transaction, `process.loadEnvFile` keeps variables already set; otherwise use relative imports or pass values explicitly.
+  - Pending: the files exist and three values are correct, but `SUPABASE_DB_URL` names a database that does not exist. It must end in `/postgres`. Close when `npm run test:db` passes.
+- [x] 1.8 Create `vitest.db.config.mts` (`fileParallelism: false`, `@` alias) and `tests/db/global-setup.ts` (check database and API, fail non-zero, never skip); exclude `tests/db/**` in `vitest.config.mts`. Verify with the stack stopped that `npm run test:db` fails with the message and `npm test` passes. Check **V4** (part): `tsx` resolves `@/`, `postgres` runs one transaction, `process.loadEnvFile` keeps variables already set; otherwise use relative imports or pass values explicitly.
 - [ ] 1.9 RED then GREEN: in `tests/db/schema.test.ts` and `supabase/migrations/*_base.sql`, create `categories`, `products`, `variants` (`id uuid`, `price_centavos numeric`, generated `in_stock`, constraint name `products_category`), then drive each constraint of design Decision 1: status, origin, fractional/negative/unsafe price and stock, option arrays, repeated active combination, slug format and uniqueness. Includes: unknown status rejected, variant id stable across deactivation, stored positions define order. Test rows are named "Test fixture ...".
 - [ ] 1.10 RED then GREEN: draft with only a name is accepted; published product without slug, category or description is rejected; active variant with wrong value count fails at commit (deferred trigger in `private`); inactive variant with old shape is accepted.
 - [ ] 1.11 RED then GREEN: the migration inserts the three top categories with origin `store`; `tests/db/schema.test.ts` checks they agree with `src/adapters/in-memory/sample-catalog.ts` (read-only) in slug, name and position.

@@ -24,6 +24,10 @@ coverage/
 .atl/
 .codegraph/
 
+# Local database state
+supabase/.temp/
+supabase/.branches/
+
 # Noise
 npm-debug.log*
 .DS_Store

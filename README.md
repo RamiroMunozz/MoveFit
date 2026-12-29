@@ -2,14 +2,17 @@
 
 Web application for MoveFit, a store for supplements, sportswear and sports
 accessories. It serves a public catalog in Spanish with fictional sample data.
-There is no cart, ordering, admin panel or database yet.
+There is no cart, ordering or admin panel yet. A local database is being set up;
+the pages do not read from it.
 
 ## Prerequisites
 
 - Node.js `^22.12.0 || ^24.0.0 || >=26.0.0`, with npm
 - Git
+- Docker, only for the local database and `npm run test:db`
 
-No environment variables, secrets or hosting account are needed.
+The application and `npm test` need no environment variables or secrets. No
+hosting account is needed.
 
 ## Setup
 
@@ -31,11 +34,35 @@ upgrading Playwright.
 | `npm run start` | Serves the production build; run `npm run build` first |
 | `npm run lint` | ESLint, including the domain import rule; warnings fail |
 | `npm run typecheck` | Generates Next.js types, then runs TypeScript |
-| `npm test` | Vitest tests, single run |
+| `npm test` | Vitest tests that need no database, single run |
+| `npm run test:db` | Vitest tests against the local database, which must be running |
+| `npm run db:start` | Starts the local Supabase stack in Docker |
+| `npm run db:stop` | Stops it and keeps its data |
+| `npm run db:reset` | **Deletes all local database data** and applies the migrations again |
 | `npm run test:e2e` | Playwright tests in Chromium |
 
 `npm run test:e2e` builds the application and serves it on
 `http://127.0.0.1:3100`, so that port must be free.
+
+## Local database
+
+With Docker running, `npm run db:start` starts Supabase on this machine; the
+first run downloads its images. `npx supabase status` then shows the values for
+two files that are not committed:
+
+| File | Variable | Label in `status` |
+|------|----------|-------------------|
+| `.env.local` | `SUPABASE_URL` | Project URL |
+| `.env.local` | `SUPABASE_PUBLISHABLE_KEY` | Publishable |
+| `.env.tools.local` | `SUPABASE_SECRET_KEY` | Secret |
+| `.env.tools.local` | `SUPABASE_DB_URL` | Database URL |
+
+`.env.example` lists the four names without values. Only local addresses are
+accepted. Next.js loads `.env.local` but not `.env.tools.local`, so the secret
+stays out of the application.
+
+The Supabase CLI reports usage data unless you turn it off with
+`npx supabase telemetry disable`.
 
 ## Catalog
 
