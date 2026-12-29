@@ -114,12 +114,12 @@ Focused command for every RED, GREEN and REFACTOR: `npm test`. Failing runs must
 
 ## Phase 4: Home Page (unit 3, strict TDD)
 
-- [ ] 4.1 Add `@playwright/test` 1.66.1 and the `test:e2e` script to `package.json` and `package-lock.json`; create `playwright.config.ts` per Decision 6. Run `npx playwright install chromium`. Require no `ERESOLVE` warning and `npm ls --all` exit 0. [PT: Project Commands; D6, D7]
-- [ ] 4.2 RED: create `tests/e2e/home.spec.ts` asserting `lang="es-AR"`, title `MoveFit`, a single `h1` reading `MoveFit`, the text `Sitio en construcción` and no links. Run `npm run test:e2e`. Expected failure: an assertion on language, title, heading or text against the served scaffold page. Build, port or browser failures do not count. [PT: Spanish Placeholder Home Page, Meaningful Initial Tests; D6]
-- [ ] 4.3 GREEN: edit `src/app/layout.tsx` and `src/app/page.tsx` to meet the contract; `npm run test:e2e` passes. [PT: Visitor opens the home page, No premature or default content; D6]
-- [ ] 4.4 REFACTOR: remove leftover scaffold styles or markup from `src/app/globals.css` and `src/app/page.tsx` if any; `npm run test:e2e` stays green. Skip with a note if nothing remains. [PT: No premature or default content]
-- [ ] 4.5 A8: after the run, confirm no process is listening on port 3100. If one is, change the server command in `playwright.config.ts` to start Next.js directly and rerun. [D6; A8]
-- [ ] 4.6 Run `npm test`, `npm run typecheck` and `npm run lint`; all exit 0. Commit `feat(home): add Spanish placeholder page`. [PT: All checks pass]
+- [x] 4.1 Add `@playwright/test` 1.66.1 and the `test:e2e` script to `package.json` and `package-lock.json`; create `playwright.config.ts` per Decision 6. Run `npx playwright install chromium`. Require no `ERESOLVE` warning and `npm ls --all` exit 0. [PT: Project Commands; D6, D7]
+- [x] 4.2 RED: create `tests/e2e/home.spec.ts` asserting `lang="es-AR"`, title `MoveFit`, a single `h1` reading `MoveFit`, the text `Sitio en construcción` and no links. Run `npm run test:e2e`. Expected failure: an assertion on language, title, heading or text against the served scaffold page. Build, port or browser failures do not count. [PT: Spanish Placeholder Home Page, Meaningful Initial Tests; D6]
+- [x] 4.3 GREEN: edit `src/app/layout.tsx` and `src/app/page.tsx` to meet the contract; `npm run test:e2e` passes. [PT: Visitor opens the home page, No premature or default content; D6]
+- [x] 4.4 REFACTOR: remove leftover scaffold styles or markup from `src/app/globals.css` and `src/app/page.tsx` if any; `npm run test:e2e` stays green. Skip with a note if nothing remains. [PT: No premature or default content]
+- [x] 4.5 A8: after the run, confirm no process is listening on port 3100. If one is, change the server command in `playwright.config.ts` to start Next.js directly and rerun. [D6; A8]
+- [x] 4.6 Run `npm test`, `npm run typecheck` and `npm run lint`; all exit 0. Commit `feat(home): add Spanish placeholder page`. [PT: All checks pass]
 
 ## Phase 5: Close (unit 4, documentation exempt from TDD)
 
