@@ -6,8 +6,9 @@ context: |
   Later: an admin panel for Tato to manage the catalog, built after the public catalog.
   State: public catalog in place (home, listing, category and product pages, variant
     selection) with fictional in-memory data behind a repository port. Local Supabase
-    database with the categories, products and variants schema and its access rules;
-    the pages do not read from it yet. No cart, ordering or admin panel yet.
+    database with the categories, products and variants schema and its access rules,
+    a Supabase adapter that passes the repository contract, and a local catalog
+    writer (npm run db:seed); the pages do not read from it yet. No cart, ordering or admin panel yet.
   Stack (installed): Next.js, TypeScript, Tailwind CSS, local Supabase (Postgres;
     the application does not use Auth or Storage yet).
   Testing (installed): Vitest (unit/integration; database tests with npm run test:db,

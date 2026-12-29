@@ -13,6 +13,7 @@ function variant(
 }
 
 export const sampleCatalog: CatalogSeed = {
+  origin: "sample",
   categories: [
     { slug: "suplementos", name: "Suplementos" },
     { slug: "indumentaria", name: "Indumentaria" },
@@ -28,10 +29,10 @@ export const sampleCatalog: CatalogSeed = {
       status: "published",
       optionNames: ["Sabor", "Peso"],
       variants: [
-        variant("proteina-vainilla-500g", ["Vainilla", "500 g"], 1250050, 48271),
-        variant("proteina-vainilla-1kg", ["Vainilla", "1 kg"], 2200000, 6),
-        variant("proteina-chocolate-500g", ["Chocolate", "500 g"], 1300000, 0),
-        variant("proteina-chocolate-1kg", ["Chocolate", "1 kg"], 2300000, 4),
+        variant("5a000000-0000-4000-8000-000000000001", ["Vainilla", "500 g"], 1250050, 48271),
+        variant("5a000000-0000-4000-8000-000000000002", ["Vainilla", "1 kg"], 2200000, 6),
+        variant("5a000000-0000-4000-8000-000000000003", ["Chocolate", "500 g"], 1300000, 0),
+        variant("5a000000-0000-4000-8000-000000000004", ["Chocolate", "1 kg"], 2300000, 4),
       ],
     },
     {
@@ -43,8 +44,8 @@ export const sampleCatalog: CatalogSeed = {
       status: "published",
       optionNames: ["Sabor"],
       variants: [
-        variant("barra-frutilla", ["Frutilla"], 150000, 30),
-        variant("barra-chocolate", ["Chocolate"], 150000, 25),
+        variant("5a000000-0000-4000-8000-000000000005", ["Frutilla"], 150000, 30),
+        variant("5a000000-0000-4000-8000-000000000006", ["Chocolate"], 150000, 25),
       ],
     },
     {
@@ -56,11 +57,11 @@ export const sampleCatalog: CatalogSeed = {
       status: "published",
       optionNames: ["Talle", "Color"],
       variants: [
-        variant("remera-s-negro", ["S", "Negro"], 900000, 8),
-        variant("remera-s-azul", ["S", "Azul"], 950000, 0),
-        variant("remera-m-negro", ["M", "Negro"], 1100000, 5),
+        variant("5a000000-0000-4000-8000-000000000007", ["S", "Negro"], 900000, 8),
+        variant("5a000000-0000-4000-8000-000000000008", ["S", "Azul"], 950000, 0),
+        variant("5a000000-0000-4000-8000-000000000009", ["M", "Negro"], 1100000, 5),
         // Inactive and cheapest: visitors must never see it.
-        variant("remera-s-blanco", ["S", "Blanco"], 500000, 3, false),
+        variant("5a000000-0000-4000-8000-000000000010", ["S", "Blanco"], 500000, 3, false),
       ],
     },
     {
@@ -72,8 +73,8 @@ export const sampleCatalog: CatalogSeed = {
       status: "published",
       optionNames: ["Talle"],
       variants: [
-        variant("calza-s", ["S"], 1800000, 0),
-        variant("calza-m", ["M"], 1800000, 0),
+        variant("5a000000-0000-4000-8000-000000000011", ["S"], 1800000, 0),
+        variant("5a000000-0000-4000-8000-000000000012", ["M"], 1800000, 0),
       ],
     },
     {
@@ -84,7 +85,7 @@ export const sampleCatalog: CatalogSeed = {
       categorySlug: "accesorios",
       status: "published",
       optionNames: [],
-      variants: [variant("botella-unica", [], 800000, 12)],
+      variants: [variant("5a000000-0000-4000-8000-000000000013", [], 800000, 12)],
     },
     {
       slug: "banda-elastica",
@@ -95,8 +96,8 @@ export const sampleCatalog: CatalogSeed = {
       status: "published",
       optionNames: ["Largo"],
       variants: [
-        variant("banda-corta", ["Corta"], 600000, 0),
-        variant("banda-larga", ["Larga"], 750000, 9),
+        variant("5a000000-0000-4000-8000-000000000014", ["Corta"], 600000, 0),
+        variant("5a000000-0000-4000-8000-000000000015", ["Larga"], 750000, 9),
       ],
     },
     {
@@ -107,7 +108,7 @@ export const sampleCatalog: CatalogSeed = {
       categorySlug: "accesorios",
       status: "draft",
       optionNames: [],
-      variants: [variant("mochila-unica", [], 2500000, 4)],
+      variants: [variant("5a000000-0000-4000-8000-000000000016", [], 2500000, 4)],
     },
   ],
 };

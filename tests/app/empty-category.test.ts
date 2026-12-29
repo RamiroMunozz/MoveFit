@@ -7,6 +7,7 @@ import { ProductGrid } from "@/app/_components/product-grid";
 
 // The sample data fills every category, so this state needs its own seed.
 const catalog = createInMemoryCatalog({
+  origin: "sample",
   categories: [
     { slug: "con-productos", name: "Con productos" },
     { slug: "sin-publicados", name: "Sin publicados" },

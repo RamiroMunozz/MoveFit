@@ -16,6 +16,8 @@ Chained PRs recommended: Yes
 Chain strategy: stacked-to-main
 400-line budget risk: High
 
+**Size decision (user, 2026-12-29):** slice 1 took about 1,765 authored lines against an estimate of 380, so the forecast above is too low; the whole change may reach 6,000-8,000. The user accepted commits over 400 lines when each holds one complete function. Keep access and data-loss tests thorough and other tests brief, and report the size before each commit.
+
 **Branch model:** only `main` and `desarrollo` exist. Slices are commits on `desarrollo`: no feature branches, PRs or push. The guard value above creates no branch and merges nothing into `main`.
 
 **Approved:** the user approved the nine slices on 2026-12-29.
@@ -101,20 +103,21 @@ Each unit is one commit on `desarrollo`. Rollback is by revert, newest first, th
 
 ## Phase 2: Slice 2a - Adapter, Writer, Contract
 
-- [ ] 2.1 RED: `tests/adapters/supabase/config.test.ts`: missing variable named without values; publishable key starting `sb_secret_` rejected.
-- [ ] 2.2 GREEN: `src/adapters/supabase/config.ts` (`readSupabaseConfig`), no validation on import.
-- [ ] 2.3 RED: `tests/adapters/supabase/client.test.ts` with a recording `fetch`: database and Storage calls use `cache: "no-store"` and a 5 s timeout. Then GREEN: `src/adapters/supabase/client.ts` (`persistSession: false`). Check **V4** (fetch part); otherwise wrap the calls that skip it.
-- [ ] 2.4 RED: `tests/adapters/supabase/catalog.test.ts` for row mapping (`in_stock` to availability, `createProduct`, API error throws through `unwrap`).
-- [ ] 2.5 RED: in the same file, a malformed row is omitted from lists, reported through `onInvalidProduct(slug, error)`, and throws by slug.
-- [ ] 2.6 GREEN then REFACTOR: `src/adapters/supabase/catalog.ts`, naming columns explicitly and ordering by `position, id`.
-- [ ] 2.7 Add `origin` (`DataOrigin`) to `CatalogSeed` in `src/domain/catalog/record.ts`; replace readable variant ids with fixed UUIDs in `src/adapters/in-memory/sample-catalog.ts` and update `tests/e2e/product.spec.ts`. `npm test` and `npm run test:e2e` stay green.
-- [ ] 2.8 RED: `tests/db/catalog.test.ts` runs `tests/contract/catalog-repository.contract.ts` (read-only) against the Supabase adapter; no assertion changes. Expect missing writer.
-- [ ] 2.9 RED: in `tests/db/catalog.test.ts`, test-guard cases: any `store` product stops with up to five names, never suggests reset, changes nothing; otherwise any `demo` product stops and names `demo:remove`, tests, `demo:load`. Top categories are ignored.
-- [ ] 2.10 GREEN: `scripts/catalog/store.ts` (one transaction over `postgres`, clear, write, guard); wire the guard, clear and restore into `tests/db/global-setup.ts`. Contract passes on both sources.
-- [ ] 2.11 RED: seed cases: `db:seed` replaces only `sample` data, leaves `store` rows, restores missing top categories; with the stack down exits non-zero with the message.
-- [ ] 2.12 GREEN: `scripts/catalog/cli.ts` seed command and `db:seed` script in `package.json`; verify a fresh reset plus seed gives the fictional catalog with no demo rows.
-- [ ] 2.13 [P] Document `db:seed` and the test guard in `README.md`; update `openspec/config.yaml`.
+- [x] 2.1 RED: `tests/adapters/supabase/config.test.ts`: missing variable named without values; publishable key starting `sb_secret_` rejected.
+- [x] 2.2 GREEN: `src/adapters/supabase/config.ts` (`readSupabaseConfig`), no validation on import.
+- [x] 2.3 RED: `tests/adapters/supabase/client.test.ts` with a recording `fetch`: database and Storage calls use `cache: "no-store"` and a 5 s timeout. Then GREEN: `src/adapters/supabase/client.ts` (`persistSession: false`). Check **V4** (fetch part); otherwise wrap the calls that skip it.
+- [x] 2.4 RED: `tests/adapters/supabase/catalog.test.ts` for row mapping (`in_stock` to availability, `createProduct`, API error throws through `unwrap`).
+- [x] 2.5 RED: in the same file, a malformed row is omitted from lists, reported through `onInvalidProduct(slug, error)`, and throws by slug.
+- [x] 2.6 GREEN then REFACTOR: `src/adapters/supabase/catalog.ts`, naming columns explicitly and ordering by `position, id`.
+- [x] 2.7 Add `origin` (`DataOrigin`) to `CatalogSeed` in `src/domain/catalog/record.ts`; replace readable variant ids with fixed UUIDs in `src/adapters/in-memory/sample-catalog.ts` and update `tests/e2e/product.spec.ts`. `npm test` and `npm run test:e2e` stay green.
+- [x] 2.8 RED: `tests/db/catalog.test.ts` runs `tests/contract/catalog-repository.contract.ts` (read-only) against the Supabase adapter; no assertion changes. Expect missing writer.
+- [x] 2.9 RED: in `tests/db/catalog.test.ts`, test-guard cases: any `store` product stops with up to five names, never suggests reset, changes nothing; otherwise any `demo` product stops and names `demo:remove`, tests, `demo:load`. Top categories are ignored.
+- [x] 2.10 GREEN: `scripts/catalog/store.ts` (one transaction over `postgres`, clear, write, guard); wire the guard, clear and restore into `tests/db/global-setup.ts`. Contract passes on both sources.
+- [x] 2.11 RED: seed cases: `db:seed` replaces only `sample` data, leaves `store` rows, restores missing top categories; with the stack down exits non-zero with the message.
+- [x] 2.12 GREEN: `scripts/catalog/cli.ts` seed command and `db:seed` script in `package.json`; verify a fresh reset plus seed gives the fictional catalog with no demo rows.
+- [x] 2.13 [P] Document `db:seed` and the test guard in `README.md`; update `openspec/config.yaml`.
 - [ ] 2.14 Gate. Commit `feat(catalog): add supabase adapter and catalog writer`.
+  - Gate passed. Open: the user's commit.
 
 ## Phase 3: Slice 2b - Composition, Error Page, E2E, Guarded Reset
 

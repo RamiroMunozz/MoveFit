@@ -3,6 +3,13 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 const NOTICE = "Catálogo de muestra: los productos y precios son ejemplos.";
 const PROTEIN = "/productos/proteina-en-polvo";
 const NOT_FOUND = "Página no encontrada";
+// Variant ids of the sample catalog.
+const VANILLA_500 = "5a000000-0000-4000-8000-000000000001";
+const VANILLA_1KG = "5a000000-0000-4000-8000-000000000002";
+const CHOCOLATE_500 = "5a000000-0000-4000-8000-000000000003";
+const CHOCOLATE_1KG = "5a000000-0000-4000-8000-000000000004";
+const SHIRT_S_BLACK = "5a000000-0000-4000-8000-000000000007";
+const SHIRT_S_BLUE = "5a000000-0000-4000-8000-000000000008";
 
 // Price and availability of the selected variant, as announced.
 function status(page: Page) {
@@ -51,7 +58,7 @@ test.describe("product detail", () => {
     },
     {
       case: "shows the requested variant",
-      path: `${PROTEIN}?variante=proteina-chocolate-500g`,
+      path: `${PROTEIN}?variante=${CHOCOLATE_500}`,
       expected: ["$ 13.000,00", "Sin stock"],
     },
     {
@@ -61,7 +68,7 @@ test.describe("product detail", () => {
     },
     {
       case: "ignores a repeated variant parameter",
-      path: `${PROTEIN}?variante=proteina-vainilla-1kg&variante=proteina-chocolate-500g`,
+      path: `${PROTEIN}?variante=${VANILLA_1KG}&variante=${CHOCOLATE_500}`,
       expected: ["$ 12.500,50", "Disponible"],
     },
   ];
@@ -179,7 +186,7 @@ test.describe("variant selection", () => {
 
     await option(page, "Peso", "1 kg").click();
     await expect(status(page)).toHaveText(["$ 23.000,00", "Disponible"]);
-    await expect(page).toHaveURL(`${PROTEIN}?variante=proteina-chocolate-1kg`);
+    await expect(page).toHaveURL(`${PROTEIN}?variante=${CHOCOLATE_1KG}`);
   });
 
   test("does not call a flavor sold out while another weight has stock", async ({
@@ -231,12 +238,12 @@ test.describe("variant selection", () => {
     await expect(blue).not.toHaveAttribute("href");
     await expect(option(page, "Talle", "S")).toHaveAttribute(
       "href",
-      "/productos/remera?variante=remera-s-negro",
+      `/productos/remera?variante=${SHIRT_S_BLACK}`,
     );
   });
 
   test("adjusts the second value when it is impossible", async ({ page }) => {
-    await page.goto("/productos/remera?variante=remera-s-azul");
+    await page.goto(`/productos/remera?variante=${SHIRT_S_BLUE}`);
     await expect(status(page)).toHaveText(["$ 9.500,00", "Sin stock"]);
 
     await option(page, "Talle", "M").click();
@@ -304,9 +311,9 @@ test.describe("variant selection", () => {
   });
 
   test("never receives the stock quantity on navigation", async ({ page }) => {
-    await page.goto(`${PROTEIN}?variante=proteina-chocolate-500g`);
+    await page.goto(`${PROTEIN}?variante=${CHOCOLATE_500}`);
     const navigation = page.waitForResponse((response) =>
-      response.url().includes("variante=proteina-vainilla-500g"),
+      response.url().includes(`variante=${VANILLA_500}`),
     );
 
     // Vainilla 500 g is the variant with 48271 units.
@@ -326,7 +333,7 @@ test.describe("without JavaScript", () => {
 
     await option(page, "Sabor", "Chocolate").click();
 
-    await expect(page).toHaveURL(`${PROTEIN}?variante=proteina-chocolate-500g`);
+    await expect(page).toHaveURL(`${PROTEIN}?variante=${CHOCOLATE_500}`);
     await expect(status(page)).toHaveText(["$ 13.000,00", "Sin stock"]);
   });
 });

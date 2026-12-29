@@ -9,7 +9,7 @@ tables and their access rules exists; the pages do not read from it.
 
 - Node.js `^22.12.0 || ^24.0.0 || >=26.0.0`, with npm
 - Git
-- Docker, only for the local database and `npm run test:db`
+- Docker, only for the local database, `npm run db:seed` and `npm run test:db`
 
 The application and `npm test` need no environment variables or secrets. No
 hosting account is needed.
@@ -39,6 +39,7 @@ upgrading Playwright.
 | `npm run db:start` | Starts the local Supabase stack in Docker |
 | `npm run db:stop` | Stops it and keeps its data |
 | `npm run db:reset` | **Deletes all local database data** and applies the migrations again |
+| `npm run db:seed` | Loads or restores the fictional catalog in the local database |
 | `npm run test:e2e` | Playwright tests in Chromium |
 
 Only `npm run test:db` needs the local database; every other check runs with
@@ -64,6 +65,17 @@ two files that are not committed:
 `.env.example` lists the four names without values. Only local addresses are
 accepted. Next.js loads `.env.local` but not `.env.tools.local`, so the secret
 stays out of the application.
+
+`npm run db:seed` writes the fictional sample catalog, so run it after a reset. It
+replaces only rows whose origin is `sample`, adds missing top categories and
+leaves every other row as it is. If a row that is not sample data already uses
+one of its product slugs, it changes nothing and says which.
+
+`npm run test:db` uses the same database. Before it touches anything it stops if
+it finds data entered by hand (a `store` product, an added category or a changed
+top category) or demo data, and changes nothing. Otherwise it **deletes the whole
+catalog**, runs, and loads the fictional catalog again. Edits made by hand to
+`sample` rows are lost.
 
 Migrations are in `supabase/migrations/`. After adding one, run
 `npm run db:reset`. Running `npx supabase db reset` directly does the same, so it
@@ -119,7 +131,7 @@ tests/adapters/       Runs the contract and checks the sample data
 tests/app/            Vitest tests for component markup
 tests/architecture/   Vitest checks for the domain import rule
 tests/scripts/        Vitest tests for the local tools
-tests/db/             Schema and access tests; need the local database
+tests/db/             Schema, access, writer and contract tests; need the database
 tests/e2e/            Playwright tests
 openspec/             Specifications and change planning
 ```

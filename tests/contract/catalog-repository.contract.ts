@@ -45,6 +45,7 @@ const variant = (
 
 // Display order on purpose differs from alphabetical order.
 const seed: CatalogSeed = {
+  origin: "sample",
   categories: [
     { slug: "shoes", name: "Shoes" },
     { slug: "bags", name: "Bags" },

@@ -26,7 +26,11 @@ export interface ProductRecord {
   readonly variants: readonly VariantRecord[];
 }
 
+/** Who a stored row belongs to. Only "store" rows are data to keep. */
+export type DataOrigin = "store" | "sample" | "demo";
+
 export interface CatalogSeed {
+  readonly origin: DataOrigin;
   readonly categories: readonly Category[];
   readonly products: readonly ProductRecord[];
 }

@@ -10,6 +10,7 @@ describe("createInMemoryCatalog", () => {
   // Guard: bad data must fail when the adapter is created, not on a later read.
   it("rejects a product whose category does not exist", () => {
     const seed = {
+      origin: "sample",
       categories: [],
       products: [
         {

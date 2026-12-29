@@ -84,6 +84,19 @@ describe("sample catalog", () => {
     expect(stocks.filter((stock) => stock === 48271)).toHaveLength(1);
   });
 
+  // The database stores variant ids as uuid.
+  it("is sample data with a distinct UUID for every variant", () => {
+    const ids = sampleCatalog.products.flatMap((p) =>
+      p.variants.map((v) => v.id),
+    );
+
+    expect(sampleCatalog.origin).toBe("sample");
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) {
+      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
+    }
+  });
+
   it("says in every description that the product is a sample", () => {
     expect(sampleCatalog.products).toHaveLength(7);
     for (const product of sampleCatalog.products) {

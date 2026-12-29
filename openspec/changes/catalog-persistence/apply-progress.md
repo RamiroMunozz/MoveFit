@@ -1,8 +1,8 @@
 # Apply Progress: Catalog Persistence
 
 **Mode**: Strict TDD (`npm test`, Vitest)
-**Delivery**: slice 1 of 9, ordered commits on `desarrollo` (stacked-to-main). Slice 1 is committed in two parts, because it would exceed 400 authored lines: part one is 1.2-1.8 (`chore(db): add local supabase tooling`), part two is 1.9-1.17. No commits made by the agent.
-**Done**: 1.1 to 1.16. Part one committed by the user as `5adb652` (size accepted). **Open**: 1.17, the user's commit (`feat(db): add local catalog schema with access rules`) and `npm ci` with Docker stopped. **Next**: slice 2a (2.1).
+**Delivery**: ordered commits on `desarrollo` (stacked-to-main), `exception-ok` for slice 2a. Slice 1 is committed as `5adb652`, `9ce3220` and `de919ef`. No commits made by the agent.
+**Done**: 1.1 to 1.16, 2.1 to 2.13, and the 2.14 gate. **Open**: the user's commit for slice 2a (`feat(catalog): add supabase adapter and catalog writer`); `npm ci` with Docker stopped (1.17). **Next**: slice 2b (3.1).
 
 ## V0 (task 1.2): passed
 
@@ -130,3 +130,52 @@ About 1,260 authored changed lines (estimate for the whole slice was 380): tests
 
 - New tables in `public` get default grants to the API roles; the structural guard catches a missing revoke.
 - Top categories have positions 0, 1, 2; the slice 2a writer must use the same.
+
+## Slice 2a (tasks 2.1 to 2.14)
+
+Safety net before changes: `npm test` 146/146, `npm run test:db` 112/112.
+
+### TDD Cycle Evidence
+
+| Task | Test file | RED | GREEN | Triangulation and notes |
+|------|-----------|-----|-------|-------------------------|
+| 2.1, 2.2 config | `tests/adapters/supabase/config.test.ts` | Missing module | 5/5 | Each missing variable, both, secret key |
+| 2.3 client | `tests/adapters/supabase/client.test.ts` | Missing module; then 4 fetch calls instead of 1 on a timeout | 3/3 | Database and Storage; `db.retry: false` |
+| 2.4 to 2.6 adapter | `tests/adapters/supabase/catalog.test.ts` | Missing module | 15/15 in the folder | API errors on all three reads; malformed row in list and by slug |
+| 2.7 origin, UUIDs | `tests/adapters/in-memory/sample-catalog.test.ts` | `expected undefined to be 'sample'` | `npm test` 162/162 | `test:e2e` 55/55 |
+| 2.8 contract | `tests/db/catalog.test.ts` | Missing `scripts/catalog/store` | 24/24 | No assertion changed |
+| 2.9, 2.10 guard, writer | same | Same missing module (first test of the unit) | 24/24 | Mutation: without the guard, 3 tests fail |
+| 2.11, 2.12 seed, CLI | same | 7 failed (`seedCatalog is not a function`, CLI module not found) | 31/31 | Mutation: unfiltered delete, 2 fail; no transaction, 2 fail |
+| 2.13 docs | none | Skipped: documentation | n/a | |
+
+No refactoring step changed code after GREEN.
+
+### Work Unit Evidence
+
+| Evidence | Value |
+|----------|-------|
+| Focused test | `npm run test:db -- tests/db/catalog.test.ts`: 31 passed |
+| Runtime harness | `npm run db:reset`, `npm run db:seed`: 6 published and 1 draft `sample` products, three `store` top categories, no demo rows, guard passes |
+| Rollback boundary | `src/adapters/supabase/`, `scripts/catalog/{store,cli}.ts`, `db:seed`, `tests/adapters/supabase/`, `tests/db/{catalog.test,global-setup,support}.ts`, `origin` and UUID ids with their test updates, README and config context; then `npm run db:reset` |
+
+### Gate
+
+Stack running: lint, typecheck, `npm test` 162/162, `test:db` 143/143, build, `test:e2e` 55/55 (one worker). The site is still served from memory. The stack was left running with the fictional catalog.
+
+### V4 (fetch part): passed
+
+The custom `fetch` reaches database and Storage calls. The library retries failed reads by default (3 more attempts), and a `fetch` timeout counts as retryable, so `db.retry` is `false`.
+
+### Deviations
+
+- The guard also stops on a `store` category that is not one of the three top categories as inserted (added or changed by hand). Design Decision 7 ignores top categories; without this, clearing would destroy such a row.
+- `CatalogSeed.origin` is required, so the contract seed and two other test seeds gained one data line. Task 2.8 calls the contract read-only; no assertion changed.
+- `db:seed` also deletes unused `sample` categories left by an interrupted test run.
+
+### Notes for later tasks
+
+- `db:seed` does not yet refuse while demo products exist (task 9.2).
+- `db:reset` is still the plain CLI command; it leaves no sample products until `db:seed` (slice 2b).
+- After the contract has run, the top category rows were written by the writer, so the schema test that compares the migration with the sample catalog proves the migration only on a freshly reset database (run there: 77/77).
+- `listProducts` is not paginated; the API returns at most 1000 rows.
+

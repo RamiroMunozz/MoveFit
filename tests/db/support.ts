@@ -1,14 +1,14 @@
-import postgres from "postgres";
 import { loadLocalEnv } from "../../scripts/catalog/env";
+import { connect as connectTo, type Sql } from "../../scripts/catalog/store";
+
+export type { Sql };
 
 export const env = loadLocalEnv();
 
 /** A direct, privileged connection that bypasses grants and row-level security. */
 export function connect() {
-  return postgres(env.databaseUrl, { max: 1, onnotice: () => {} });
+  return connectTo(env.databaseUrl);
 }
-
-export type Sql = ReturnType<typeof connect>;
 
 /** Removes the rows these tests create, including those of a killed run. */
 export async function removeFixtures(sql: Sql): Promise<void> {
