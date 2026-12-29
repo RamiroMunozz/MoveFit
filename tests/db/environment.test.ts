@@ -33,7 +33,7 @@ describe("the local environment", () => {
   });
 
   it("has an API that accepts the publishable key", async () => {
-    expect(await status("/auth/v1/settings", env.publishableKey)).toBe(200);
+    expect(await status("/storage/v1/bucket", env.publishableKey)).toBe(200);
   });
 
   // Also catches the two keys pasted into each other's variable.

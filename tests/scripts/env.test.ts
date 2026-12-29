@@ -125,11 +125,15 @@ describe("assertReachable", () => {
     requests.length = 0;
   });
 
-  // Stands in for the API gateway and answers every request with one status.
-  async function apiAnswering(status: number): Promise<string> {
+  // Stands in for the API gateway. Storage may answer differently from REST.
+  async function apiAnswering(
+    status: number,
+    storageStatus = status,
+  ): Promise<string> {
     const server = createServer((request, response) => {
       requests.push({ url: request.url, apikey: request.headers.apikey });
-      response.writeHead(status).end();
+      const storage = request.url?.startsWith("/storage/");
+      response.writeHead(storage ? storageStatus : status).end();
     });
     servers.push(server);
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -150,16 +154,20 @@ describe("assertReachable", () => {
     );
   });
 
-  // Any answer below 500 means the API itself is serving.
-  it.each([200, 401])("passes when the API answers %i", async (status) => {
+  // Below 500, and not a refused key, means the API itself is serving.
+  it.each([200, 404])("passes when the API answers %i", async (status) => {
     const env = envWith(await apiAnswering(status));
 
     await expect(
       assertReachable(env, { checkDatabase: databaseUp }),
     ).resolves.toBeUndefined();
-    expect(requests).toEqual([
-      { url: "/rest/v1/", apikey: "test-publishable-key" },
-    ]);
+    expect(requests).toHaveLength(2);
+    expect(requests).toEqual(
+      expect.arrayContaining([
+        { url: "/rest/v1/", apikey: "test-publishable-key" },
+        { url: "/storage/v1/bucket", apikey: "test-publishable-key" },
+      ]),
+    );
   });
 
   it("fails when the gateway reports the API is down", async () => {
@@ -186,6 +194,92 @@ describe("assertReachable", () => {
       "message",
       UNREACHABLE_MESSAGE,
     );
+  });
+
+  // Errors as the driver raises them when the server answers and says no.
+  const serverError = (code: string) => async () => {
+    throw Object.assign(new Error("password=hunter2"), {
+      name: "PostgresError",
+      code,
+    });
+  };
+
+  it.each([401, 403])(
+    "names the publishable key when the API answers %i",
+    async (status) => {
+      const env = envWith(await apiAnswering(status));
+
+      await expect(
+        assertReachable(env, { checkDatabase: databaseUp }),
+      ).rejects.toHaveProperty(
+        "message",
+        "The local API rejected the key. Check SUPABASE_PUBLISHABLE_KEY.",
+      );
+    },
+  );
+
+  // The local gateway lets any key, or none, reach REST. Storage refuses a key
+  // it does not know with status 400.
+  it("names the publishable key when only Storage refuses it", async () => {
+    const env = envWith(await apiAnswering(200, 400));
+
+    await expect(
+      assertReachable(env, { checkDatabase: databaseUp }),
+    ).rejects.toHaveProperty(
+      "message",
+      "The local API rejected the key. Check SUPABASE_PUBLISHABLE_KEY.",
+    );
+  });
+
+  it("says not running when Storage is down", async () => {
+    const env = envWith(await apiAnswering(200, 503));
+
+    await expect(
+      assertReachable(env, { checkDatabase: databaseUp }),
+    ).rejects.toHaveProperty("message", UNREACHABLE_MESSAGE);
+  });
+
+  // Wrong database name, wrong password, role not allowed to log in.
+  it.each(["3D000", "28P01", "28000"])(
+    "names the database URL when the server refuses with %s",
+    async (code) => {
+      const env = envWith(await apiAnswering(200));
+
+      await expect(
+        assertReachable(env, { checkDatabase: serverError(code) }),
+      ).rejects.toHaveProperty(
+        "message",
+        `The local database rejected the connection (code ${code}). Check SUPABASE_DB_URL.`,
+      );
+    },
+  );
+
+  it("names both variables when both are refused", async () => {
+    const env = envWith(await apiAnswering(401));
+
+    await expect(
+      assertReachable(env, { checkDatabase: serverError("28P01") }),
+    ).rejects.toHaveProperty(
+      "message",
+      "The local database rejected the connection (code 28P01). Check SUPABASE_DB_URL. The local API rejected the key. Check SUPABASE_PUBLISHABLE_KEY.",
+    );
+  });
+
+  // 57P03: the server answers while it is still starting up.
+  it("says not running while the database is starting", async () => {
+    const env = envWith(await apiAnswering(200));
+
+    await expect(
+      assertReachable(env, { checkDatabase: serverError("57P03") }),
+    ).rejects.toHaveProperty("message", UNREACHABLE_MESSAGE);
+  });
+
+  it("says not running when one side is down, whatever the other says", async () => {
+    await expect(
+      assertReachable(envWith(CLOSED_API), {
+        checkDatabase: serverError("28P01"),
+      }),
+    ).rejects.toHaveProperty("message", UNREACHABLE_MESSAGE);
   });
 
   it("connects to the database by default", async () => {
