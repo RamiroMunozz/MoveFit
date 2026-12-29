@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how a contributor installs, runs, checks, tests and builds the MoveFit application, and what the empty application shows.
+Defines how a contributor installs, runs, checks, tests and builds the MoveFit application, and what the home page shows.
 
 ## Requirements
 
@@ -20,6 +20,7 @@ The project MUST install with `npm ci` from a committed lockfile, using only the
 ### Requirement: Project Commands
 
 The project MUST provide npm commands for development, lint, typecheck, unit tests, end-to-end tests and production build. The unit tests MUST run with `npm test` and the end-to-end tests with `npm run test:e2e`. Each check command MUST exit with a non-zero status when it finds a failure.
+(Previously: the development server scenario expected the placeholder home page.)
 
 #### Scenario: All checks pass on the scaffold
 
@@ -31,7 +32,7 @@ The project MUST provide npm commands for development, lint, typecheck, unit tes
 
 - GIVEN an installed project
 - WHEN the contributor runs the development command and opens the home page
-- THEN the placeholder home page is served
+- THEN the Spanish home page is served
 
 #### Scenario: A failure is reported
 
@@ -41,37 +42,38 @@ The project MUST provide npm commands for development, lint, typecheck, unit tes
 
 ### Requirement: Meaningful Initial Tests
 
-The unit test command and the end-to-end test command MUST each run at least one test that asserts behavior delivered by this change. These tests MUST NOT depend on invented business logic.
+The unit test command and the end-to-end test command MUST each run at least one test that asserts behavior delivered by the application. These tests MUST NOT depend on business logic that the application does not deliver.
+(Previously: tests asserted the foundation change's behavior, including placeholder home content, and could not depend on invented business logic.)
 
 #### Scenario: Unit tests verify real behavior
 
 - GIVEN an installed project
 - WHEN the contributor runs `npm test`
 - THEN at least one test executes and passes
-- AND it asserts behavior delivered by this change
+- AND it asserts behavior delivered by the application
 
 #### Scenario: End-to-end test verifies the home page
 
 - GIVEN an installed project with the required test browser
 - WHEN the contributor runs `npm run test:e2e`
-- THEN at least one test loads the home page and verifies its Spanish placeholder content
+- THEN at least one test loads the home page and verifies its Spanish content and its way into the catalog
+### Requirement: Spanish Home Page With Catalog Entry
 
-### Requirement: Spanish Placeholder Home Page
-
-The home page MUST show minimal placeholder content in neutral, professional Spanish suitable for an Argentina-facing store, and the document MUST declare Spanish as its language. The page MUST NOT offer catalog, cart, pricing, ordering or other business features, MUST NOT introduce final branding, and MUST NOT show the scaffolder's default content.
+The home page MUST show minimal content in neutral, professional Spanish suitable for an Argentina-facing store, and the document MUST declare Spanish as its language. The page MUST offer a way to reach the catalog. It MUST NOT itself show products or prices, MUST NOT offer cart, ordering or other business features beyond that entry, MUST NOT introduce final branding, and MUST NOT show the scaffolder's default content.
+(Previously: a placeholder home page that offered no catalog, pricing or other business features.)
 
 #### Scenario: Visitor opens the home page
 
 - GIVEN the application is running
 - WHEN a visitor opens the home page
-- THEN Spanish placeholder content is visible
+- THEN Spanish content with a link to the catalog is visible
 - AND the document language is declared as Spanish
 
 #### Scenario: No premature or default content
 
 - GIVEN the application is running
 - WHEN a visitor inspects the home page and its document title
-- THEN no business features or final branding are present
+- THEN no cart, ordering or final branding is present
 - AND no English default scaffold text is present
 
 ### Requirement: Contributor README
