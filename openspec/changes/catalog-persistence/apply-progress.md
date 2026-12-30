@@ -2,7 +2,7 @@
 
 **Modo**: TDD estricto (`npm test`, Vitest)
 **Entrega**: commits ordenados en `desarrollo` (stacked-to-main), `exception-ok` para la porción 2a. La porción 1 está confirmada como `5adb652`, `9ce3220` y `de919ef`. El agente no hizo ningún commit.
-**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10 (porción 2b en `2266134`), 4.1 a 4.7 (porción 3 en `74a2eda`), 5.1 a 5.10 (porción 4 en `a82580b`), 6.1 a 6.8 (porción 5a en `62fded1`), 7.1 a 7.7 y la compuerta de 7.8 (porción 5b, sin confirmar). **Pendiente**: el commit del usuario para la porción 5b; `npm ci` y compilación con Docker detenido (1.17, 3.8). **Siguiente**: porción 6a (8.1).
+**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10 (porción 2b en `2266134`), 4.1 a 4.7 (porción 3 en `74a2eda`), 5.1 a 5.10 (porción 4 en `a82580b`), 6.1 a 6.8 (porción 5a en `62fded1`), 7.1 a 7.8 (porción 5b en `22e982a`), 8.1 a 8.5 y la compuerta de 8.6 (porción 6a, sin confirmar). **Pendiente**: el commit del usuario para la porción 6a; `npm ci` y compilación con Docker detenido (1.17, 3.8). **Siguiente**: porción 6b (9.1).
 
 ## V0 (tarea 1.2): aprobada
 
@@ -429,3 +429,42 @@ Durante la porción, una corrida de `npm test` dio 1 falla de 226 por tiempo de 
 ### Tamaño
 
 658 líneas propias cambiadas (estimación: 230), sin contar estos artefactos ni las cuatro imágenes PNG. `size:exception` aceptada (una función completa).
+
+## Porción 6a: archivo demo y validación (tareas 8.1 a 8.6)
+
+La porción 5b quedó confirmada en `22e982a`. Red de seguridad antes de los cambios: `npm test` 226/226.
+
+### TDD Cycle Evidence
+
+| Tarea | Archivo de prueba | Capa | RED | GREEN | Triangulación y notas | Refactor |
+|-------|-------------------|------|-----|-------|-----------------------|----------|
+| 8.1 | ninguno | Configuración | `git check-ignore demo/catalogo.json` salida 1 antes del cambio | Salida 0 (`.gitignore:32:/demo/`) | Omitido: estructural | n/a |
+| 8.2, 8.3 | `tests/scripts/archivo-demo.test.ts` | Unitaria | Módulo `scripts/catalog/archivo-demo` faltante | 61/61 | Forma, reglas, afirmaciones prohibidas (9) y su contraejemplo, fotos y nombres. En GREEN se cambió el motivo esperado "int" por "entero" en dos casos | No hizo falta |
+| 8.4 | el mismo | Unitaria | 2 fallaron: `ENOENT ... ejemplo-demo` | 63/63 | Valida una copia en carpeta temporal | No hizo falta |
+| 8.5 | ninguno | | Omitido: documentación | n/a | | |
+
+### Work Unit Evidence
+
+| Evidencia | Valor |
+|-----------|-------|
+| Prueba enfocada | `npm test -- tests/scripts/archivo-demo.test.ts`: 63 pasaron |
+| Arnés de ejecución | N/A: solo validación, todavía sin comando |
+| Límite de reversión | `scripts/catalog/archivo-demo.ts`, `scripts/catalog/ejemplo-demo/`, `tests/scripts/archivo-demo.test.ts`, `zod` en `package.json` y lockfile, `/demo/` en `.gitignore` (conservarlo si existen archivos locales), README y configuración |
+
+### Compuerta
+
+lint, typecheck, `npm test` 289/289, `test:db` 242/242, `test:e2e` 107/107 y compilación, todos con salida 0. No se creó nada en `demo/`.
+
+### Interfaz para la porción 6b
+
+`leerArchivoDemo(ruta)` devuelve `{ catalogo, fotos }`: un `CatalogSeed` de origen `demo` (solo las subcategorías del archivo) y el mapa de cada ruta `demo/<sha256>.<ext>` a su archivo local. Lanza `ErrorArchivoDemo` con `problemas` (`ubicacion`, `motivo`). Los ids de variante ya se derivan del origen, el slug y los valores; los ids de producto quedan para la carga (9.4).
+
+### Desviaciones
+
+- Se admite la extensión `.jpeg` además de `.jpg`; ambas se guardan como `jpg`.
+- Se rechazan también las claves de texto en blanco y los nombres de opción repetidos.
+- La lista de afirmaciones prohibidas busca solo en las descripciones, como indica el diseño; no en los nombres.
+
+### Tamaño
+
+Unas 910 líneas propias cambiadas (estimación: 290), sin contar estos artefactos, el lockfile ni el PNG: código y ejemplo unas 465, pruebas 408, documentación y configuración unas 35. `size:exception` aceptada (una función completa).

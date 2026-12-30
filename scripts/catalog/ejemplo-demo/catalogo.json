@@ -1,0 +1,32 @@
+{
+  "versionFormato": 1,
+  "stockProvisorio": 10,
+  "subcategorias": [
+    { "categoria": "indumentaria", "slug": "mujer", "nombre": "Mujer" }
+  ],
+  "productos": [
+    {
+      "slug": "remera-ejemplo",
+      "nombre": "Remera de ejemplo",
+      "marca": "Marca Ejemplo",
+      "categoria": "indumentaria",
+      "subcategoria": "mujer",
+      "descripcion": "Remera lisa de ejemplo. No es un artículo real.",
+      "opciones": ["Color"],
+      "variantes": [
+        { "valores": ["Negro"], "precioArs": 10000 },
+        { "valores": ["Gris"], "precioArs": 10500 }
+      ],
+      "imagenes": [
+        { "archivo": "remera.png", "textoAlternativo": "vista de frente" }
+      ]
+    },
+    {
+      "slug": "botella-ejemplo",
+      "nombre": "Botella de ejemplo",
+      "categoria": "accesorios",
+      "descripcion": "Botella reutilizable de ejemplo. No es un artículo real.",
+      "variantes": [{ "valores": [], "precioArs": 8000 }]
+    }
+  ]
+}

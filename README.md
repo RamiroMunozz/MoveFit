@@ -195,6 +195,31 @@ aplicación lee con el adaptador de `src/adapters/supabase/`; el adaptador en
 memoria cumple el mismo contrato de `tests/contract/`. La fuente se elige en
 `src/composition/catalog.ts`.
 
+### Archivo demo
+
+Sirve para mostrar el proyecto con productos de relleno que no se versionan: el
+archivo es `demo/catalogo.json`, sus fotos van en `demo/imagenes/` y git ignora
+toda la carpeta `/demo/`. **Todavía no hay un comando que lo cargue**; por ahora
+`scripts/catalog/archivo-demo.ts` define y valida el formato. Hay un ejemplo
+ficticio en `scripts/catalog/ejemplo-demo/`.
+
+| Clave | Contenido |
+|-------|-----------|
+| `versionFormato` | Siempre `1` |
+| `stockProvisorio` | **Stock de demostración, no real**: entero de 0 a 1000000 que se aplica a todas las variantes |
+| `subcategorias` | Opcional: `categoria`, `slug` y `nombre` de cada una |
+| `productos[]` | `slug`, `nombre`, `categoria` (`suplementos`, `indumentaria` o `accesorios`), `descripcion` y `variantes` |
+| | Opcionales: `marca`, `subcategoria` (declarada arriba para esa categoría), `opciones` (hasta dos nombres) e `imagenes` |
+| `productos[].variantes[]` | `valores` (uno por opción; `[]` si no hay opciones) y `precioArs`, en pesos enteros |
+| `productos[].imagenes[]` | `archivo`, solo el nombre de un archivo de `imagenes/`, y `textoAlternativo` opcional |
+
+No hay otra forma de indicar stock: las claves desconocidas se rechazan. El orden
+de las listas es el orden de presentación. Las fotos son PNG, JPEG o WebP de
+hasta 5 MB y su contenido debe coincidir con la extensión. Las descripciones no
+pueden afirmar nada sobre salud o rendimiento; la lista de términos rechazados
+atrapa descuidos y no reemplaza la revisión manual. La validación informa todos
+los problemas con su ubicación, por ejemplo `productos[4].variantes[1].precioArs`.
+
 ## Estructura
 
 ```text

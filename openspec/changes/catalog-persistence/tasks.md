@@ -184,17 +184,18 @@ Cada unidad es un commit en `desarrollo`. La reversión es por revert, primero e
 - [x] 7.5 GREEN y luego REFACTOR: `src/app/_components/{galeria-producto.tsx,href-producto.ts,product-card.tsx,product-detail.tsx,option-selector.tsx}` y `src/app/(catalog)/productos/[slug]/page.tsx`; los enlaces usan `replace`, `scroll={false}`, `prefetch={false}`.
 - [x] 7.6 Verificación visual y de accesibilidad a 360 px y 1280 px, con capturas fuera del repositorio.
 - [x] 7.7 [P] Actualizar `README.md` y `openspec/config.yaml`.
-- [ ] 7.8 Compuerta. Commit `feat(catalog): agregar galería de imágenes de productos`.
-  - Compuerta aprobada. Pendiente: el commit del usuario.
+- [x] 7.8 Compuerta. Commit `feat(catalog): agregar galería de imágenes de productos`.
+  - Compuerta aprobada. Commit `22e982a`.
 
 ## Fase 8: Porción 6a - Archivo demo, validación, ejemplo
 
-- [ ] 8.1 Agregar `/demo/` a `.gitignore` antes de que exista cualquier archivo demo; verificar con `git check-ignore demo/catalogo.json`. Agregar `zod` (dev) con versión fija.
-- [ ] 8.2 RED: `tests/scripts/archivo-demo.test.ts` (carpeta temporal, solo datos ficticios): cada error informa su ubicación; claves desconocidas y stock por variante rechazados; precio negativo, combinación repetida, slug incorrecto, categoría desconocida, afirmación prohibida; archivo o foto faltante nombrados; foto de más de 5 MB o contenido que no coincide con la extensión; nombres de archivo con separadores o `..` rechazados.
-- [ ] 8.3 GREEN: `scripts/catalog/archivo-demo.ts` (versión de formato 1, `stockProvisorio` como único stock y nombrado como valor provisorio, `precioArs` a centavos, marca, subcategoría, opciones e imágenes opcionales; lista de afirmaciones prohibidas).
-- [ ] 8.4 [P] RED y luego GREEN: `scripts/catalog/ejemplo-demo/**` (catálogo ficticio y foto neutra) se valida sin ningún archivo no versionado; un producto sin opciones sigue sin opciones.
-- [ ] 8.5 [P] Documentar en `README.md` el formato del archivo y el stock provisorio; actualizar `openspec/config.yaml`.
+- [x] 8.1 Agregar `/demo/` a `.gitignore` antes de que exista cualquier archivo demo; verificar con `git check-ignore demo/catalogo.json`. Agregar `zod` (dev) con versión fija.
+- [x] 8.2 RED: `tests/scripts/archivo-demo.test.ts` (carpeta temporal, solo datos ficticios): cada error informa su ubicación; claves desconocidas y stock por variante rechazados; precio negativo, combinación repetida, slug incorrecto, categoría desconocida, afirmación prohibida; archivo o foto faltante nombrados; foto de más de 5 MB o contenido que no coincide con la extensión; nombres de archivo con separadores o `..` rechazados.
+- [x] 8.3 GREEN: `scripts/catalog/archivo-demo.ts` (versión de formato 1, `stockProvisorio` como único stock y nombrado como valor provisorio, `precioArs` a centavos, marca, subcategoría, opciones e imágenes opcionales; lista de afirmaciones prohibidas).
+- [x] 8.4 [P] RED y luego GREEN: `scripts/catalog/ejemplo-demo/**` (catálogo ficticio y foto neutra) se valida sin ningún archivo no versionado; un producto sin opciones sigue sin opciones.
+- [x] 8.5 [P] Documentar en `README.md` el formato del archivo y el stock provisorio; actualizar `openspec/config.yaml`.
 - [ ] 8.6 Compuerta. Commit `feat(demo): agregar validación y ejemplo del archivo demo`.
+  - Compuerta aprobada. Pendiente: el commit del usuario.
 
 ## Fase 9: Porción 6b - Carga, eliminación, aviso
 
