@@ -401,6 +401,14 @@ No se construye nada de esto. Se comprobó que el modelo lo admite sin rehacerlo
 | 2a | Cómo devuelve PostgREST `message` y `detail` de un `P0001` |
 | 5a | Permisos de `authenticated` sobre `storage.objects` desde una función; CORS de la subida; HEIC y WebP en un iPhone real |
 
+### Resultado del corte 0 (U0a, 2026-12-30)
+
+- **Los dos entornos conviven.** Con ambos en ejecución, los contenedores de MoveFit usan unos 0,85 GiB de los 7,7 GiB de Docker. No hace falta alternarlos.
+- CLI 3.8.0: `--workdir`, `migration up` y `status --output-format json` funcionan. `status` devuelve claves planas: `API_URL`, `DB_URL`, `PUBLISHABLE_KEY` y `SECRET_KEY`, entre otras. Puertos 55321 y 55322 libres.
+- La marca es la migración `20000101000000_entorno_pruebas.sql`, anterior a las reales, para que `migration up` acepte las nuevas sin `--include-all`.
+- `pruebas:detener` descarta los datos (`stop --project-id MoveFit-pruebas --no-backup`), así cada inicio parte de cero. Si se cambia o quita una migración aplicada, hay que detener antes de iniciar.
+- La CLI recibe `--agent no`: si detecta un agente, escribe sus errores en la salida normal, que se descarta porque contiene las claves. Tampoco hereda variables `SUPABASE_*`.
+
 ## Riesgos
 
 - **Bloqueo del ingreso:** el servidor hace los ingresos, así que el límite de intentos de Auth ve una sola dirección. Un tercero podría agotarlo y demorar al dueño. Revisar antes de publicar.

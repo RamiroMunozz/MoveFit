@@ -92,17 +92,19 @@ U0a → U0b → U1a → U1b → U2a → U2b → U3a → U3b → U3c → U3d → 
 
 Las ramas 5, 6, 7 y 8 no dependen entre sí en lógica, pero comparten migraciones, el editor y la navegación: se implementan con un solo escritor, en el orden 5, 6, 7, 8. Las ventas (8) se pueden adelantar si el dueño las necesita. U6d muestra atributos solo si U5 ya está.
 
+Referencia visual aprobada por el usuario el 2026-12-30: `demo/diseno/maqueta-panel-pro.html` (local, no versionada). Aplica a las pantallas del panel; no amplía el alcance de las specs.
+
 ## Fase 0: preparación y aislamiento de pruebas
 
-- [ ] 0.1 **[USER]** Hacer commit de la planificación pendiente y elegir la estrategia de entrega.
+- [x] 0.1 **[USER]** Hacer commit de la planificación pendiente y elegir la estrategia de entrega.
 - [ ] 0.2 **[USER]** Iniciar Docker. Confirmar o corregir: máximo de 8 fotos por producto y precio 0 permitido al publicar.
 
 ### U0a: generación del entorno (PT1, PT3)
 
-- [ ] 0.3 Comprobar `--workdir`, `status` en JSON, `migration up` de la CLI 3.8.0, puertos 553xx libres y dos entornos a la vez. Si no conviven, registrar en `openspec/changes/panel-admin/design.md` que se alternan y seguir.
-- [ ] 0.4 RED `tests/scripts/entorno-pruebas.test.ts`: `project_id` `MoveFit-pruebas`, puertos 553xx, migración marcadora; falla si un reemplazo de `supabase/config.jsonc` (read-only) no encuentra lo esperado.
-- [ ] 0.5 RED en el mismo archivo (amenaza de procesos): argumento desconocido rechazado; programa y argumentos fijos, sin shell.
-- [ ] 0.6 GREEN `scripts/pruebas/entorno.ts`, comandos de inicio y detención en `package.json`, `.pruebas/` en `.gitignore`. REFACTOR.
+- [x] 0.3 Comprobar `--workdir`, `status` en JSON, `migration up` de la CLI 3.8.0, puertos 553xx libres y dos entornos a la vez. Si no conviven, registrar en `openspec/changes/panel-admin/design.md` que se alternan y seguir.
+- [x] 0.4 RED `tests/scripts/entorno-pruebas.test.ts`: `project_id` `MoveFit-pruebas`, puertos 553xx, migración marcadora; falla si un reemplazo de `supabase/config.jsonc` (read-only) no encuentra lo esperado.
+- [x] 0.5 RED en el mismo archivo (amenaza de procesos): argumento desconocido rechazado; programa y argumentos fijos, sin shell.
+- [x] 0.6 GREEN `scripts/pruebas/entorno.ts`, comandos de inicio y detención en `package.json`, `.pruebas/` en `.gitignore`. REFACTOR.
 - [ ] 0.7 **[USER]** Commit `test: generar un entorno local de pruebas aislado`.
 
 ### U0b: las pruebas usan solo ese entorno (PT1, PT3, PT5)

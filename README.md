@@ -43,6 +43,8 @@ de nuevo después de actualizar Playwright.
 | `npm run test:db` | Pruebas de Vitest contra la base de datos local, que debe estar en ejecución |
 | `npm run db:start` | Inicia el entorno local de Supabase en Docker |
 | `npm run db:stop` | Lo detiene y conserva sus datos |
+| `npm run pruebas:iniciar` | Genera e inicia el [entorno de pruebas](#entorno-de-pruebas), o aplica sus migraciones nuevas |
+| `npm run pruebas:detener` | Lo detiene y **descarta sus datos**; no toca la base de desarrollo |
 | `npm run db:reset` | **Borra todos los datos de la base local**, aplica las migraciones y carga el catálogo ficticio; se niega si hay datos ingresados a mano |
 | `npm run db:seed` | Carga o restaura el catálogo ficticio en la base de datos local; se niega si hay una demo cargada |
 | `npm run demo:load` | Carga la demo de `demo/catalogo.json`, o del archivo indicado después de `--`; **quita los productos de muestra** |
@@ -78,6 +80,20 @@ valores para dos archivos que no se versionan:
 `.env.example` enumera los cuatro nombres sin valores. Solo se aceptan direcciones
 locales. Next.js carga `.env.local` pero no `.env.tools.local`, así que el secreto
 queda fuera de la aplicación.
+
+### Entorno de pruebas
+
+`npm run pruebas:iniciar` genera en `.pruebas/`, que no se versiona, un segundo
+proyecto local (`MoveFit-pruebas`) con las mismas migraciones, puertos `553xx`
+(API en 55321 y base en 55322) y datos separados. Agrega la tabla
+`entorno_pruebas.marca`, que solo existe allí. Puede estar en ejecución a la vez
+que la base de desarrollo. **Todavía no lo usan `npm run test:db` ni
+`npm run test:e2e`**, que siguen usando la base de desarrollo.
+
+Después de agregar una migración, vuelva a ejecutar `npm run pruebas:iniciar`.
+Si cambia o quita una ya aplicada, ejecute antes `npm run pruebas:detener`.
+
+### Datos de desarrollo
 
 `npm run db:seed` escribe el catálogo de muestra ficticio. Reemplaza solo las
 filas cuyo origen es `sample`, agrega las categorías principales que falten y deja

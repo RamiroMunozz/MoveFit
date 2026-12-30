@@ -28,6 +28,9 @@ coverage/
 supabase/.temp/
 supabase/.branches/
 
+# Entorno de pruebas, generado por scripts/pruebas/entorno.ts
+/.pruebas/
+
 # Catálogo demo local: datos y fotos que nunca se versionan
 /demo/
 
