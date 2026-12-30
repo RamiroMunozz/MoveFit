@@ -2,9 +2,11 @@ import { defineConfig, devices } from "@playwright/test";
 
 const baseURL = "http://127.0.0.1:3100";
 
-// Sirve la compilación que hace "npm run test:e2e". Los servidores arrancan
-// antes que globalSetup, así que se espera el puerto y no una página: si la
-// base de datos está detenida, la preparación lo informa con claridad.
+// Sirve la compilación que hace "npm run test:e2e", con las variables del
+// entorno de pruebas que pone scripts/pruebas/ejecutar.ts; Next.js no las
+// reemplaza desde .env.local. Los servidores arrancan antes que globalSetup, así
+// que se espera el puerto y no una página: si algo falta, la preparación lo
+// informa con claridad.
 function server(port: number, env: Record<string, string> = {}) {
   return {
     command: `npm run start -- --hostname 127.0.0.1 --port ${port}`,
@@ -18,7 +20,7 @@ function server(port: number, env: Record<string, string> = {}) {
 
 export default defineConfig({
   testDir: "tests/e2e",
-  // Protege y restaura el catálogo de la base de datos local.
+  // Comprueba el destino y restaura el catálogo del entorno de pruebas.
   globalSetup: "./tests/e2e/global-setup.ts",
   reporter: "list",
   // En algunos equipos Windows, los navegadores en paralelo se traban en loopback.

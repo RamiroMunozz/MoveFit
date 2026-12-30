@@ -109,11 +109,11 @@ Referencia visual aprobada por el usuario el 2026-12-30: `demo/diseno/maqueta-pa
 
 ### U0b: las pruebas usan solo ese entorno (PT1, PT3, PT5)
 
-- [ ] 0.8 RED `tests/scripts/ejecutar-pruebas.test.ts`: un proceso que falla da salida distinta de cero; entorno detenido da un mensaje claro; las cuatro variables van al proceso, sin leer ni escribir archivos de entorno.
-- [ ] 0.9 RED `tests/db/catalog.test.ts` y `tests/scripts/env.test.ts`: desarrollo, equipo remoto, puertos distintos de 55321 y 55322 y base sin marcador se niegan sin cambios.
-- [ ] 0.10 GREEN `scripts/pruebas/ejecutar.ts`, control de destino en `scripts/catalog/pruebas.ts` y `scripts/catalog/env.ts`, marcador dentro de la transacción de `scripts/catalog/store.ts`.
-- [ ] 0.11 GREEN: `test:db` y `test:e2e` pasan por el ejecutor en `package.json`; ajustar `playwright.config.ts`, `vitest.db.config.mts`, `tests/db/global-setup.ts`, `tests/e2e/global-setup.ts`, `tests/db/support.ts` y las pruebas con puertos o guardas anteriores (`tests/db/demo.test.ts`, `tests/db/reinicio.test.ts`, `tests/e2e/falla.spec.ts`).
-- [ ] 0.12 REFACTOR: retirar `assertOnlyDisposableData` de `scripts/catalog/store.ts` y documentar en `README.md`.
+- [x] 0.8 RED `tests/scripts/ejecutar-pruebas.test.ts`: un proceso que falla da salida distinta de cero; entorno detenido da un mensaje claro; las cuatro variables van al proceso, sin leer ni escribir archivos de entorno.
+- [x] 0.9 RED `tests/db/catalog.test.ts` y `tests/scripts/env.test.ts`: desarrollo, equipo remoto, puertos distintos de 55321 y 55322 y base sin marcador se niegan sin cambios.
+- [x] 0.10 GREEN `scripts/pruebas/ejecutar.ts`, control de destino en `scripts/catalog/pruebas.ts` y `scripts/catalog/env.ts`, marcador dentro de la transacción de `scripts/catalog/store.ts`.
+- [x] 0.11 GREEN: `test:db` y `test:e2e` pasan por el ejecutor en `package.json`; ajustar `playwright.config.ts`, `vitest.db.config.mts`, `tests/db/global-setup.ts`, `tests/e2e/global-setup.ts`, `tests/db/support.ts` y las pruebas con puertos o guardas anteriores (`tests/db/demo.test.ts`, `tests/db/reinicio.test.ts`, `tests/e2e/falla.spec.ts`).
+- [x] 0.12 REFACTOR: retirar `assertOnlyDisposableData` de `scripts/catalog/store.ts` y documentar en `README.md`.
 - [ ] 0.13 **[USER]** Con datos propios en desarrollo, confirmar que no cambian tras las pruebas y hacer commit `test: usar solo el entorno de pruebas`.
 
 ## Fase 1: autorización en la base

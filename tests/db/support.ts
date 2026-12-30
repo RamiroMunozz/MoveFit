@@ -1,9 +1,10 @@
-import { loadLocalEnv } from "../../scripts/catalog/env";
+import { leerEntornoDePruebas } from "../../scripts/catalog/env";
 import { connect as connectTo, type Sql } from "../../scripts/catalog/store";
 
 export type { Sql };
 
-export const env = loadLocalEnv();
+// Antes de que un archivo de prueba pueda abrir una conexión.
+export const env = leerEntornoDePruebas();
 
 /** Conexión directa y privilegiada que omite permisos y seguridad por filas. */
 export function connect() {

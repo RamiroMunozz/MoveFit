@@ -63,22 +63,18 @@ async function marcasIngresadasAMano(sql: Queryable) {
     order by nombre limit 5`;
 }
 
-/** Lanza un error si el catálogo tiene datos que las pruebas no deben borrar. */
-export async function assertOnlyDisposableData(sql: Queryable): Promise<void> {
-  const names = await handEnteredNames(sql);
-  if (names.length > 0) {
+/**
+ * Falla salvo que la base tenga la tabla marcadora, que solo existe en el
+ * entorno de pruebas. Un destino mal configurado no alcanza para borrar datos.
+ */
+async function assertEntornoDePruebas(sql: Queryable): Promise<void> {
+  const [marca] = await sql`
+    select to_regclass('entorno_pruebas.marca') is not null as presente`;
+  if (!marca?.presente) {
     throw new Error(
-      `Se encontraron datos ingresados a mano: ${names.join(", ")}. ` +
-        "Consérvelos y no ejecute las pruebas en esta base de datos.",
-    );
-  }
-
-  const [demo] = await sql`
-    select 1 from public.products where origin = 'demo' limit 1`;
-  if (demo) {
-    throw new Error(
-      "Se encontraron productos demo. Ejecute npm run demo:remove, luego las " +
-        "pruebas y después npm run demo:load.",
+      "La base de datos no tiene la marca del entorno de pruebas, así que no " +
+        "se borró ni cambió nada. Ejecute npm run pruebas:iniciar y use npm " +
+        "run test:db o npm run test:e2e.",
     );
   }
 }
@@ -190,22 +186,21 @@ async function buscarOAgregarMarca(
 }
 
 /**
- * Deja en la base de datos solo el seed, para las pruebas. Se niega, en la misma
- * transacción, antes de borrar datos que no sean descartables.
+ * Deja en la base de datos solo el seed, para las pruebas. Borra todo el
+ * catálogo, incluidos los datos store, así que en la misma transacción exige la
+ * marca del entorno de pruebas.
  */
 export async function replaceCatalog(
   sql: Sql,
   seed: CatalogSeed,
 ): Promise<void> {
-  const kept = seed.categories.map((category) => category.slug);
   await sql.begin(async (tx) => {
-    await assertOnlyDisposableData(tx);
-    await tx`delete from public.products where origin <> 'store'`;
-    // La guarda ya descartó que haya subcategorías store.
-    await tx`
-      delete from public.categories
-      where padre_id is not null or slug <> all(${kept})`;
-    await tx`delete from public.marcas where origen <> 'store'`;
+    await assertEntornoDePruebas(tx);
+    await tx`delete from public.products`;
+    // Las subcategorías primero: apuntan a su categoría superior.
+    await tx`delete from public.categories where padre_id is not null`;
+    await tx`delete from public.categories`;
+    await tx`delete from public.marcas`;
     await insertSeed(tx, seed);
   });
 }

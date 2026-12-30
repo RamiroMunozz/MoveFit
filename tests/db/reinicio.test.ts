@@ -5,12 +5,17 @@ import {
   leerEstadoReinicio,
   reiniciar,
 } from "../../scripts/catalog/reset";
+import { PUERTOS_DE_PRUEBAS, type LocalEnv } from "../../scripts/catalog/env";
 import { replaceCatalog } from "../../scripts/catalog/store";
 import { connect, env, removeFixtures } from "./support";
 
 // Ninguna prueba ejecuta un reinicio real: el comando de la CLI es un doble.
 
 const sql = connect();
+
+// El reinicio real solo lee la base de desarrollo; aquí, la de pruebas.
+const leer = (destino: LocalEnv) =>
+  leerEstadoReinicio(destino, { puerto: PUERTOS_DE_PRUEBAS.base });
 
 beforeAll(async () => {
   await removeFixtures(sql);
@@ -38,7 +43,7 @@ async function estadoCon(cambios: readonly string[]) {
 
 describe("el estado que ve el reinicio", () => {
   it("no encuentra datos store en el catálogo ficticio", async () => {
-    await expect(leerEstadoReinicio(env)).resolves.toEqual({
+    await expect(leer(env)).resolves.toEqual({
       tipo: "sin-datos-store",
     });
   });
@@ -49,7 +54,7 @@ describe("el estado que ve el reinicio", () => {
       insert into public.categories (slug, name, position)
       values ('test-fixture-hand-added', 'Test fixture category', 9)`;
 
-    await expect(leerEstadoReinicio(env)).resolves.toEqual({
+    await expect(leer(env)).resolves.toEqual({
       tipo: "datos-store",
       nombres: ["Test fixture store product", "Test fixture category"],
     });
@@ -59,7 +64,7 @@ describe("el estado que ve el reinicio", () => {
     await sql`
       insert into public.marcas (nombre) values ('Test fixture store marca')`;
 
-    await expect(leerEstadoReinicio(env)).resolves.toEqual({
+    await expect(leer(env)).resolves.toEqual({
       tipo: "datos-store",
       nombres: ["Test fixture store marca"],
     });
@@ -78,7 +83,7 @@ describe("el estado que ve el reinicio", () => {
       select 'test-fixture-sub', 'Test fixture sub', id from public.categories
       where slug = 'accesorios' and padre_id is null`;
 
-    await expect(leerEstadoReinicio(env)).resolves.toEqual({
+    await expect(leer(env)).resolves.toEqual({
       tipo: "datos-store",
       nombres: ["Test fixture sub"],
     });
@@ -105,7 +110,7 @@ describe("el estado que ve el reinicio", () => {
     url.password = "incorrecta";
 
     await expect(
-      leerEstadoReinicio({ ...env, databaseUrl: url.href }),
+      leer({ ...env, databaseUrl: url.href }),
     ).resolves.toEqual({ tipo: "desconocido" });
   });
 });
@@ -119,7 +124,7 @@ describe("el reinicio sobre una base con una marca ingresada a mano", () => {
     await expect(
       reiniciar([], {
         cargarEntorno: () => env,
-        leerEstado: leerEstadoReinicio,
+        leerEstado: leer,
         ejecutarReinicio,
         cargarCatalogo: async () => {},
       }),
@@ -144,7 +149,7 @@ describe("el reinicio sobre una base con una subcategoría ingresada a mano", ()
     await expect(
       reiniciar([], {
         cargarEntorno: () => env,
-        leerEstado: leerEstadoReinicio,
+        leerEstado: leer,
         ejecutarReinicio,
         cargarCatalogo: async () => {},
       }),
@@ -166,7 +171,7 @@ describe("el reinicio sobre una base con un producto ingresado a mano", () => {
     await expect(
       reiniciar([], {
         cargarEntorno: () => env,
-        leerEstado: leerEstadoReinicio,
+        leerEstado: leer,
         ejecutarReinicio,
         cargarCatalogo: async () => {},
       }),

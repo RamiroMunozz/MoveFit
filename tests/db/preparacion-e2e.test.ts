@@ -37,13 +37,13 @@ describe("la preparación de las pruebas de extremo a extremo", () => {
     expect(await conteo()).toEqual({ muestra: 7, store: 0, minimo: 150000 });
   });
 
-  it("se niega ante un producto ingresado a mano sin borrar nada", async () => {
+  // En el entorno de pruebas, lo que dejó una ejecución cortada es descartable.
+  it("borra un producto store que haya quedado", async () => {
     await sql`
       insert into public.products (name) values ('Test fixture store product')`;
-    await sql`update public.variants set price_centavos = 1`;
 
-    await expect(preparar()).rejects.toThrow("Test fixture store product");
+    await preparar();
 
-    expect(await conteo()).toEqual({ muestra: 7, store: 1, minimo: 1 });
+    expect(await conteo()).toEqual({ muestra: 7, store: 0, minimo: 150000 });
   });
 });

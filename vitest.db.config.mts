@@ -1,7 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-// Pruebas que necesitan la base de datos local: npm run test:db.
+// Pruebas que necesitan el entorno de pruebas: npm run test:db. Sin las
+// variables que pone el ejecutor, la preparación se niega.
 export default defineConfig({
   resolve: {
     alias: {

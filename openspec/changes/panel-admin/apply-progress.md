@@ -6,10 +6,11 @@ Modo: TDD estricto. Entrega: `exception-ok` (`size:exception`), commits directos
 
 | Unidad | Tareas | Estado |
 |---|---|---|
-| U0a | 0.3, 0.4, 0.5, 0.6 | Completa; falta el commit del usuario (0.7) |
-| U0b en adelante | 0.8 – 9.5 | Pendiente |
+| U0a | 0.3, 0.4, 0.5, 0.6 | Completa; commit `a314fbb` |
+| U0b | 0.8, 0.9, 0.10, 0.11, 0.12 | Completa; falta el commit del usuario (0.13) |
+| U1a en adelante | 1.1 – 9.5 | Pendiente |
 
-Tareas de [USER]: 0.1 hecha; 0.2 y 0.7 sin marcar.
+Tareas de [USER]: 0.1 hecha; 0.2, 0.7 (commit `a314fbb` ya hecho) y 0.13 sin marcar.
 
 ## U0a: generación del entorno
 
@@ -60,3 +61,50 @@ Tareas de [USER]: 0.1 hecha; 0.2 y 0.7 sin marcar.
 
 - `status --output-format json` devuelve claves planas en mayúsculas.
 - La marca es `entorno_pruebas.marca`.
+
+## U0b: las pruebas usan solo el entorno de pruebas
+
+### Archivos
+
+- Nuevos: `scripts/pruebas/ejecutar.ts`, `tests/scripts/ejecutar-pruebas.test.ts`, `tests/scripts/destino-pruebas.test.ts`.
+- Controles: `scripts/catalog/env.ts` (`leerEntornoDePruebas`, `PUERTOS_DE_PRUEBAS`), `scripts/catalog/pruebas.ts`, `scripts/catalog/store.ts` (marca dentro de la transacción; se retiró `assertOnlyDisposableData`).
+- `scripts/catalog/reset.ts` (puerto opcional para las pruebas), `scripts/pruebas/entorno.ts` (`sinVariablesSupabase`).
+- `package.json`, `playwright.config.ts`, `vitest.db.config.mts`, `tests/db/{catalog,preparacion-e2e,reinicio}.test.ts`, `tests/db/{global-setup,support}.ts`, `tests/e2e/falla.spec.ts`, `tests/scripts/env.test.ts`, `README.md`, `tasks.md`.
+
+### Evidencia de TDD
+
+| Tarea | Prueba | Capa | Red de seguridad | RED | GREEN | Triangulación | Refactor |
+|---|---|---|---|---|---|---|---|
+| 0.8 | `tests/scripts/ejecutar-pruebas.test.ts` | Unitaria y proceso | N/A (nuevo) | Módulo inexistente | `npm test` 360/360 | Argumentos, entorno detenido, destinos, códigos | `sinVariablesSupabase` compartida |
+| 0.9 | `tests/scripts/{env,destino-pruebas}.test.ts`, `tests/db/catalog.test.ts` | Unitaria y base | 325/325 | 13 aserciones fallidas en las unitarias; las de base se escribieron después de GREEN | Unitarias 360/360; base 266/266 | Desarrollo, remoto, otros puertos, sin marca, con marca | Sin cambios |
+| 0.10 | mismas | Unitaria | 325/325 | Las de 0.8 y 0.9 | 360/360 | Ídem | Sin cambios |
+| 0.11 | `tests/db`, `tests/e2e` | Base y extremo a extremo | 325/325 | N/A: cableado y ajuste de pruebas | 266/266 y 156/156 | No aplica | Sin cambios |
+| 0.12 | `tests/db/catalog.test.ts` | Base | 325/325 | N/A: retiro de código | 266/266 | La detección de datos a mano se sigue probando con `handEnteredNames` | Guarda anterior retirada |
+
+Las pruebas de base de datos nuevas no tienen RED observado: antes de ejecutar algo que escriba, el destino y la marca tenían que estar implementados y probados. El RED de la marca se observó con una base falsa, sin conexión.
+
+### Evidencia de la unidad
+
+| Evidencia | Resultado |
+|---|---|
+| Prueba focalizada | `npm run test:db`: 8 archivos, 266/266 |
+| Ejecución real | Con el entorno detenido, `test:db` y `test:e2e` salen 1 con el mensaje; Vitest sin ejecutor se niega por falta de variables; marca presente solo en pruebas |
+| Datos de desarrollo | 56 productos (todos demo) y la misma huella MD5 del catálogo y de `storage.objects` antes y después; el puerto 3000 responde 200 |
+| Reversión | El commit completo; vuelve la guarda original |
+
+### Verificación
+
+- `npm run lint`: salida 0.
+- `npm run typecheck`: salida 0.
+- `npm test`: 21 archivos, 360/360.
+- `npm run test:db`: 266/266.
+- `npm run test:e2e`: 156/156.
+- `npm run build`: salida 0.
+
+### Desviaciones y decisiones
+
+- El control de destino no carga archivos de entorno: unas pruebas lanzadas sin el ejecutor no pueden caer en desarrollo.
+- `replaceCatalog` ahora borra también las categorías principales y las vuelve a insertar, para deshacer las modificadas a mano.
+- El ejecutor no admite argumentos para filtrar archivos (matriz de amenazas: argumentos fijos).
+- El entorno de pruebas se detuvo al terminar (estaba detenido al empezar).
+- Líneas: unas 940 (adiciones más eliminaciones, pruebas incluidas; estimadas 380); cubierto por `size:exception`.

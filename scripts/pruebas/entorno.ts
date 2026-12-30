@@ -93,23 +93,29 @@ export function generarEntorno({
 }
 
 /**
+ * Las variables del proceso sin las SUPABASE_, que la CLI antepone a la
+ * configuración generada.
+ */
+export function sinVariablesSupabase(): NodeJS.ProcessEnv {
+  return Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([nombre]) => !nombre.toUpperCase().startsWith("SUPABASE_"),
+    ),
+  ) as NodeJS.ProcessEnv;
+}
+
+/**
  * Ejecuta un programa sin shell y devuelve su código de salida. La salida
  * normal se descarta porque la CLI imprime allí las claves; el avance y los
- * errores van por la salida de errores. Las variables SUPABASE_ no se heredan,
- * ya que la CLI las antepone a la configuración generada.
+ * errores van por la salida de errores.
  */
 export function lanzar(
   programa: string,
   argumentos: readonly string[],
 ): number {
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(
-      ([nombre]) => !nombre.toUpperCase().startsWith("SUPABASE_"),
-    ),
-  ) as NodeJS.ProcessEnv;
   const { status } = spawnSync(programa, argumentos, {
     stdio: ["ignore", "ignore", "inherit"],
-    env,
+    env: sinVariablesSupabase(),
   });
   return status ?? 1;
 }

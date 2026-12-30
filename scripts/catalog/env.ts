@@ -73,6 +73,41 @@ export function readLocalEnv(
   return env;
 }
 
+/** Los puertos del entorno de pruebas, que genera scripts/pruebas/entorno.ts. */
+export const PUERTOS_DE_PRUEBAS = { api: "55321", base: "55322" } as const;
+
+/**
+ * Como readLocalEnv, pero rechaza todo destino que no sea el entorno de pruebas.
+ * No lee archivos env: las variables las pone el ejecutor en el proceso, así
+ * unas pruebas lanzadas sin él no pueden caer en la base de desarrollo.
+ */
+export function leerEntornoDePruebas(
+  source: Readonly<Record<string, string | undefined>> = process.env,
+): LocalEnv {
+  let env: LocalEnv;
+  try {
+    env = readLocalEnv(source);
+  } catch (error) {
+    throw new Error(
+      `${(error as Error).message} Las pruebas se ejecutan con npm run ` +
+        "test:db o npm run test:e2e.",
+    );
+  }
+  const destinos = [
+    ["SUPABASE_URL", env.supabaseUrl, PUERTOS_DE_PRUEBAS.api],
+    ["SUPABASE_DB_URL", env.databaseUrl, PUERTOS_DE_PRUEBAS.base],
+  ] as const;
+  for (const [nombre, valor, puerto] of destinos) {
+    if (new URL(valor).port !== puerto) {
+      throw new Error(
+        `${nombre} debe apuntar al entorno de pruebas (puerto ${puerto}), ` +
+          "así que no se escribió nada.",
+      );
+    }
+  }
+  return env;
+}
+
 /**
  * Carga los archivos env locales que existan y luego lee las variables. Una
  * variable ya definida en el proceso conserva su valor.

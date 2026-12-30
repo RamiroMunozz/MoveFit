@@ -1,6 +1,7 @@
 import { createServer, request } from "node:http";
 import { expect, test } from "@playwright/test";
 import { sampleCatalog } from "@/adapters/in-memory/sample-catalog";
+import { PUERTOS_DE_PRUEBAS } from "../../scripts/catalog/env";
 
 // Dos servidores más, con la misma compilación, que no pueden leer sus datos.
 // Los define playwright.config.ts.
@@ -59,7 +60,13 @@ test("Reintentar recupera la página cuando vuelve la base de datos", async ({
   const proxy = createServer((incoming, outgoing) => {
     const { method, url, headers } = incoming;
     const target = request(
-      { host: "127.0.0.1", port: 54321, method, path: url, headers },
+      {
+        host: "127.0.0.1",
+        port: PUERTOS_DE_PRUEBAS.api,
+        method,
+        path: url,
+        headers,
+      },
       (response) => {
         outgoing.writeHead(response.statusCode ?? 502, response.headers);
         response.pipe(outgoing);

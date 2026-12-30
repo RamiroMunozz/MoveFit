@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   assertReachable,
   ENV_FILES,
+  leerEntornoDePruebas,
   loadLocalEnv,
   readLocalEnv,
   UNREACHABLE_MESSAGE,
@@ -111,6 +112,45 @@ describe("readLocalEnv", () => {
   it("nombra una sola variable faltante", () => {
     expect(errorMessage({ ...VALID, SUPABASE_DB_URL: undefined })).toBe(
       "Faltan variables de entorno: SUPABASE_DB_URL.",
+    );
+  });
+});
+
+describe("leerEntornoDePruebas", () => {
+  const PRUEBAS = {
+    ...VALID,
+    SUPABASE_URL: "http://127.0.0.1:55321",
+    SUPABASE_DB_URL:
+      "postgresql://tester:test-password@127.0.0.1:55322/postgres",
+  };
+
+  it("acepta los puertos del entorno de pruebas", () => {
+    expect(leerEntornoDePruebas(PRUEBAS)).toEqual(readLocalEnv(PRUEBAS));
+  });
+
+  it.each([
+    ["SUPABASE_URL", "http://127.0.0.1:54321", "55321"],
+    ["SUPABASE_URL", "http://127.0.0.1", "55321"],
+    ["SUPABASE_DB_URL", VALID.SUPABASE_DB_URL, "55322"],
+    ["SUPABASE_DB_URL", "postgresql://u:pw@localhost/postgres", "55322"],
+  ])("rechaza %s con el valor %s", (name, value, puerto) => {
+    expect(() => leerEntornoDePruebas({ ...PRUEBAS, [name]: value })).toThrow(
+      `${name} debe apuntar al entorno de pruebas (puerto ${puerto})`,
+    );
+  });
+
+  it("rechaza un equipo remoto aunque use el puerto de pruebas", () => {
+    expect(() =>
+      leerEntornoDePruebas({
+        ...PRUEBAS,
+        SUPABASE_URL: "https://proyecto.supabase.co:55321",
+      }),
+    ).toThrow(/^SUPABASE_URL debe apuntar al equipo local/);
+  });
+
+  it("indica con qué comandos ejecutar las pruebas si faltan variables", () => {
+    expect(() => leerEntornoDePruebas({})).toThrow(
+      /Faltan variables de entorno.*npm run test:db o npm run test:e2e/,
     );
   });
 });

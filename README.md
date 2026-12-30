@@ -11,8 +11,9 @@ base de datos local en cada solicitud.
 - Node.js `^22.12.0 || ^24.0.0 || >=26.0.0`, con npm
 - Git
 - Docker, para la base de datos local: la necesitan las páginas del catálogo,
-  `npm run db:seed`, `npm run demo:load`, `npm run demo:remove`,
-  `npm run test:db` y `npm run test:e2e`
+  `npm run db:seed`, `npm run demo:load` y `npm run demo:remove`; y para el
+  [entorno de pruebas](#entorno-de-pruebas), que necesitan `npm run test:db` y
+  `npm run test:e2e`
 
 Las páginas necesitan las variables de `.env.local` y ninguna credencial
 privilegiada (vea [Base de datos local](#base-de-datos-local)). `npm run build` y
@@ -40,7 +41,7 @@ de nuevo después de actualizar Playwright.
 | `npm run lint` | ESLint, incluida la regla de importaciones del dominio; las advertencias fallan |
 | `npm run typecheck` | Genera los tipos de Next.js y luego ejecuta TypeScript |
 | `npm test` | Pruebas de Vitest que no necesitan base de datos, una sola ejecución |
-| `npm run test:db` | Pruebas de Vitest contra la base de datos local, que debe estar en ejecución |
+| `npm run test:db` | Pruebas de Vitest contra la base de datos del entorno de pruebas, que debe estar en ejecución |
 | `npm run db:start` | Inicia el entorno local de Supabase en Docker |
 | `npm run db:stop` | Lo detiene y conserva sus datos |
 | `npm run pruebas:iniciar` | Genera e inicia el [entorno de pruebas](#entorno-de-pruebas), o aplica sus migraciones nuevas |
@@ -49,19 +50,19 @@ de nuevo después de actualizar Playwright.
 | `npm run db:seed` | Carga o restaura el catálogo ficticio en la base de datos local; se niega si hay una demo cargada |
 | `npm run demo:load` | Carga la demo de `demo/catalogo.json`, o del archivo indicado después de `--`; **quita los productos de muestra** |
 | `npm run demo:remove` | Elimina todos los datos demo y sus fotos guardadas |
-| `npm run test:e2e` | Compila y ejecuta las pruebas de Playwright en Chromium; necesita la base de datos local |
+| `npm run test:e2e` | Compila y ejecuta las pruebas de Playwright en Chromium; necesita el entorno de pruebas |
 
-`npm run test:db` y `npm run test:e2e` necesitan la base de datos local; las
+`npm run test:db` y `npm run test:e2e` necesitan el entorno de pruebas; las
 demás verificaciones se ejecutan con Docker detenido. Fallan, sin omitir pruebas,
-cuando la base de datos no está en ejecución o rechaza un valor configurado, e
-indican qué variable revisar.
+cuando ese entorno no está en ejecución, y no recurren a la base de desarrollo.
 
 `npm run test:e2e` compila la aplicación y la sirve en
 `http://127.0.0.1:3100`, `:3101` y `:3102`, así que esos puertos deben estar
 libres. Los dos últimos servidores no pueden leer sus datos y prueban la página de
 error. Antes de las pruebas deja el catálogo ficticio y al terminar lo restaura,
-también si alguna falla. Si se ejecuta `npx playwright test` directamente, se
-sirve la última compilación.
+también si alguna falla. Ejecutar `npx vitest run --config vitest.db.config.mts`
+o `npx playwright test` directamente se niega, porque faltan las variables del
+entorno de pruebas.
 
 ## Base de datos local
 
@@ -87,8 +88,20 @@ queda fuera de la aplicación.
 proyecto local (`MoveFit-pruebas`) con las mismas migraciones, puertos `553xx`
 (API en 55321 y base en 55322) y datos separados. Agrega la tabla
 `entorno_pruebas.marca`, que solo existe allí. Puede estar en ejecución a la vez
-que la base de desarrollo. **Todavía no lo usan `npm run test:db` ni
-`npm run test:e2e`**, que siguen usando la base de desarrollo.
+que la base de desarrollo.
+
+`npm run test:db` y `npm run test:e2e` usan solo ese entorno: piden sus claves a
+la CLI y las pasan al proceso, sin leer ni escribir archivos de entorno. Por eso
+no modifican la base de desarrollo, y puede tener en ella datos propios o una
+demo cargada. Antes de borrar hay dos controles:
+
+1. el destino debe ser este equipo, en los puertos 55321 y 55322;
+2. la base debe tener la tabla marcadora, comprobada en la misma transacción que
+   borra.
+
+Pasados los controles, las pruebas **borran todo el catálogo del entorno de
+pruebas**, incluidos sus datos `store`, y dejan el catálogo ficticio al
+terminar.
 
 Después de agregar una migración, vuelva a ejecutar `npm run pruebas:iniciar`.
 Si cambia o quita una ya aplicada, ejecute antes `npm run pruebas:detener`.
@@ -105,18 +118,7 @@ se conserva. Si una fila que no es de muestra ya
 usa uno de sus slugs de producto, no cambia nada e indica cuál.
 Después sube las imágenes neutras de `scripts/catalog/imagenes-muestra/`, cada una
 nombrada con el SHA-256 de su contenido, y reemplaza las que ya estén guardadas.
-`npm run test:db` y `npm run test:e2e` también las suben.
-
-`npm run test:db` y `npm run test:e2e` usan la misma base de datos. Antes de
-tocar nada se detienen si encuentran datos ingresados a mano (un producto
-`store`, una marca o subcategoría `store` aunque ningún producto la use, una
-categoría agregada o una categoría principal modificada) o productos demo, y no cambian nada. En caso
-contrario **borran todo el catálogo** (incluidas las filas `sample`), se
-ejecutan y vuelven a cargar el catálogo ficticio. Las ediciones hechas a mano en
-filas `sample` se pierden.
-
-Con una demo cargada, las pruebas no se ejecutan: elimínela con `npm run
-demo:remove`, ejecute las pruebas y vuelva a cargarla con `npm run demo:load`.
+`npm run test:db` y `npm run test:e2e` también las suben, en su propio entorno.
 
 Las migraciones están en `supabase/migrations/`. Después de agregar una, ejecute
 `npm run db:reset`, que borra todo (**también los datos demo, sin preguntar**),
@@ -263,9 +265,9 @@ Sin un archivo después de `--`, `npm run demo:load` lee `demo/catalogo.json`.
 - `npm run demo:remove` quita solo los datos demo y sus fotos guardadas, nunca el
   archivo ni las fotos locales. No restaura el catálogo de muestra: para eso
   ejecute `npm run db:seed`.
-- **Los datos demo se pueden perder**: `npm run db:reset` los borra, y para
-  ejecutar `npm run test:db` o `npm run test:e2e` hay que eliminarlos. Se
+- **Los datos demo se pueden perder**: `npm run db:reset` los borra. Se
   recuperan con `npm run demo:load`; las ediciones hechas a mano en la base no.
+  Las pruebas no los tocan.
 - Los dos comandos solo aceptan una base de datos de este equipo.
 
 #### Formato del archivo
@@ -298,6 +300,7 @@ src/composition/      Elige la fuente de datos del catálogo
 src/adapters/         Implementaciones de los puertos del dominio
 src/domain/           Reglas de negocio, sin framework
 scripts/catalog/      Herramientas de la base de datos local
+scripts/pruebas/      Entorno de pruebas y ejecutor de sus pruebas
 supabase/             Configuración y migraciones de la base de datos local
 tests/domain/         Pruebas de Vitest de las reglas de negocio
 tests/contract/       Expectativas que toda fuente de datos del catálogo debe cumplir
@@ -305,7 +308,7 @@ tests/adapters/       Ejecutan el contrato y verifican los datos de muestra
 tests/app/            Pruebas de Vitest del marcado de componentes
 tests/architecture/   Verificaciones de Vitest de la regla de importaciones del dominio
 tests/scripts/        Pruebas de Vitest de las herramientas locales
-tests/db/             Pruebas de esquema, acceso, escritor y contrato; necesitan la base
+tests/db/             Pruebas de esquema, acceso, escritor y contrato; entorno de pruebas
 tests/e2e/            Pruebas de Playwright
 openspec/             Especificaciones y planificación de cambios
 ```

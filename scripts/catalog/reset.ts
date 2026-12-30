@@ -64,12 +64,16 @@ export async function estadoDelCatalogo(
     : { tipo: "sin-datos-store" };
 }
 
-/** Solo lee. Ante cualquier duda, el estado es "desconocido". */
-export async function leerEstadoReinicio({
-  databaseUrl,
-}: LocalEnv): Promise<EstadoReinicio> {
+/**
+ * Solo lee. Ante cualquier duda, el estado es "desconocido". El puerto cambia
+ * solo en las pruebas, que leen la base de su propio entorno.
+ */
+export async function leerEstadoReinicio(
+  { databaseUrl }: LocalEnv,
+  { puerto = STACK_PORT } = {},
+): Promise<EstadoReinicio> {
   const { port, pathname } = new URL(databaseUrl);
-  if (port !== STACK_PORT || pathname !== STACK_DATABASE) {
+  if (port !== puerto || pathname !== STACK_DATABASE) {
     return { tipo: "desconocido" };
   }
   const sql = connect(databaseUrl);

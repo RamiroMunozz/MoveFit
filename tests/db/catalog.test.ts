@@ -1,11 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createSupabaseCatalog } from "@/adapters/supabase/catalog";
 import { createSupabaseClient } from "@/adapters/supabase/client";
 import { sampleCatalog } from "@/adapters/in-memory/sample-catalog";
 import type { CatalogSeed } from "@/domain/catalog/record";
 import {
-  assertOnlyDisposableData,
+  handEnteredNames,
   replaceCatalog,
   seedCatalog,
 } from "../../scripts/catalog/store";
@@ -21,15 +21,11 @@ const sql = connect();
 beforeAll(() => removeFixtures(sql));
 afterAll(async () => {
   await removeFixtures(sql);
-  await sql`delete from public.products where origin = 'demo'`;
   await replaceCatalog(sql, sampleCatalog);
   await sql.end();
 });
 
 describeCatalogRepository("supabase", async (seed) => {
-  // Los casos de demo dejan filas que la guarda no vaciaría. Borrarlas es
-  // seguro: la preparación ya comprobó que no había una demo cargada.
-  await sql`delete from public.products where origin = 'demo'`;
   await replaceCatalog(sql, seed);
   return createSupabaseCatalog(
     createSupabaseClient({
@@ -87,15 +83,6 @@ function addCategory() {
   return sql`
     insert into public.categories (slug, name, position)
     values ('test-fixture-hand-added', 'Test fixture category', 9)`;
-}
-
-async function refusal(): Promise<string> {
-  try {
-    await assertOnlyDisposableData(sql);
-  } catch (error) {
-    return (error as Error).message;
-  }
-  throw new Error("Se esperaba que la protección se negara.");
 }
 
 function addSubcategory(
@@ -215,16 +202,10 @@ describe("el escritor del catálogo", () => {
     ]);
   });
 
-  it("se detiene ante una marca ingresada a mano sin productos y no cambia nada", async () => {
+  it("reconoce como ingresada a mano una marca sin productos", async () => {
     await addMarca("Test fixture store marca");
-    const before = await everything();
 
-    const message = await refusal();
-
-    expect(message).toContain("ingresados a mano: Test fixture store marca.");
-    await expect(replaceCatalog(sql, sampleCatalog)).rejects.toThrow(message);
-    await expect(setup()).rejects.toThrow(message);
-    expect(await everything()).toEqual(before);
+    expect(await handEnteredNames(sql)).toEqual(["Test fixture store marca"]);
   });
 
   it("escribe las subcategorías de muestra bajo su categoría y las asigna", async () => {
@@ -244,25 +225,19 @@ describe("el escritor del catálogo", () => {
     // Igual a una categoría principal salvo por tener una categoría superior.
     ["que imita a una principal", "suplementos", "accesorios", "Accesorios", 2],
   ])(
-    "se detiene ante una subcategoría ingresada a mano %s y no cambia nada",
+    "reconoce como ingresada a mano una subcategoría %s",
     async (_case, padre, slug, name, position) => {
       try {
         await addSubcategory(padre, slug, name, position);
-        const before = await everything();
 
-        const message = await refusal();
-
-        expect(message).toContain(`ingresados a mano: ${name}.`);
-        await expect(replaceCatalog(sql, sampleCatalog)).rejects.toThrow(message);
-        await expect(setup()).rejects.toThrow(message);
-        expect(await everything()).toEqual(before);
+        expect(await handEnteredNames(sql)).toEqual([name]);
       } finally {
         await removeStoreSubcategories();
       }
     },
   );
 
-  it("al vaciar, quita las subcategorías que no son store", async () => {
+  it("al vaciar, quita las subcategorías que no son del seed", async () => {
     await addSubcategory("accesorios", "test-fixture-demo", "Test fixture demo", 0, "demo");
 
     await replaceCatalog(sql, { ...sampleCatalog, products: [] });
@@ -274,20 +249,60 @@ describe("el escritor del catálogo", () => {
     await replaceCatalog(sql, sampleCatalog);
   });
 
-  it("al vaciar, se niega ante una subcategoría que usa un producto store", async () => {
+  it("al vaciar, borra también los datos store y los demo del entorno de pruebas", async () => {
+    await addCategory();
+    await addMarca("Test fixture store marca");
+    await addSubcategory("indumentaria", "test-fixture-sub", "Test fixture sub", 7);
+    await addProduct("Test fixture store product");
+    await useSubcategory("Test fixture store product", "indumentaria", "test-fixture-sub");
+    await useMarca("Test fixture store product", "Test fixture store marca");
+    await addProduct("Test fixture demo", "demo");
+    await sql`
+      update public.categories set name = 'Test fixture renamed'
+      where slug = 'accesorios'`;
+
+    await replaceCatalog(sql, sampleCatalog);
+
+    expect(await handEnteredNames(sql)).toEqual([]);
+    expect(await summary()).toEqual(SEEDED);
+    const [demo] = await sql`
+      select count(*)::int as total from public.products where origin = 'demo'`;
+    expect(demo?.total).toBe(0);
+  });
+
+  // La marca se renombra, nunca se borra, y vuelve aunque la prueba falle.
+  it("se niega en una base sin la marca y no cambia nada", async () => {
+    await addProduct("Test fixture store product");
+    const before = await everything();
+    await sql`alter table entorno_pruebas.marca rename to marca_oculta`;
     try {
-      await addProduct("Test fixture store product");
-      await useSubcategory("Test fixture store product", "indumentaria", "mujer");
-      const before = await everything();
-
       await expect(replaceCatalog(sql, sampleCatalog)).rejects.toThrow(
-        "Test fixture store product",
+        "no tiene la marca del entorno de pruebas",
       );
-
-      expect(await everything()).toEqual(before);
+      await expect(setup()).rejects.toThrow(
+        "no tiene la marca del entorno de pruebas",
+      );
     } finally {
-      await removeFixtures(sql);
+      await sql`alter table entorno_pruebas.marca_oculta rename to marca`;
     }
+
+    expect(await everything()).toEqual(before);
+  });
+
+  // Nunca se usan los puertos de desarrollo: con el control roto, se escribiría.
+  it("la preparación se niega ante otro destino y no cambia nada", async () => {
+    const before = await everything();
+    vi.stubEnv(
+      "SUPABASE_DB_URL",
+      "postgresql://postgres:postgres@127.0.0.1:1/postgres",
+    );
+    try {
+      await expect(setup()).rejects.toThrow("debe apuntar al entorno de pruebas");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+
+    expect(await everything()).toEqual(before);
   });
 
   it("no guarda un producto cuya subcategoría no existe", async () => {
@@ -304,7 +319,7 @@ describe("el escritor del catálogo", () => {
     expect(await everything()).toEqual(before);
   });
 
-  it("al vaciar, quita las marcas que no son store", async () => {
+  it("al vaciar, quita las marcas que no son del seed", async () => {
     await addMarca("Test fixture marca demo", "demo");
 
     await replaceCatalog(sql, { ...sampleCatalog, products: [] });
@@ -313,40 +328,23 @@ describe("el escritor del catálogo", () => {
     await replaceCatalog(sql, sampleCatalog);
   });
 
-  it("permite las pruebas sobre datos de muestra y categorías principales", async () => {
-    await expect(assertOnlyDisposableData(sql)).resolves.toBeUndefined();
+  it("no reconoce datos a mano en la muestra y las categorías principales", async () => {
+    expect(await handEnteredNames(sql)).toEqual([]);
   });
 
-  it("se detiene ante productos ingresados a mano, nombra cinco y no cambia nada", async () => {
+  it("nombra hasta cinco productos ingresados a mano", async () => {
     for (const n of [1, 2, 3, 4, 5, 6]) {
       await addProduct(`Test fixture store ${n}`);
     }
     await addProduct("Test fixture demo", "demo");
-    const before = await everything();
 
-    const message = await refusal();
-
-    expect(message).toContain("ingresados a mano");
-    expect(message).toContain("Test fixture store 5.");
-    expect(message).not.toContain("Test fixture store 6");
-    expect(message).not.toMatch(/reset|demo:/);
-    await expect(replaceCatalog(sql, sampleCatalog)).rejects.toThrow(message);
-    await expect(setup()).rejects.toThrow(message);
-    expect(await everything()).toEqual(before);
-  });
-
-  it("se detiene ante una categoría agregada a mano y no cambia nada", async () => {
-    await addCategory();
-    const before = await everything();
-
-    await expect(replaceCatalog(sql, sampleCatalog)).rejects.toThrow(
-      "Test fixture category",
+    expect(await handEnteredNames(sql)).toEqual(
+      [1, 2, 3, 4, 5].map((n) => `Test fixture store ${n}`),
     );
-    expect(await everything()).toEqual(before);
   });
 
   // Se revierte, así una categoría principal nunca queda renombrada.
-  it("se detiene ante una categoría principal modificada a mano", async () => {
+  it("reconoce como ingresada a mano una categoría principal modificada", async () => {
     const rollback = new Error("reversión");
 
     await expect(
@@ -354,23 +352,12 @@ describe("el escritor del catálogo", () => {
         await tx`
           update public.categories set name = 'Test fixture renamed'
           where slug = 'accesorios'`;
-        await expect(assertOnlyDisposableData(tx)).rejects.toThrow(
+        await expect(handEnteredNames(tx)).resolves.toEqual([
           "Test fixture renamed",
-        );
+        ]);
         throw rollback;
       }),
     ).rejects.toBe(rollback);
-  });
-
-  it("se detiene ante datos demo, indica qué ejecutar y no cambia nada", async () => {
-    await addProduct("Test fixture demo", "demo");
-    const before = await everything();
-
-    const message = await refusal();
-
-    expect(message).toMatch(/demo:remove.*pruebas.*demo:load/);
-    await expect(replaceCatalog(sql, sampleCatalog)).rejects.toThrow(message);
-    expect(await everything()).toEqual(before);
   });
 
   it("no cambia nada cuando falla una escritura", async () => {
