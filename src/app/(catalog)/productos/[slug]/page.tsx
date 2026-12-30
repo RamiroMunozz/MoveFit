@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { imagenElegida } from "@/app/_components/href-producto";
 import { ProductDetail } from "@/app/_components/product-detail";
 import { getCatalog } from "@/composition/catalog";
 import { selectVariant } from "@/domain/catalog/selection";
@@ -29,7 +30,7 @@ export default async function ProductPage({
   searchParams,
 }: PageProps<"/productos/[slug]">) {
   const product = await loadProduct((await params).slug);
-  const { variante } = await searchParams;
+  const { variante, imagen } = await searchParams;
   // Un parámetro repetido llega como arreglo y cuenta como sin selección.
   const selected = selectVariant(
     product,
@@ -38,7 +39,11 @@ export default async function ProductPage({
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-16 sm:px-6">
-      <ProductDetail product={product} selected={selected} />
+      <ProductDetail
+        product={product}
+        selected={selected}
+        imagen={imagenElegida(imagen, product.imagenes.length)}
+      />
     </main>
   );
 }

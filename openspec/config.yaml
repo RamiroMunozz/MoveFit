@@ -7,13 +7,14 @@ context: |
   v1: catálogo público con carrito; el pedido se envía por WhatsApp; sin pago en línea.
   Más adelante: un panel de administración para que Tato gestione el catálogo, construido después del catálogo público.
   Estado: catálogo público en funcionamiento (inicio, listado, páginas de categoría, subcategoría y producto,
-    selección de variantes, marca opcional, un solo nivel de subcategorías) con datos ficticios, leído en cada solicitud de una base de datos
+    selección de variantes, marca opcional, un solo nivel de subcategorías, galería de imágenes) con datos ficticios, leído en cada solicitud de una base de datos
     Supabase local (esquema de categorías y subcategorías, marcas, productos, variantes e imágenes con sus reglas de acceso)
     mediante un adaptador que pasa el contrato del repositorio. Escritor local del catálogo
     (npm run db:seed), reinicio protegido (npm run db:reset) y página de error 500, que sin
     JavaScript se ve en blanco (límite aceptado, V5). Imágenes de productos en un bucket privado
-    de Storage, servidas por la aplicación en /imagenes/...; las páginas todavía no las muestran y
-    una imagen que fue pública puede seguir en caché o por URL firmada (ver README). Aún no hay carrito,
+    de Storage, servidas por la aplicación en /imagenes/...; la tarjeta muestra la primera y el
+    detalle una galería con enlaces, con imágenes neutras de muestra que sube el seed. Una imagen
+    que fue pública puede seguir en caché o por URL firmada (ver README). Aún no hay carrito,
     pedidos ni panel de administración.
   Stack (instalado): Next.js, TypeScript, Tailwind CSS, Supabase local (Postgres;
     y Storage para las imágenes; la aplicación todavía no usa Auth).

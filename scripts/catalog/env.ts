@@ -124,6 +124,8 @@ async function apiRefusal({
       redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_SECONDS * 1000),
     });
+    // Sin descartar el cuerpo, la conexión sigue abierta y el proceso no termina.
+    await response.body?.cancel();
     if (response.status >= 500) throw new Error(`Estado ${response.status} de la API`);
     return response.status;
   };

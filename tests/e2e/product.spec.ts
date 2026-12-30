@@ -152,7 +152,7 @@ test.describe("detalle de producto", () => {
   test("se llega al hacer clic en cualquier parte de su tarjeta", async ({ page }) => {
     await page.goto("/productos");
     await page
-      .getByRole("img", { name: "Imagen de muestra de Remera de muestra" })
+      .getByRole("img", { name: "Remera de muestra: vista de frente" })
       // El enlace extendido cubre la imagen, así que recibe el clic.
       .click({ force: true });
 
@@ -402,7 +402,8 @@ test.describe("con pantalla táctil de 360 px de ancho", () => {
     await expect(status(page)).toHaveText(["$ 11.000,00", "Disponible"]);
     await expectNoHorizontalScroll(page);
     const controls = await page.getByRole("main").getByRole("link").all();
-    expect(controls).toHaveLength(6);
+    // Navegación, opciones y los tres controles de imagen.
+    expect(controls).toHaveLength(9);
     for (const control of controls) {
       const box = await control.boundingBox();
 

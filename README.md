@@ -82,6 +82,9 @@ distinguir mayúsculas, o una subcategoría con el mismo slug en la misma catego
 la usa sin modificarla. Una marca o subcategoría de muestra que usa otro producto
 se conserva. Si una fila que no es de muestra ya
 usa uno de sus slugs de producto, no cambia nada e indica cuál.
+Después sube las imágenes neutras de `scripts/catalog/imagenes-muestra/`, cada una
+nombrada con el SHA-256 de su contenido, y reemplaza las que ya estén guardadas.
+`npm run test:db` y `npm run test:e2e` también las suben.
 
 `npm run test:db` y `npm run test:e2e` usan la misma base de datos. Antes de
 tocar nada se detienen si encuentran datos ingresados a mano (un producto
@@ -129,10 +132,14 @@ Los registros de imagen son filas de `imagenes_producto` (`producto_id`, `ruta`,
 privado `imagenes-producto` (hasta 5 MB; JPEG, PNG o WebP) y la `ruta` es
 `<origen>/<sha256 del contenido>.<jpg|png|webp>`. La aplicación los sirve en
 `/imagenes/<ruta>` leyéndolos con la clave publicable, así que la imagen de un
-borrador o de un producto archivado responde 404. El catálogo de muestra todavía
-no tiene imágenes y las páginas no las muestran. `npm run db:reset` borra los
+borrador o de un producto archivado responde 404. `npm run db:reset` borra los
 registros, pero los archivos quedan en el volumen de Docker sin que nadie pueda
-leerlos.
+leerlos; el siguiente seed vuelve a subir los suyos.
+
+La tarjeta muestra la primera imagen y el detalle permite elegir las demás. El
+texto alternativo es `<producto>: <texto_alternativo>` o, sin ese texto,
+`<producto>, imagen 2 de 3`. Sin imágenes se muestra el marcador de posición, y
+si falta el archivo, la página se sirve igual y muestra el texto alternativo.
 
 **Límite conocido:** la imagen de un producto que estuvo publicado puede seguir
 accesible en una URL ya conocida después de archivarlo:
@@ -160,7 +167,7 @@ La CLI de Supabase informa datos de uso salvo que se desactive con
 | `/productos` | Todos los productos publicados |
 | `/categorias/<slug>` | Una categoría, con los productos de sus subcategorías: `suplementos`, `indumentaria` o `accesorios` |
 | `/categorias/<slug>/<subcategoria>` | Los productos de una subcategoría, por ejemplo `indumentaria/mujer` |
-| `/productos/<slug>` | Detalle del producto; `?variante=<id>` selecciona una variante |
+| `/productos/<slug>` | Detalle del producto; `?variante=<id>` selecciona una variante y `?imagen=<n>` una imagen |
 | `/imagenes/<ruta>` | Una imagen de producto visible; cualquier otra responde 404 |
 
 La navegación muestra las categorías principales y, en una categoría, sus
@@ -168,8 +175,9 @@ subcategorías; la página de inicio, solo las principales. Una subcategoría si
 productos muestra un mensaje; una desconocida o bajo otra categoría responde 404.
 Los productos desconocidos y los no publicados responden 404. Las páginas del
 catálogo se renderizan en cada solicitud, así que un cambio en la base de datos
-aparece sin recompilar. Los valores de opción son enlaces, así
-que la selección funciona sin JavaScript. Al navegador llega solo la
+aparece sin recompilar. Los valores de opción y los controles
+de imagen son enlaces, así que la selección funciona sin JavaScript; elegir una
+cosa conserva la otra. Al navegador llega solo la
 disponibilidad, nunca las cantidades de stock.
 
 Cuando la base de datos no responde o falta la configuración, las páginas
@@ -180,7 +188,7 @@ la de "Página no encontrada" se ven en blanco, aunque el estado HTTP es correct
 
 ### Datos de muestra
 
-Los productos, las marcas y los precios son inventados y están en
+Los productos, las marcas, las imágenes y los precios son inventados y están en
 `src/adapters/in-memory/sample-catalog.ts`; `npm run db:seed` los escribe en la
 base de datos y todas las páginas del catálogo dicen que son de muestra. La
 aplicación lee con el adaptador de `src/adapters/supabase/`; el adaptador en

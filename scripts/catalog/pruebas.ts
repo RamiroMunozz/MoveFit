@@ -3,6 +3,7 @@
 import { sampleCatalog } from "@/adapters/in-memory/sample-catalog";
 import type { CatalogSeed } from "@/domain/catalog/record";
 import { assertReachable, loadLocalEnv, type LocalEnv } from "./env";
+import { subirImagenesMuestra } from "./imagenes";
 import { connect, replaceCatalog } from "./store";
 
 async function escribir(env: LocalEnv, seed: CatalogSeed): Promise<void> {
@@ -12,6 +13,8 @@ async function escribir(env: LocalEnv, seed: CatalogSeed): Promise<void> {
   } finally {
     await sql.end();
   }
+  // Después de la guarda, que se niega sin cambiar nada.
+  await subirImagenesMuestra(env, seed);
 }
 
 /**

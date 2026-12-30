@@ -1,6 +1,6 @@
 // Datos ficticios: marcas inventadas, sin marcas reales ni afirmaciones de salud o rendimiento.
 import type { CatalogSeed, VariantRecord } from "@/domain/catalog/record";
-import type { OptionValues } from "@/domain/catalog/product";
+import type { ImagenProducto, OptionValues } from "@/domain/catalog/product";
 
 function variant(
   id: string,
@@ -10,6 +10,11 @@ function variant(
   isActive = true,
 ): VariantRecord {
   return { id, optionValues, priceCentavos, stock, isActive };
+}
+
+/** Un archivo de scripts/catalog/imagenes-muestra/, nombrado por su SHA-256. */
+function imagen(hash: string, textoAlternativo: string | null): ImagenProducto {
+  return { ruta: `sample/${hash}.png`, textoAlternativo };
 }
 
 export const sampleCatalog: CatalogSeed = {
@@ -70,7 +75,11 @@ export const sampleCatalog: CatalogSeed = {
       categorySlug: "indumentaria",
       slugSubcategoria: null,
       marca: "Zolvenda",
-      imagenes: [],
+      imagenes: [
+        imagen("9d177079efb8bba23c65d7b9420188dfb43482b063698caa2186333cdedecce4", "vista de frente"),
+        imagen("1d971f208b88dbd313d9ccee74b157e458c041c54471788bbd16e31516b510df", null),
+        imagen("bec4683e79ce127ac5adaa79413a6cda21cec26e77d3e05124fa0e72fac5c296", "detalle de la tela"),
+      ],
       status: "published",
       optionNames: ["Talle", "Color"],
       variants: [
@@ -105,7 +114,9 @@ export const sampleCatalog: CatalogSeed = {
       categorySlug: "accesorios",
       slugSubcategoria: null,
       marca: null,
-      imagenes: [],
+      imagenes: [
+        imagen("183265adedca81e04101ce3cca4ead909b3bf2a673f0aec1b2d83541f48b96be", "vista de frente"),
+      ],
       status: "published",
       optionNames: [],
       variants: [variant("5a000000-0000-4000-8000-000000000013", [], 800000, 12)],

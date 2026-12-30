@@ -3,6 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { sampleCatalog } from "@/adapters/in-memory/sample-catalog";
 import { assertReachable, loadLocalEnv, type LocalEnv } from "./env";
+import { subirImagenesMuestra } from "./imagenes";
 import { esperarHasta, leerEstadoReinicio, reiniciar } from "./reset";
 import { connect, seedCatalog } from "./store";
 
@@ -14,6 +15,8 @@ async function cargarCatalogo(env: LocalEnv): Promise<void> {
   } finally {
     await sql.end();
   }
+  // Después de la transacción: si el seed se niega, no se guarda ningún archivo.
+  await subirImagenesMuestra(env, sampleCatalog);
   console.log("Se cargó el catálogo ficticio.");
 }
 

@@ -1,6 +1,11 @@
+import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { sampleCatalog } from "@/adapters/in-memory/sample-catalog";
+import { replaceCatalog } from "../../scripts/catalog/store";
 import { connect, env, removeFixtures } from "./support";
 
 // Archivos de imagen en Storage. Todo lo que hace un visitante usa la clave
@@ -219,5 +224,63 @@ describe("escrituras de archivos", () => {
     expect(await storedBytes(files.visible.ruta)).toEqual(
       files.visible.content,
     );
+  });
+});
+
+// Los archivos versionados del catálogo ficticio. Va al final porque vuelve a
+// dejar el catálogo vacío, como lo encuentran las demás pruebas.
+describe("las imágenes de muestra", () => {
+  const folder = join("scripts", "catalog", "imagenes-muestra");
+  const sha256 = (content: Buffer) =>
+    createHash("sha256").update(content).digest("hex");
+  const referenced = sampleCatalog.products.flatMap((product) =>
+    product.imagenes.map((imagen) => imagen.ruta),
+  );
+
+  function seed() {
+    return spawnSync(
+      process.execPath,
+      ["--import", "tsx", "scripts/catalog/cli.ts", "seed"],
+      { encoding: "utf8" },
+    );
+  }
+
+  afterAll(async () => {
+    await removeFixtures(sql);
+    await replaceCatalog(sql, { ...sampleCatalog, products: [] });
+  });
+
+  it("tienen como nombre el SHA-256 de su contenido", () => {
+    const names = readdirSync(folder);
+
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      expect(name).toBe(`${sha256(readFileSync(join(folder, name)))}.png`);
+    }
+  });
+
+  it("son exactamente las que indica el catálogo de muestra", () => {
+    expect([...referenced].sort()).toEqual(
+      readdirSync(folder)
+        .map((name) => `sample/${name}`)
+        .sort(),
+    );
+  });
+
+  it("las sube db:seed, también cuando ya están guardadas", async () => {
+    expect(referenced.length).toBeGreaterThan(0);
+    await adminFiles.remove(referenced);
+    for (const ruta of referenced) expect(await storedBytes(ruta)).toBeNull();
+
+    for (const run of [seed(), seed()]) {
+      expect(run.stderr).toBe("");
+      expect(run.status).toBe(0);
+    }
+
+    for (const ruta of referenced) {
+      expect(await storedBytes(ruta)).toEqual(
+        readFileSync(join(folder, ruta.replace("sample/", ""))),
+      );
+    }
   });
 });

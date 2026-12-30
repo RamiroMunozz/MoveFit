@@ -1,21 +1,20 @@
 import Link from "next/link";
 import type { OptionChoice, OptionGroup } from "@/domain/catalog/selection";
+import { CHIP, IDLE, SELECTED } from "./chip";
+import { hrefProducto } from "./href-producto";
 
-// Los estados difieren en borde, grosor de letra y texto, no solo en color.
-// El padding horizontal compensa el borde, así seleccionar no mueve nada.
-const CHIP =
-  "inline-flex min-h-12 min-w-14 items-center justify-center gap-2 rounded-card text-lg";
-const IDLE = "border border-ink-muted px-4.5 hover:bg-surface-muted";
-const SELECTED = "border-3 border-ink bg-surface-muted px-4 font-extrabold";
 const DISABLED =
   "cursor-not-allowed border border-dashed border-ink-muted px-4.5 text-ink-muted line-through";
 
 export function OptionSelector({
   slug,
   groups,
+  imagen,
 }: {
   slug: string;
   groups: readonly OptionGroup[];
+  /** La imagen elegida, que cambiar de opción conserva. */
+  imagen?: number;
 }) {
   return groups.map((group, index) => (
     <div
@@ -29,7 +28,12 @@ export function OptionSelector({
       </p>
       <div className="flex flex-wrap gap-3">
         {group.choices.map((choice) => (
-          <Choice key={choice.value} slug={slug} choice={choice} />
+          <Choice
+            key={choice.value}
+            slug={slug}
+            choice={choice}
+            imagen={imagen}
+          />
         ))}
       </div>
     </div>
@@ -37,7 +41,15 @@ export function OptionSelector({
 }
 
 // Cada opción es un enlace, así la selección funciona sin JavaScript.
-function Choice({ slug, choice }: { slug: string; choice: OptionChoice }) {
+function Choice({
+  slug,
+  choice,
+  imagen,
+}: {
+  slug: string;
+  choice: OptionChoice;
+  imagen?: number;
+}) {
   const { value, selected, target, soldOut } = choice;
 
   if (!target) {
@@ -51,7 +63,7 @@ function Choice({ slug, choice }: { slug: string; choice: OptionChoice }) {
   return (
     // Al reemplazar, Atrás vuelve al listado en vez de repetir cada elección.
     <Link
-      href={`/productos/${slug}?variante=${encodeURIComponent(target.id)}`}
+      href={hrefProducto(slug, { variante: target.id, imagen })}
       replace
       scroll={false}
       prefetch={false}

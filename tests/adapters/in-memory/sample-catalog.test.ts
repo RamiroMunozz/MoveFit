@@ -132,4 +132,26 @@ describe("catálogo de muestra", () => {
       ["banda-elastica", null],
     ]);
   });
+
+  it("tiene un producto con varias imágenes, uno con una y otros sin ninguna", () => {
+    expect(products.map((p) => [p.slug, p.imagenes.length])).toEqual([
+      ["proteina-en-polvo", 0],
+      ["barra-de-cereal", 0],
+      ["remera", 3],
+      ["calza", 0],
+      ["botella", 1],
+      ["banda-elastica", 0],
+    ]);
+  });
+
+  // La remera muestra ambos textos alternativos: el propio y el numerado.
+  it("tiene imágenes descritas y una sin descripción", () => {
+    const remera = products.find((p) => p.slug === "remera")!;
+
+    expect(remera.imagenes.map((imagen) => imagen.textoAlternativo)).toEqual([
+      "vista de frente",
+      null,
+      "detalle de la tela",
+    ]);
+  });
 });

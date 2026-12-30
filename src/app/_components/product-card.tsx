@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { listingPrice, productAvailability } from "@/domain/catalog/listing";
 import { formatArs } from "@/domain/catalog/money";
 import type { Product } from "@/domain/catalog/product";
+import { ImagenDeProducto } from "./galeria-producto";
 import { Marca } from "./marca";
 
 export function ProductCard({ product }: { product: Product }) {
@@ -12,13 +12,7 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <article className="relative">
       <div className="relative aspect-4/3 rounded-card bg-surface-muted p-6">
-        <Image
-          src="/placeholder-producto.svg"
-          alt={`Imagen de muestra de ${product.name}`}
-          width={400}
-          height={400}
-          className="h-full w-full object-contain"
-        />
+        <ImagenDeProducto product={product} />
         {soldOut ? (
           <p className="absolute bottom-3 left-3 rounded-md bg-ink px-3 py-1 text-base font-bold text-surface">
             Sin stock

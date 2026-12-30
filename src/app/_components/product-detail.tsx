@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { formatArs } from "@/domain/catalog/money";
 import type { Product, Variant } from "@/domain/catalog/product";
 import { optionGroups } from "@/domain/catalog/selection";
+import { ControlesDeImagen, ImagenDeProducto } from "./galeria-producto";
 import { Marca } from "./marca";
 import { OptionSelector } from "./option-selector";
 
@@ -12,9 +12,12 @@ const NAV_LINK =
 export function ProductDetail({
   product,
   selected,
+  imagen,
 }: {
   product: Product;
   selected: Variant;
+  /** La posición pedida, desde 1; undefined muestra la primera. */
+  imagen?: number;
 }) {
   const { category, subcategoria } = product;
 
@@ -46,14 +49,19 @@ export function ProductDetail({
       </nav>
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-12">
-        <div className="aspect-4/3 rounded-card bg-surface-muted p-8 lg:aspect-square lg:p-12">
-          <Image
-            src="/placeholder-producto.svg"
-            alt={`Imagen de muestra de ${product.name}`}
-            width={600}
-            height={600}
-            loading="eager"
-            className="h-full w-full object-contain"
+        <div>
+          <div className="aspect-4/3 rounded-card bg-surface-muted p-8 lg:aspect-square lg:p-12">
+            <ImagenDeProducto
+              product={product}
+              posicion={imagen}
+              loading="eager"
+            />
+          </div>
+          <ControlesDeImagen
+            slug={product.slug}
+            total={product.imagenes.length}
+            elegida={imagen ?? 1}
+            variante={selected.id}
           />
         </div>
 
@@ -66,6 +74,7 @@ export function ProductDetail({
           <OptionSelector
             slug={product.slug}
             groups={optionGroups(product, selected)}
+            imagen={imagen}
           />
           <p className="mt-6 max-w-prose text-lg text-ink-muted">
             {product.description}

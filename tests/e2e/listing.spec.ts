@@ -2,6 +2,12 @@ import { expect, test } from "@playwright/test";
 
 const NOTICE = "Catálogo de muestra: los productos y precios son ejemplos.";
 
+// El texto de la primera imagen; los demás muestran el marcador de posición.
+const ALTS: Record<string, string> = {
+  "Remera de muestra": "Remera de muestra: vista de frente",
+  "Botella de muestra": "Botella de muestra: vista de frente",
+};
+
 // Orden del catálogo de muestra; el borrador "Mochila de muestra" no figura.
 const PUBLISHED = [
   { name: "Proteína en polvo de muestra", price: "Desde $ 12.500,50" },
@@ -39,7 +45,8 @@ test.describe("listado de productos", () => {
   }) => {
     for (const { name } of PUBLISHED) {
       const image = page.getByRole("img", {
-        name: `Imagen de muestra de ${name}`,
+        name: ALTS[name] ?? `Imagen de muestra de ${name}`,
+        exact: true,
       });
 
       await image.scrollIntoViewIfNeeded();

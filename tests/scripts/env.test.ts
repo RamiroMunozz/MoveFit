@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   assertReachable,
   ENV_FILES,
@@ -133,7 +133,7 @@ describe("assertReachable", () => {
     const server = createServer((request, response) => {
       requests.push({ url: request.url, apikey: request.headers.apikey });
       const storage = request.url?.startsWith("/storage/");
-      response.writeHead(storage ? storageStatus : status).end();
+      response.writeHead(storage ? storageStatus : status).end("{}");
     });
     servers.push(server);
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -168,6 +168,24 @@ describe("assertReachable", () => {
         { url: "/storage/v1/bucket", apikey: "test-publishable-key" },
       ]),
     );
+  });
+
+  // Un cuerpo sin leer mantiene abierta la conexión y el comando tarda
+  // segundos en terminar.
+  it("descarta el cuerpo de cada respuesta", async () => {
+    const env = envWith(await apiAnswering(200));
+    const fetchReal = globalThis.fetch;
+    const responses: Response[] = [];
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (...args) => {
+      const response = await fetchReal(...args);
+      responses.push(response);
+      return response;
+    });
+
+    await assertReachable(env, { checkDatabase: databaseUp });
+    spy.mockRestore();
+
+    expect(responses.map((response) => response.bodyUsed)).toEqual([true, true]);
   });
 
   it("falla cuando el gateway informa que la API está caída", async () => {

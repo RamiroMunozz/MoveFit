@@ -173,18 +173,19 @@ Cada unidad es un commit en `desarrollo`. La reversión es por revert, primero e
 - [x] 6.6 GREEN: `AlmacenImagenes` en `src/domain/catalog/repository.ts`, `src/adapters/supabase/almacen-imagenes.ts`, `obtenerAlmacenImagenes()` en `src/composition/catalog.ts`, `src/app/imagenes/[...ruta]/route.ts` (coincidencia completa con la expresión regular).
 - [x] 6.7 [P] Documentar en `README.md` el límite de las imágenes archivadas (caché del optimizador, URL firmadas); actualizar `openspec/config.yaml`.
 - [x] 6.8 Compuerta. Commit `feat(catalog): servir imágenes privadas de productos`.
-  - Compuerta aprobada. Pendiente: el commit del usuario.
+  - Compuerta aprobada. Commit `62fded1`.
 
 ## Fase 7: Porción 5b - Tarjeta, galería, imágenes de muestra
 
-- [ ] 7.1 RED: `tests/db/imagenes.test.ts`: los archivos de muestra de `scripts/catalog/imagenes-muestra/` tienen como nombre su SHA-256; el seed los sube y es repetible.
-- [ ] 7.2 GREEN: `scripts/catalog/imagenes.ts`, `scripts/catalog/imagenes-muestra/*.png` neutras, datos de muestra con un producto con varias imágenes y uno sin ninguna; `db:seed` las sube.
-- [ ] 7.3 RED: `tests/e2e/galeria.spec.ts` (y el texto alternativo del listado): primera imagen en tarjeta y detalle; marcador de posición con el texto actual; alt `<producto>: <texto_alternativo>` o `<producto>, imagen 2 de 3`; elegir la tercera conserva `variante`, los enlaces de opción conservan `imagen`; `aria-current`; solo teclado con foco visible; una sola imagen no muestra controles; un `imagen` no válido o repetido muestra la primera.
-- [ ] 7.4 RED: un registro cuyo archivo falta mantiene la página en 200, utilizable, con su texto alternativo.
-- [ ] 7.5 GREEN y luego REFACTOR: `src/app/_components/{galeria-producto.tsx,href-producto.ts,product-card.tsx,product-detail.tsx,option-selector.tsx}` y `src/app/(catalog)/productos/[slug]/page.tsx`; los enlaces usan `replace`, `scroll={false}`, `prefetch={false}`.
-- [ ] 7.6 Verificación visual y de accesibilidad a 360 px y 1280 px, con capturas fuera del repositorio.
-- [ ] 7.7 [P] Actualizar `README.md` y `openspec/config.yaml`.
+- [x] 7.1 RED: `tests/db/imagenes.test.ts`: los archivos de muestra de `scripts/catalog/imagenes-muestra/` tienen como nombre su SHA-256; el seed los sube y es repetible.
+- [x] 7.2 GREEN: `scripts/catalog/imagenes.ts`, `scripts/catalog/imagenes-muestra/*.png` neutras, datos de muestra con un producto con varias imágenes y uno sin ninguna; `db:seed` las sube.
+- [x] 7.3 RED: `tests/e2e/galeria.spec.ts` (y el texto alternativo del listado): primera imagen en tarjeta y detalle; marcador de posición con el texto actual; alt `<producto>: <texto_alternativo>` o `<producto>, imagen 2 de 3`; elegir la tercera conserva `variante`, los enlaces de opción conservan `imagen`; `aria-current`; solo teclado con foco visible; una sola imagen no muestra controles; un `imagen` no válido o repetido muestra la primera.
+- [x] 7.4 RED: un registro cuyo archivo falta mantiene la página en 200, utilizable, con su texto alternativo.
+- [x] 7.5 GREEN y luego REFACTOR: `src/app/_components/{galeria-producto.tsx,href-producto.ts,product-card.tsx,product-detail.tsx,option-selector.tsx}` y `src/app/(catalog)/productos/[slug]/page.tsx`; los enlaces usan `replace`, `scroll={false}`, `prefetch={false}`.
+- [x] 7.6 Verificación visual y de accesibilidad a 360 px y 1280 px, con capturas fuera del repositorio.
+- [x] 7.7 [P] Actualizar `README.md` y `openspec/config.yaml`.
 - [ ] 7.8 Compuerta. Commit `feat(catalog): agregar galería de imágenes de productos`.
+  - Compuerta aprobada. Pendiente: el commit del usuario.
 
 ## Fase 8: Porción 6a - Archivo demo, validación, ejemplo
 

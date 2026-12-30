@@ -2,7 +2,7 @@
 
 **Modo**: TDD estricto (`npm test`, Vitest)
 **Entrega**: commits ordenados en `desarrollo` (stacked-to-main), `exception-ok` para la porción 2a. La porción 1 está confirmada como `5adb652`, `9ce3220` y `de919ef`. El agente no hizo ningún commit.
-**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10 (porción 2b en `2266134`), 4.1 a 4.7 (porción 3 en `74a2eda`), 5.1 a 5.10 (porción 4 en `a82580b`), 6.1 a 6.8 (porción 5a, sin confirmar). **Pendiente**: el commit del usuario para la porción 5a; `npm ci` y compilación con Docker detenido (1.17, 3.8). **Siguiente**: porción 5b (7.1).
+**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10 (porción 2b en `2266134`), 4.1 a 4.7 (porción 3 en `74a2eda`), 5.1 a 5.10 (porción 4 en `a82580b`), 6.1 a 6.8 (porción 5a en `62fded1`), 7.1 a 7.7 y la compuerta de 7.8 (porción 5b, sin confirmar). **Pendiente**: el commit del usuario para la porción 5b; `npm ci` y compilación con Docker detenido (1.17, 3.8). **Siguiente**: porción 6a (8.1).
 
 ## V0 (tarea 1.2): aprobada
 
@@ -386,3 +386,46 @@ lint, typecheck, `npm test` 208/208, `test:db` 239/239, `test:e2e` 92/92 y compi
 ### Tamaño
 
 Unas 830 líneas propias cambiadas (estimación: 300), sin contar estos artefactos: código y migración unas 180, pruebas unas 620, documentación 30. `size:exception` aceptada (una función completa).
+
+## Porción 5b: galería de imágenes (tareas 7.1 a 7.8)
+
+Red de seguridad antes de los cambios: `npm test` 208/208, `test:db` 239/239, `test:e2e` 92/92.
+
+### TDD Cycle Evidence
+
+| Tarea | Archivo de prueba | Capa | RED | GREEN | Triangulación y notas | Refactor |
+|-------|-------------------|------|-----|-------|-----------------------|----------|
+| 7.1 | `tests/db/imagenes.test.ts` | Base de datos | 3 fallaron (carpeta inexistente, catálogo sin rutas) | Con 7.2 | Nombres, correspondencia exacta y doble seed tras borrar los archivos | n/a |
+| 7.2 datos, subida | `tests/adapters/in-memory/sample-catalog.test.ts` y el anterior | Unitaria y base de datos | 2 fallaron | `npm test` 210/210, `test:db` 242/242 | Remera 3, botella 1, el resto ninguna | No hizo falta |
+| 7.2 cuerpos sin leer | `tests/scripts/env.test.ts` | Unitaria | `expected [ false, false ] to deeply equal [ true, true ]`; además, 2 pruebas de seed superaban 5 s | 43/43, `test:db` 242/242 | REST y Storage | No hizo falta |
+| 7.3, 7.4 navegador | `tests/e2e/galeria.spec.ts`, `listing.spec.ts`, `product.spec.ts` | Navegador | 17 fallaron; "sin imágenes muestra el marcador" pasó (guarda) | Con 7.5 | Cinco valores de `imagen` no válidos, sin JavaScript, historial | n/a |
+| 7.5 ayudas | `tests/app/href-producto.test.ts` | Unitaria | Módulo faltante | `npm test` 226/226, `test:e2e` 107/107 | 4 enlaces, 2 posiciones válidas, 9 no válidas | Estilos de enlaces elegibles en `chip.ts` |
+| 7.4 texto visible | `tests/e2e/galeria.spec.ts` | Navegador | `Received: "rgba(0, 0, 0, 0)"` | `test:e2e` 107/107 | Encontrado en las capturas de 7.6 | No hizo falta |
+| 7.6, 7.7 | ninguno | | Omitido: verificación y documentación | n/a | | |
+
+### Work Unit Evidence
+
+| Evidencia | Valor |
+|-----------|-------|
+| Prueba enfocada | `npm run test:e2e`: 107 pasaron (incluye `galeria.spec.ts`) |
+| Arnés de ejecución | `npm run db:reset` (con archivos huérfanos en el volumen) seguido de `db:seed`: vuelve a subir los mismos nombres. Aplicación compilada en el puerto 3200 a 360 px y 1280 px: sin desplazamiento horizontal, controles de 56x48, galería por teclado |
+| Límite de reversión | `scripts/catalog/{imagenes.ts,imagenes-muestra/}`, `galeria-producto.tsx`, `href-producto.ts`, `chip.ts`, los cambios de tarjeta, detalle, selector, página, datos de muestra, `cli.ts`, `pruebas.ts`, `env.ts`, sus pruebas, README y configuración; luego `npm run db:reset` |
+
+### Compuerta
+
+lint, typecheck, `npm test` 226/226, `test:db` 242/242, `test:e2e` 107/107 y compilación, todos con salida 0. El entorno quedó en ejecución con el catálogo ficticio y sin servidores propios. Las capturas quedaron fuera del repositorio.
+
+Durante la porción, una corrida de `npm test` dio 1 falla de 226 por tiempo de espera (30 s) en `domain-boundary.test.ts`; las siguientes pasaron. La falla sin identificar de 5a pudo ser la misma.
+
+### Desviaciones
+
+- `scripts/catalog/env.ts` descarta el cuerpo de las respuestas de la verificación de disponibilidad: sin eso, el comando tardaba unos 5 s en terminar.
+- `db:seed` sube los archivos después de la transacción, no antes: si el seed se niega, no guarda nada. Si falla la subida, se repite el comando.
+- La preparación de `test:db` y `test:e2e` también sube las imágenes, después de la guarda.
+- La imagen almacenada fija `color: inherit`: `next/image` deja transparente el texto alternativo cuando el archivo falta antes de la hidratación.
+- Archivo adicional `chip.ts`, para compartir el aspecto de los enlaces elegibles.
+- En `product.spec.ts`, la prueba de 360 px espera 9 enlaces en vez de 6 (tres controles de imagen).
+
+### Tamaño
+
+658 líneas propias cambiadas (estimación: 230), sin contar estos artefactos ni las cuatro imágenes PNG. `size:exception` aceptada (una función completa).
