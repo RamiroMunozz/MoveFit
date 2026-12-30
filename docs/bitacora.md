@@ -60,6 +60,7 @@ la publicación va al final.
 | Aceptar commits de más de 400 líneas si cada uno es una función completa | La estimación inicial quedó muy corta, sobre todo por las pruebas |
 | Los commits los hace el usuario | Preferencia del usuario |
 | Dejar los combos para más adelante | Mezclan stock de varios productos y necesitan su propio diseño |
+| El panel permite elegir, editar y agregar cualquier característica del producto (nombre, precio, stock, marca, categoría y subcategoría, opciones y sus valores, descripción y fotos) | Las dudas del catálogo las resuelve el dueño sin tocar el código |
 
 ## Supuestos por confirmar con el dueño
 
