@@ -10,18 +10,20 @@ teléfonos, correos ni datos de clientes.
 
 ## Estado actual
 
-Actualizado: 2026-12-29.
+Actualizado: 2026-12-30.
 
-- **Funciona:** inicio, listado, categorías, subcategorías y detalle de producto con
-  variantes y marca, leídos en cada visita de una base de datos local.
-- **Datos:** productos, marcas y precios ficticios.
-- **Protección:** los tests y el reinicio de la base se niegan si hay datos cargados
-  a mano.
-- **Todavía no hay:** fotos, catálogo de demostración, identidad visual, panel,
-  carrito, pedidos ni sitio publicado.
+- **Funciona:** el sitio público con la identidad de MoveFit, menú de teléfono, fotos
+  y subcategorías; y el panel con ingreso, salida y su marco (en `/panel`).
+- **Panel:** las secciones todavía figuran como "Pronto"; no se puede cargar nada
+  desde él.
+- **Datos:** catálogo de demostración cargado solo en la máquina de desarrollo.
+- **Pruebas:** usan una base local aparte; se enciende con
+  `npm run pruebas:iniciar`.
+- **Todavía no hay:** carga de productos desde el panel, ventas, contenido editable,
+  ofertas, combos, estadísticas, buscador, pedido por WhatsApp ni sitio publicado.
 - **Para verlo:** abrir Docker, `npm run db:start` y `npm run dev`.
-- **Próximo paso:** porción 5a de `catalog-persistence` (tarea 6.1), almacenamiento
-  privado de las fotos. Empieza con una verificación que puede detener la porción.
+- **Próximo paso:** porción U3a de `panel-admin` (tareas 3.1 a 3.4), reglas para
+  editar productos.
 
 ## Hoja de ruta
 
@@ -29,14 +31,14 @@ Actualizado: 2026-12-29.
 |-------|-----------|--------|
 | 1. Base del proyecto | Next.js, tests, regla de dominio aislado | Terminada |
 | 2. Catálogo público | Listado, categorías, detalle y variantes | Terminada |
-| 3. Base de datos | Supabase local, permisos, marca, fotos y subcategorías | En curso |
-| 4. Marca | Logo, colores y diseño | Pendiente |
-| 5. Panel de administración | El dueño carga productos, precios, fotos y stock | Pendiente |
-| 6. Carrito y WhatsApp | El pedido se envía por WhatsApp | Pendiente |
-| 7. Cierre y publicación | Revisión final, hosting y carga del catálogo por el dueño | Pendiente |
+| 3. Base de datos | Supabase local, permisos, marca, fotos y subcategorías | Terminada |
+| 4. Marca | Logo, colores y diseño | Terminada; falta probar en un teléfono real |
+| 5. Panel de administración | Productos, fotos, stock y ventas (`panel-admin`) | En curso |
+| 6. Etapas siguientes del panel | Página y animaciones, ofertas y combos, estadísticas | Pendiente; avisar al usuario antes de empezar |
+| 7. Carrito y WhatsApp | El pedido se envía por WhatsApp; buscador | Pendiente |
+| 8. Cierre y publicación | Revisión final, hosting y carga del catálogo por el dueño | Pendiente |
 
-El orden de las etapas 3 a 7 es una propuesta y puede cambiar. Lo único fijo es que
-la publicación va al final.
+La publicación va al final.
 
 ## Decisiones tomadas
 
@@ -75,16 +77,19 @@ la publicación va al final.
 | Envíos gratis; a San Rafael y a todo el país | Confirmado por el dueño, falta aclarar si fuera de San Rafael también es gratis |
 | Los cambios de talle se coordinan por WhatsApp | Forma de trabajo actual del dueño |
 | Solo el dueño administra, desde celular o computadora | Confirmado por el dueño |
+| El panel se trabaja con commits directos en `desarrollo`, sin pull requests | Elegido por el usuario; cada porción se verifica antes del commit |
+| Las pruebas usan una base local separada | Borran datos y el dueño ya podrá cargar los suyos |
+| Solo una cuenta registrada como dueño puede escribir; el registro público está cerrado | Tener una sesión no alcanza para administrar la tienda |
+| El panel tiene un diseño sobrio, con barra lateral y barra inferior en el teléfono | Maqueta aprobada por el usuario |
 
 ## Supuestos por confirmar con el dueño
 
-- [ ] Cada variante puede tener su propio precio.
-- [ ] Un producto agotado se sigue mostrando, con el texto "Sin stock".
 - [ ] La cantidad exacta de stock no se muestra al público.
 - [ ] Tres categorías principales (suplementos, indumentaria y accesorios), con
   subcategorías.
 - [ ] Los precios se muestran sin centavos: en el catálogo real son todos enteros.
-- [ ] La primera versión no lleva buscador ni precios de oferta.
+- [ ] Un producto admite hasta 8 fotos.
+- [ ] Se puede publicar un producto con precio 0.
 
 ## Pendientes
 
@@ -93,7 +98,7 @@ la publicación va al final.
 - [x] Productos reales con precios: están en su catálogo en PDF
 - [x] Cuenta de Instagram
 - [x] Logo en JPEG; colores medidos: rojo `#E31E25` y gris `#4F4F4D`
-- [ ] Logo original en vector (SVG, AI, CDR o PDF) y versión para fondo oscuro
+- [x] Logo original en vector (PDF); llegó sin color y se le aplicaron los medidos
 - [ ] Cargar productos, talles, colores, precios, stock y fotos cuando el panel esté
   publicado
 
@@ -106,6 +111,11 @@ la publicación va al final.
 - [ ] Corregir el título vacío de la pestaña cuando falla una categoría o un producto
 - [ ] Traducir los documentos de los cambios archivados
 - [ ] Probar el sitio con un lector de pantalla
+- [ ] Probar en un teléfono real, Safari y Firefox
+- [ ] Definir frase de portada, lista de ofertas y combos, dirección y horarios
+- [ ] Confirmar el nombre de las prendas que mencionan marcas de terceros
+- [ ] Elegir hosting y dominio; `openspec/config.yaml` todavía indica Vercel, cuyo
+  plan gratuito no admite uso comercial
 - [ ] Actualizar ESLint, porque la versión 9 ya no tiene soporte
 - [ ] Ejecutar los tests automáticamente en GitHub
 
@@ -121,6 +131,17 @@ la publicación va al final.
 ## Bitácora
 
 La entrada más reciente va primero.
+
+### 2026-12-30
+
+- Se terminó `catalog-persistence` (fotos y catálogo de demostración) y se archivó.
+- Se aplicó la identidad visual, con menú de teléfono y tarjetas en 3D.
+- Se planificó el panel (`panel-admin`, 25 porciones) y se entregaron las primeras
+  seis: entorno de pruebas separado, permisos en la base, cuenta del dueño, barrera
+  de sesión, e ingreso con el marco del panel. El usuario ingresó con su cuenta local.
+- Última verificación: 419 tests de reglas y componentes, 352 de base de datos, 164
+  de navegador, lint, tipos y compilación, todo sin errores.
+- Las revisiones nativas de estos cambios se omitieron por decisión del usuario.
 
 ### 2026-12-29
 
