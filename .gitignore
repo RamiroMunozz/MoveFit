@@ -28,6 +28,9 @@ coverage/
 supabase/.temp/
 supabase/.branches/
 
+# Catálogo demo local: datos y fotos que nunca se versionan
+/demo/
+
 # Ruido
 npm-debug.log*
 .DS_Store
