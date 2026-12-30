@@ -7,10 +7,11 @@ Modo: TDD estricto. Entrega: `exception-ok` (`size:exception`), commits directos
 | Unidad | Tareas | Estado |
 |---|---|---|
 | U0a | 0.3, 0.4, 0.5, 0.6 | Completa; commit `a314fbb` |
-| U0b | 0.8, 0.9, 0.10, 0.11, 0.12 | Completa; falta el commit del usuario (0.13) |
-| U1a en adelante | 1.1 – 9.5 | Pendiente |
+| U0b | 0.8, 0.9, 0.10, 0.11, 0.12 | Completa; commit `72b1022` |
+| U1a | 1.1, 1.2 | Completa; falta que el usuario aplique la migración y haga el commit (1.3) |
+| U1b en adelante | 1.4 – 9.5 | Pendiente |
 
-Tareas de [USER]: 0.1 hecha; 0.2, 0.7 (commit `a314fbb` ya hecho) y 0.13 sin marcar.
+Tareas de [USER]: 0.1 hecha; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho) y 1.3 sin marcar.
 
 ## U0a: generación del entorno
 
@@ -108,3 +109,49 @@ Las pruebas de base de datos nuevas no tienen RED observado: antes de ejecutar a
 - El ejecutor no admite argumentos para filtrar archivos (matriz de amenazas: argumentos fijos).
 - El entorno de pruebas se detuvo al terminar (estaba detenido al empezar).
 - Líneas: unas 940 (adiciones más eliminaciones, pruebas incluidas; estimadas 380); cubierto por `size:exception`.
+
+## U1a: permisos del dueño en la base
+
+### Archivos
+
+- Nuevos: `supabase/migrations/20261230164228_administradores.sql`, `tests/db/autorizacion.test.ts`.
+- `tests/db/support.ts` (`privilegios`, movida desde `schema.test.ts`), `tests/db/schema.test.ts`, `README.md`, `tasks.md`.
+
+### Evidencia de TDD
+
+| Tarea | Prueba | Capa | Red de seguridad | RED | GREEN | Triangulación | Refactor |
+|---|---|---|---|---|---|---|---|
+| 1.1 | `tests/db/autorizacion.test.ts` | Base | 266/266 | 5 fallos y 66 omitidas porque faltaba `private.administradores` | 339/339 | Dueño, otra cuenta, público, dueño retirado, tablas y archivos | Privilegios compartidos en `support.ts` |
+| 1.2 | mismas | Base | 266/266 | El de 1.1 | 339/339 | Ídem | Sin cambios en la migración |
+
+### Evidencia de la unidad
+
+| Evidencia | Resultado |
+|---|---|
+| Prueba focalizada | `npm run test:db`: 9 archivos, 339/339 |
+| Ejecución real | `pruebas:iniciar` aplicó la migración con `migration up` en el entorno de pruebas; dueño, otra cuenta y público por la API y Storage, incluida la subida con URL firmada |
+| Datos de desarrollo | 56 productos, 170 variantes, misma huella del catálogo y de `storage.objects`, y las mismas 4 migraciones antes y después; puerto 3000 responde 200 |
+| Reversión | Sin aplicar en desarrollo: quitar la migración y las pruebas. Ya aplicada: una migración inversa nueva |
+
+### Verificación
+
+- `npm run lint`: salida 0.
+- `npm run typecheck`: salida 0.
+- `npm test`: 21 archivos, 360/360.
+- `npm run test:db`: 339/339.
+- `npm run test:e2e`: 156/156.
+- `npm run build`: salida 0.
+
+### Desviaciones y decisiones
+
+- `authenticated` no tiene `origin` ni `origen`, tampoco para leer (D4: "No recibe origin").
+- `products.slug` se puede insertar y no actualizar. Si el corte 3b debe completar el slug de un borrador existente que no lo tiene, su migración tiene que conceder `update (slug)`.
+- En categorías y marcas solo se actualiza el nombre.
+- Storage: el dueño solo sube `store/<64 hex>.<ext>`; no hay política de actualización.
+- Cada migración que sume columnas o tablas debe conceder sus permisos y actualizar la lista `AUTHENTICATED` de `autorizacion.test.ts`.
+- El entorno de pruebas se inició y se detuvo al terminar.
+- Líneas: unas 840 (pruebas incluidas; estimadas 380); cubierto por `size:exception`.
+
+### Para la tarea 1.3
+
+`npx supabase migration list` (muestra pendiente solo `20261230164228`) y `npx supabase migration up`. No borra datos. `npm run db:reset` sí los borra: no usarlo.

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { sampleCatalog } from "@/adapters/in-memory/sample-catalog";
-import { connect, removeFixtures } from "./support";
+import { connect, privilegios, removeFixtures } from "./support";
 
 const sql = connect();
 
@@ -637,38 +637,6 @@ describe("privilegios", () => {
     ].map((c) => `SELECT variants.${c}`),
   ].sort();
 
-  // Privilegios efectivos, incluidos los heredados de PUBLIC.
-  async function privileges(role: string): Promise<string[]> {
-    const rows = await sql`
-      with relations as (
-        select c.oid, c.relname, c.relkind from pg_class c
-        join pg_namespace n on n.oid = c.relnamespace
-        where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'f', 'S')
-      )
-      select privilege || ' ' || r.relname || '.' || a.attname as granted
-      from relations r
-      join pg_attribute a
-        on a.attrelid = r.oid and a.attnum > 0 and not a.attisdropped
-      cross join unnest(array['SELECT', 'INSERT', 'UPDATE', 'REFERENCES'])
-        as privilege
-      where r.relkind <> 'S'
-        and has_column_privilege(${role}, r.oid, a.attnum, privilege)
-      union all
-      -- Privilegios que solo existen para una tabla completa.
-      select privilege || ' ' || r.relname
-      from relations r
-      cross join unnest(array['DELETE', 'TRUNCATE', 'TRIGGER', 'MAINTAIN'])
-        as privilege
-      where r.relkind <> 'S' and has_table_privilege(${role}, r.oid, privilege)
-      union all
-      select privilege || ' ' || r.relname
-      from relations r
-      cross join unnest(array['USAGE', 'SELECT', 'UPDATE']) as privilege
-      where r.relkind = 'S'
-        and has_sequence_privilege(${role}, r.oid, privilege)`;
-    return rows.map((row) => row.granted as string).sort();
-  }
-
   it("tiene seguridad por filas en todas las tablas de public", async () => {
     const rows = await sql`
       select c.relname, c.relrowsecurity from pg_class c
@@ -689,15 +657,13 @@ describe("privilegios", () => {
   });
 
   it("concede a anon exactamente las columnas públicas", async () => {
-    expect(await privileges("anon")).toEqual(ANON);
+    expect(await privilegios(sql, "anon")).toEqual(ANON);
   });
 
-  it.each(["authenticated", "service_role"])(
-    "no concede nada a %s",
-    async (role) => {
-      expect(await privileges(role)).toEqual([]);
-    },
-  );
+  // Los permisos de authenticated se comprueban en autorizacion.test.ts.
+  it("no concede nada a service_role", async () => {
+    expect(await privilegios(sql, "service_role")).toEqual([]);
+  });
 
   it("no expone a anon ninguna función del esquema public", async () => {
     const rows = await sql`

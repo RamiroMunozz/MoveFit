@@ -145,6 +145,18 @@ visible solo si está publicado y tiene una variante activa. Cada fila registra 
 origen (`store`, `sample` o `demo`), en la columna `origin` o, en `marcas`,
 `origen`; una fila agregada a mano es `store`.
 
+Solo el dueño puede escribir con una sesión iniciada. Es la única fila que admite
+`private.administradores`; `public.es_dueno()` indica si la sesión es la suya.
+Con ella lee todo el catálogo, incluidos borradores y stock; crea y cambia
+productos, variantes, categorías, marcas y registros de imagen; sube y borra
+archivos `store/` sin uso, y no puede borrar productos ni variantes ni escribir
+el origen. Cualquier otra cuenta autenticada no lee ni cambia nada, y quitar la
+fila corta el acceso en la operación siguiente.
+
+Para aplicar una migración nueva **sin borrar datos**, ejecute
+`npx supabase migration up` con la base en ejecución; `npx supabase migration
+list` muestra antes cuáles están pendientes.
+
 Una marca es una fila de `marcas` (`nombre`, único sin distinguir mayúsculas) y un
 producto la indica en `products.marca_id`, que es opcional. La tarjeta y el
 detalle muestran su nombre; sin marca no muestran nada.

@@ -120,8 +120,8 @@ Referencia visual aprobada por el usuario el 2026-12-30: `demo/diseno/maqueta-pa
 
 ### U1a: permisos (AP2, CP1, CP3, CP7)
 
-- [ ] 1.1 RED `tests/db/autorizacion.test.ts`: lista exacta de permisos de `authenticated`; dueño, otra cuenta y público; una sola fila de administrador; al quitarla se corta el acceso; `service_role` sin permisos.
-- [ ] 1.2 GREEN `supabase/migrations/*_administradores.sql`: tabla privada, funciones `es_administrador` y `es_dueno`, permisos por columna y políticas de tablas y Storage (decisiones D2 y D4). REFACTOR.
+- [x] 1.1 RED `tests/db/autorizacion.test.ts`: lista exacta de permisos de `authenticated`; dueño, otra cuenta y público; una sola fila de administrador; al quitarla se corta el acceso; `service_role` sin permisos.
+- [x] 1.2 GREEN `supabase/migrations/*_administradores.sql`: tabla privada, funciones `es_administrador` y `es_dueno`, permisos por columna y políticas de tablas y Storage (decisiones D2 y D4). REFACTOR.
 - [ ] 1.3 **[USER]** Aplicar la migración a la base de desarrollo y hacer commit `feat(panel): limitar la escritura al dueño`.
 
 ### U1b: cuenta del dueño (AP3, AP4, PT3, PT5)
