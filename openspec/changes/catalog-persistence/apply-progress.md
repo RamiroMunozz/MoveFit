@@ -2,7 +2,7 @@
 
 **Modo**: TDD estricto (`npm test`, Vitest)
 **Entrega**: commits ordenados en `desarrollo` (stacked-to-main), `exception-ok` para la porción 2a. La porción 1 está confirmada como `5adb652`, `9ce3220` y `de919ef`. El agente no hizo ningún commit.
-**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10 (porción 2b en `2266134`), 4.1 a 4.7 (porción 3 en `74a2eda`), 5.1 a 5.10 (porción 4 en `a82580b`), 6.1 a 6.8 (porción 5a en `62fded1`), 7.1 a 7.8 (porción 5b en `22e982a`), 8.1 a 8.5 y la compuerta de 8.6 (porción 6a, sin confirmar). **Pendiente**: el commit del usuario para la porción 6a; `npm ci` y compilación con Docker detenido (1.17, 3.8). **Siguiente**: porción 6b (9.1).
+**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10 (porción 2b en `2266134`), 4.1 a 4.7 (porción 3 en `74a2eda`), 5.1 a 5.10 (porción 4 en `a82580b`), 6.1 a 6.8 (porción 5a en `62fded1`), 7.1 a 7.8 (porción 5b en `22e982a`), 8.1 a 8.6 (porción 6a en `7a1497e` y `b099052`), 9.1 a 9.10 y la compuerta de 9.11 (porción 6b, sin confirmar). **Pendiente**: el commit del usuario para la porción 6b; `npm ci` y compilación con Docker detenido (1.17, 3.8, 9.11). **Siguiente**: el commit; luego la fase 10 (contenido demo local, sin commit).
 
 ## V0 (tarea 1.2): aprobada
 
@@ -468,3 +468,58 @@ lint, typecheck, `npm test` 289/289, `test:db` 242/242, `test:e2e` 107/107 y com
 ### Tamaño
 
 Unas 910 líneas propias cambiadas (estimación: 290), sin contar estos artefactos, el lockfile ni el PNG: código y ejemplo unas 465, pruebas 408, documentación y configuración unas 35. `size:exception` aceptada (una función completa).
+
+## Porción 6b: carga, eliminación y aviso (tareas 9.1 a 9.11)
+
+La porción 6a quedó confirmada en `7a1497e` (el mensaje dice galería por error) y `b099052` (`zod` y `.gitignore`). Red de seguridad antes de los cambios: `npm test` 289/289, `test:db` 242/242.
+
+### TDD Cycle Evidence
+
+| Tarea | Archivo de prueba | Capa | RED | GREEN | Triangulación y notas | Refactor |
+|-------|-------------------|------|-----|-------|-----------------------|----------|
+| 9.1 | `tests/db/demo.test.ts` | Base de datos | 8 fallaron (la CLI solo conocía `seed` y `reset`) | 8/8 | Carga y eliminación, destino no local, entorno detenido, tres archivos no válidos, ejemplo como visitante | n/a |
+| 9.2 | el mismo | Base de datos | 4 fallaron; "la preparación no carga demo" pasó (guarda) | 13/13 | Ids estables, archivo editado, muestra reemplazada, seed rechazado | `borrarPorOrigen` compartido por seed, carga y eliminación |
+| 9.3 | el mismo | Base de datos | 3 fallaron (avisos, conflicto de slug, reversión de subidas). La primera corrida tenía un error en un ayudante de la prueba, corregido antes de este RED | Con 9.4 | Las pruebas de marca demo usada por la tienda y de eliminación pasaron: son guardas de `borrarPorOrigen` | n/a |
+| 9.4 | los de 9.1 a 9.3 | Base de datos | (RED de 9.1 a 9.3) | 20/20; `test:db` 262/262 | La reversión se fuerza con una restricción temporal | No hizo falta |
+| 9.5 | contrato, `tests/adapters/supabase/catalog.test.ts` | Unitaria y base de datos | 4 fallaron en `npm test` y 3 del contrato en Supabase (`esDemo is not a function`) | `npm test` 293/293, `test:db` 265/265 | Muestra, demo visible, demo oculta, error de la API | No hizo falta |
+| 9.6 | `tests/e2e/aviso-demo.spec.ts` | Navegador | 1 falló: sin aviso de demostración tras cargar | Con 9.7 | Muestra, demo en cuatro páginas, muestra tras eliminar | n/a |
+| 9.7 | el mismo | Navegador | (RED de 9.6) | `test:e2e` 108/108 | | No hizo falta |
+| 9.8 a 9.11 | ninguno | | Omitido: verificación y documentación | n/a | | |
+
+### Work Unit Evidence
+
+| Evidencia | Valor |
+|-----------|-------|
+| Prueba enfocada | `npm run test:db -- tests/db/demo.test.ts`: 20 pasaron |
+| Arnés de ejecución | `db:reset`, `demo:load` del ejemplo, sitio compilado en el puerto 3200 (aviso de demostración en listado, categorías, subcategoría y productos; imagen 200), `demo:remove`, `db:seed` (aviso de muestra). También: carga, `db:reset` y nueva carga sobre archivos huérfanos: la imagen responde 200 |
+| Límite de reversión | `scripts/catalog/demo.ts`, `tests/db/demo.test.ts`, `tests/e2e/aviso-demo.spec.ts`, los cambios de `cli.ts`, `store.ts`, `imagenes.ts`, `archivo-demo.ts`, `package.json`, dominio, adaptadores, layout, pruebas, README y configuración. Ejecutar `demo:remove` antes de revertir |
+
+### 9.8: independencia de las pruebas
+
+| Comando | Sin `demo/catalogo.json` | Con un archivo no válido |
+|---------|--------------------------|--------------------------|
+| `npm test` | 293/293 | 293/293 |
+| `npm run test:db` | 265/265 | 265/265 |
+| `npm run test:e2e` | 108/108 | 108/108 |
+
+No existía ningún archivo demo; el no válido y la carpeta se borraron después.
+
+### Compuerta
+
+lint, typecheck, `npm test` 293/293, `test:db` 265/265, `test:e2e` 108/108 y compilación, todos con salida 0. Con el entorno del proyecto detenido (Docker encendido): `npm ci` salida 0 y lockfile sin cambios, lint, typecheck, `npm test` 293/293 y compilación con las cuatro variables vacías, salida 0; `test:db` falla indicando las variables faltantes. El entorno quedó en ejecución con el catálogo ficticio, sin demo y sin servidores propios.
+
+### Desviaciones
+
+- La orquestación de la carga y la eliminación está en `scripts/catalog/demo.ts`, fuera de `cli.ts`, como `reset.ts`.
+- Las advertencias de marca y subcategoría aparecen solo cuando lo guardado difiere del archivo.
+- El conflicto de slug con la tienda se verifica antes de subir fotos, no dentro de la transacción (hay un solo escritor).
+- Los casos de demo del contrato borran sus filas; el ejecutor de base de datos elimina filas demo antes de vaciar.
+
+### Sin cobertura automática
+
+- El fallo del borrado de fotos sin uso posterior a la confirmación (paso 6 de la carga).
+- Si falla la carga y además falla la limpieza de las fotos nuevas, se informa el error de la limpieza y no el original; la siguiente carga o eliminación borra los archivos sin uso.
+
+### Tamaño
+
+1.060 líneas propias cambiadas (estimación: 330), sin contar estos artefactos: 340 agregadas y 50 eliminadas en archivos existentes, y 670 en archivos nuevos; las pruebas son la mayoría. `size:exception` aceptada (una función completa).

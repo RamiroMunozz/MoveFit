@@ -17,6 +17,8 @@
     "db:stop": "supabase stop",
     "db:reset": "tsx scripts/catalog/cli.ts reset",
     "db:seed": "tsx scripts/catalog/cli.ts seed",
+    "demo:load": "tsx scripts/catalog/cli.ts demo:load",
+    "demo:remove": "tsx scripts/catalog/cli.ts demo:remove",
     "test:db": "vitest run --config vitest.db.config.mts"
   },
   "dependencies": {

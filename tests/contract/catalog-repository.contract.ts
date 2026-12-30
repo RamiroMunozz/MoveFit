@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type {
   CatalogSeed,
   ProductRecord,
@@ -136,6 +136,15 @@ const seed: CatalogSeed = {
     },
   ],
 };
+
+/** El mismo catálogo como datos demo, con solo esos productos. */
+function demoSeed(slugs: readonly string[]): CatalogSeed {
+  return {
+    ...seed,
+    origin: "demo",
+    products: seed.products.filter((product) => slugs.includes(product.slug)),
+  };
+}
 
 /** El comportamiento de toda fuente del catálogo. Las pruebas solo leen. */
 export function describeCatalogRepository(
@@ -323,6 +332,10 @@ export function describeCatalogRepository(
       expect(product?.variants.map((v) => v.optionValues)).toEqual(values);
     });
 
+    it("no es una demo con datos de muestra", async () => {
+      expect(await catalog.esDemo()).toBe(false);
+    });
+
     // Guarda: el adaptador ya devuelve null para un slug que no tiene.
     it("devuelve null para un slug desconocido", async () => {
       expect(await catalog.getProductBySlug("missing")).toBeNull();
@@ -369,6 +382,29 @@ export function describeCatalogRepository(
           ]);
         }
       }
+    });
+  });
+
+  // Va después: cada caso reemplaza los datos de la fuente.
+  describe(`aviso de demostración ${name}`, () => {
+    // Sin productos no queda ninguna fila demo para las pruebas siguientes.
+    afterAll(() => create(demoSeed([])));
+
+    it("es una demo cuando hay un producto demo visible", async () => {
+      const demo = await create(demoSeed(["court", "draft"]));
+
+      expect(await demo.esDemo()).toBe(true);
+      expect(Object.keys((await demo.listProducts())[0]!)).not.toContain(
+        "origin",
+      );
+    });
+
+    it("no es una demo cuando sus productos demo están ocultos", async () => {
+      const oculta = await create(
+        demoSeed(["draft", "archived", "withdrawn"]),
+      );
+
+      expect(await oculta.esDemo()).toBe(false);
     });
   });
 }

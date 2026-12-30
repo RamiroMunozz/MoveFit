@@ -370,10 +370,10 @@ async function revisarFoto(
   return { ruta: `demo/${hash}.${extension}`, local };
 }
 
-/** El mismo slug y los mismos valores dan siempre el mismo UUID (versión 8). */
-function idDeVariante(slugProducto: string, valores: string[]): string {
+/** Las mismas partes dan siempre el mismo UUID (versión 8). */
+function idEstable(partes: readonly unknown[]): string {
   const hex = createHash("sha256")
-    .update(JSON.stringify(["demo", slugProducto, valores]))
+    .update(JSON.stringify(partes))
     .digest("hex");
   const variante = ((parseInt(hex[16]!, 16) & 0x3) | 0x8).toString(16);
   return [
@@ -383,6 +383,10 @@ function idDeVariante(slugProducto: string, valores: string[]): string {
     `${variante}${hex.slice(17, 20)}`,
     hex.slice(20, 32),
   ].join("-");
+}
+
+export function idDeProducto(slugProducto: string): string {
+  return idEstable(["demo", slugProducto]);
 }
 
 function registro(
@@ -401,7 +405,7 @@ function registro(
     optionNames: producto.opciones as unknown as OptionValues,
     imagenes,
     variants: producto.variantes.map(({ valores, precioArs }) => ({
-      id: idDeVariante(producto.slug, valores),
+      id: idEstable(["demo", producto.slug, valores]),
       optionValues: valores as unknown as OptionValues,
       priceCentavos: precioArs * 100,
       stock,

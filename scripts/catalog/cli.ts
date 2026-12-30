@@ -2,10 +2,13 @@
 
 import { spawnSync } from "node:child_process";
 import { sampleCatalog } from "@/adapters/in-memory/sample-catalog";
+import { cargarDemo, eliminarDemo } from "./demo";
 import { assertReachable, loadLocalEnv, type LocalEnv } from "./env";
 import { subirImagenesMuestra } from "./imagenes";
 import { esperarHasta, leerEstadoReinicio, reiniciar } from "./reset";
 import { connect, seedCatalog } from "./store";
+
+const ARCHIVO_DEMO = "demo/catalogo.json";
 
 async function cargarCatalogo(env: LocalEnv): Promise<void> {
   await assertReachable(env);
@@ -36,6 +39,17 @@ async function main([comando, ...args]: readonly string[]): Promise<void> {
   if (comando === "seed" && args.length === 0) {
     return cargarCatalogo(loadLocalEnv());
   }
+  if (comando === "demo:load" && args.length <= 1) {
+    const avisos = await cargarDemo(loadLocalEnv(), args[0] ?? ARCHIVO_DEMO);
+    for (const aviso of avisos) console.warn(aviso);
+    console.log("Se cargó la demo. Recargue las páginas abiertas.");
+    return;
+  }
+  if (comando === "demo:remove" && args.length === 0) {
+    await eliminarDemo(loadLocalEnv());
+    console.log("No quedan datos demo. Recargue las páginas abiertas.");
+    return;
+  }
   if (comando === "reset") {
     return reiniciar(args, {
       cargarEntorno: loadLocalEnv,
@@ -45,7 +59,10 @@ async function main([comando, ...args]: readonly string[]): Promise<void> {
       cargarCatalogo: (env) => esperarHasta(() => cargarCatalogo(env)),
     });
   }
-  throw new Error("Uso: cli.ts seed | reset [--borrar-datos-store]");
+  throw new Error(
+    "Uso: cli.ts seed | reset [--borrar-datos-store] | demo:load [archivo] | " +
+      "demo:remove",
+  );
 }
 
 main(process.argv.slice(2)).catch((error: unknown) => {

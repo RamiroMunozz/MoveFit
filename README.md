@@ -2,15 +2,17 @@
 
 Aplicación web de MoveFit, una tienda de suplementos, indumentaria deportiva y
 accesorios deportivos. Sirve un catálogo público en español con datos de muestra
-ficticios. Todavía no hay carrito, pedidos ni panel de administración. Las
-páginas leen el catálogo de una base de datos local en cada solicitud.
+ficticios, o con una [demo local](#demo-local) que no se versiona. Todavía no hay
+carrito, pedidos ni panel de administración. Las páginas leen el catálogo de una
+base de datos local en cada solicitud.
 
 ## Requisitos previos
 
 - Node.js `^22.12.0 || ^24.0.0 || >=26.0.0`, con npm
 - Git
 - Docker, para la base de datos local: la necesitan las páginas del catálogo,
-  `npm run db:seed`, `npm run test:db` y `npm run test:e2e`
+  `npm run db:seed`, `npm run demo:load`, `npm run demo:remove`,
+  `npm run test:db` y `npm run test:e2e`
 
 Las páginas necesitan las variables de `.env.local` y ninguna credencial
 privilegiada (vea [Base de datos local](#base-de-datos-local)). `npm run build` y
@@ -42,7 +44,9 @@ de nuevo después de actualizar Playwright.
 | `npm run db:start` | Inicia el entorno local de Supabase en Docker |
 | `npm run db:stop` | Lo detiene y conserva sus datos |
 | `npm run db:reset` | **Borra todos los datos de la base local**, aplica las migraciones y carga el catálogo ficticio; se niega si hay datos ingresados a mano |
-| `npm run db:seed` | Carga o restaura el catálogo ficticio en la base de datos local |
+| `npm run db:seed` | Carga o restaura el catálogo ficticio en la base de datos local; se niega si hay una demo cargada |
+| `npm run demo:load` | Carga la demo de `demo/catalogo.json`, o del archivo indicado después de `--`; **quita los productos de muestra** |
+| `npm run demo:remove` | Elimina todos los datos demo y sus fotos guardadas |
 | `npm run test:e2e` | Compila y ejecuta las pruebas de Playwright en Chromium; necesita la base de datos local |
 
 `npm run test:db` y `npm run test:e2e` necesitan la base de datos local; las
@@ -77,7 +81,8 @@ queda fuera de la aplicación.
 
 `npm run db:seed` escribe el catálogo de muestra ficticio. Reemplaza solo las
 filas cuyo origen es `sample`, agrega las categorías principales que falten y deja
-las demás filas como están. Si ya hay una marca con el mismo nombre, sin
+las demás filas como están. Si hay productos demo, se niega y no cambia nada:
+ejecute antes `npm run demo:remove`. Si ya hay una marca con el mismo nombre, sin
 distinguir mayúsculas, o una subcategoría con el mismo slug en la misma categoría,
 la usa sin modificarla. Una marca o subcategoría de muestra que usa otro producto
 se conserva. Si una fila que no es de muestra ya
@@ -94,9 +99,13 @@ contrario **borran todo el catálogo** (incluidas las filas `sample`), se
 ejecutan y vuelven a cargar el catálogo ficticio. Las ediciones hechas a mano en
 filas `sample` se pierden.
 
+Con una demo cargada, las pruebas no se ejecutan: elimínela con `npm run
+demo:remove`, ejecute las pruebas y vuelva a cargarla con `npm run demo:load`.
+
 Las migraciones están en `supabase/migrations/`. Después de agregar una, ejecute
-`npm run db:reset`, que borra todo (también los datos demo), aplica las
-migraciones y carga el catálogo ficticio. Antes verifica los datos:
+`npm run db:reset`, que borra todo (**también los datos demo, sin preguntar**),
+aplica las migraciones y carga el catálogo ficticio. Nunca carga la demo. Antes
+verifica los datos:
 
 | Qué encuentra | `npm run db:reset` |
 |---------------|--------------------|
@@ -190,18 +199,51 @@ la de "Página no encontrada" se ven en blanco, aunque el estado HTTP es correct
 
 Los productos, las marcas, las imágenes y los precios son inventados y están en
 `src/adapters/in-memory/sample-catalog.ts`; `npm run db:seed` los escribe en la
-base de datos y todas las páginas del catálogo dicen que son de muestra. La
+base de datos y las páginas del catálogo dicen que son de muestra, salvo que haya
+una [demo](#demo-local) cargada. La
 aplicación lee con el adaptador de `src/adapters/supabase/`; el adaptador en
 memoria cumple el mismo contrato de `tests/contract/`. La fuente se elige en
 `src/composition/catalog.ts`.
 
-### Archivo demo
+### Demo local
 
-Sirve para mostrar el proyecto con productos de relleno que no se versionan: el
+Sirve para mostrar el proyecto con productos de relleno que no se versionan. El
 archivo es `demo/catalogo.json`, sus fotos van en `demo/imagenes/` y git ignora
-toda la carpeta `/demo/`. **Todavía no hay un comando que lo cargue**; por ahora
-`scripts/catalog/archivo-demo.ts` define y valida el formato. Hay un ejemplo
-ficticio en `scripts/catalog/ejemplo-demo/`.
+toda la carpeta `/demo/`. Con la base de datos en ejecución, esto carga el ejemplo
+ficticio versionado, lo quita y vuelve al catálogo de muestra:
+
+```sh
+npm run demo:load -- scripts/catalog/ejemplo-demo/catalogo.json
+npm run demo:remove
+npm run db:seed
+```
+
+Sin un archivo después de `--`, `npm run demo:load` lee `demo/catalogo.json`.
+
+- **Recargue las páginas abiertas** después de cargar o eliminar la demo, y antes
+  de tomar capturas o videos: el aviso no cambia al navegar dentro del sitio.
+- Mientras haya un producto demo visible, las páginas del catálogo dicen
+  "Catálogo de demostración: los productos, los precios y la disponibilidad no
+  están confirmados."
+- La carga valida todo el archivo antes de escribir. Reemplaza los productos de
+  muestra y la demo anterior, así que solo se ve la demo, y después queda igual
+  al archivo. Recargar el mismo archivo da los mismos ids y URL.
+- La carga nunca borra ni modifica filas `store`. Si hay productos de la tienda,
+  avisa que se verán junto a la demo; si una marca o subcategoría ya guardada
+  difiere del archivo, la conserva y avisa. Si un producto de la tienda ya usa un
+  slug del archivo, no cambia nada.
+- `npm run demo:remove` quita solo los datos demo y sus fotos guardadas, nunca el
+  archivo ni las fotos locales. No restaura el catálogo de muestra: para eso
+  ejecute `npm run db:seed`.
+- **Los datos demo se pueden perder**: `npm run db:reset` los borra, y para
+  ejecutar `npm run test:db` o `npm run test:e2e` hay que eliminarlos. Se
+  recuperan con `npm run demo:load`; las ediciones hechas a mano en la base no.
+- Los dos comandos solo aceptan una base de datos de este equipo.
+
+#### Formato del archivo
+
+`scripts/catalog/archivo-demo.ts` define y valida el formato; hay un ejemplo en
+`scripts/catalog/ejemplo-demo/`.
 
 | Clave | Contenido |
 |-------|-----------|

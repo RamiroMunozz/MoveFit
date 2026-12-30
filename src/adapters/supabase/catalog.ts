@@ -167,5 +167,13 @@ export function createSupabaseCatalog(
       const rows = unwrap<ProductRow[]>(await products().eq("slug", slug));
       return rows[0] ? toProduct(rows[0]) : null;
     },
+    // La seguridad por filas deja ver solo productos visibles. El origen no
+    // forma parte de Product.
+    async esDemo() {
+      const rows = unwrap<unknown[]>(
+        await client.from("products").select("id").eq("origin", "demo").limit(1),
+      );
+      return rows.length > 0;
+    },
   };
 }

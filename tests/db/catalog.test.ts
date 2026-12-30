@@ -21,11 +21,15 @@ const sql = connect();
 beforeAll(() => removeFixtures(sql));
 afterAll(async () => {
   await removeFixtures(sql);
+  await sql`delete from public.products where origin = 'demo'`;
   await replaceCatalog(sql, sampleCatalog);
   await sql.end();
 });
 
 describeCatalogRepository("supabase", async (seed) => {
+  // Los casos de demo dejan filas que la guarda no vaciaría. Borrarlas es
+  // seguro: la preparación ya comprobó que no había una demo cargada.
+  await sql`delete from public.products where origin = 'demo'`;
   await replaceCatalog(sql, seed);
   return createSupabaseCatalog(
     createSupabaseClient({

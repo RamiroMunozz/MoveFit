@@ -3,7 +3,12 @@
 
 import postgres from "postgres";
 import { sampleCatalog } from "@/adapters/in-memory/sample-catalog";
-import type { CatalogSeed, ProductRecord } from "@/domain/catalog/record";
+import type {
+  CatalogSeed,
+  DataOrigin,
+  ProductRecord,
+} from "@/domain/catalog/record";
+import { idDeProducto } from "./archivo-demo";
 
 export type Sql = postgres.Sql;
 export type Queryable = postgres.Sql | postgres.TransactionSql;
@@ -114,12 +119,14 @@ async function insertProduct(
 ): Promise<void> {
   const marcaId = await buscarOAgregarMarca(sql, product.marca, origin);
   const subcategoriaId = await buscarSubcategoria(sql, product);
+  // Con un id derivado, recargar el mismo archivo demo no cambia nada.
+  const id = origin === "demo" ? idDeProducto(product.slug) : null;
   const [row] = await sql`
     insert into public.products
-      (slug, name, description, category_id, subcategoria_id, marca_id, status,
-       option_names, position, origin)
+      (id, slug, name, description, category_id, subcategoria_id, marca_id,
+       status, option_names, position, origin)
     values (
-      ${product.slug}, ${product.name}, ${product.description},
+      coalesce(${id}::uuid, gen_random_uuid()), ${product.slug}, ${product.name}, ${product.description},
       (select id from public.categories
        where slug = ${product.categorySlug} and padre_id is null),
       ${subcategoriaId}, ${marcaId}, ${product.status},
@@ -204,14 +211,44 @@ export async function replaceCatalog(
 }
 
 /**
+ * Borra los productos de esos orígenes y sus marcas y subcategorías que no use
+ * ningún otro producto.
+ */
+async function borrarPorOrigen(
+  sql: postgres.TransactionSql,
+  origenes: DataOrigin[],
+): Promise<void> {
+  await sql`delete from public.products where origin = any(${origenes})`;
+  await sql`
+    delete from public.categories c
+    where c.origin = any(${origenes}) and c.padre_id is not null
+      and not exists
+        (select 1 from public.products p where p.subcategoria_id = c.id)`;
+  await sql`
+    delete from public.marcas m
+    where m.origen = any(${origenes})
+      and not exists
+        (select 1 from public.products p where p.marca_id = m.id)`;
+}
+
+/**
  * Reemplaza los datos de muestra por el seed y agrega las categorías,
  * subcategorías y marcas faltantes.
- * Las filas que no son de muestra nunca se borran ni se modifican.
+ * Las filas que no son de muestra nunca se borran ni se modifican. Se niega
+ * mientras haya productos demo, para no mezclarlos.
  */
 export async function seedCatalog(sql: Sql, seed: CatalogSeed): Promise<void> {
   const slugs = seed.products.map((product) => product.slug);
   const kept = seed.categories.map((category) => category.slug);
   await sql.begin(async (tx) => {
+    const [demo] = await tx`
+      select 1 from public.products where origin = 'demo' limit 1`;
+    if (demo) {
+      throw new Error(
+        "Hay productos demo cargados. Ejecute npm run demo:remove y luego " +
+          "npm run db:seed. No se modificó nada.",
+      );
+    }
     const taken = await tx`
       select slug from public.products
       where origin <> 'sample' and slug = any(${slugs})
@@ -222,13 +259,7 @@ export async function seedCatalog(sql: Sql, seed: CatalogSeed): Promise<void> {
           `${taken.map((row) => row.slug).join(", ")}. No se modificó nada.`,
       );
     }
-    await tx`delete from public.products where origin = 'sample'`;
-    // Una subcategoría de muestra que otro producto usa se conserva.
-    await tx`
-      delete from public.categories c
-      where c.origin = 'sample' and c.padre_id is not null
-        and not exists
-          (select 1 from public.products p where p.subcategoria_id = c.id)`;
+    await borrarPorOrigen(tx, ["sample"]);
     // Restos de una ejecución de pruebas interrumpida.
     await tx`
       delete from public.categories c
@@ -237,12 +268,82 @@ export async function seedCatalog(sql: Sql, seed: CatalogSeed): Promise<void> {
           (select 1 from public.products p where p.category_id = c.id)
         and not exists
           (select 1 from public.categories h where h.padre_id = c.id)`;
-    // Una marca de muestra que otro producto usa se conserva.
-    await tx`
-      delete from public.marcas m
-      where m.origen = 'sample'
-        and not exists
-          (select 1 from public.products p where p.marca_id = m.id)`;
     await insertSeed(tx, seed);
   });
+}
+
+/** La carga nunca reemplaza un producto de la tienda con el mismo slug. */
+export async function assertSlugsLibresDeTienda(
+  sql: Queryable,
+  seed: CatalogSeed,
+): Promise<void> {
+  const slugs = seed.products.map((product) => product.slug);
+  const usados = await sql`
+    select slug from public.products
+    where origin = 'store' and slug = any(${slugs})
+    order by slug`;
+  if (usados.length > 0) {
+    throw new Error(
+      "El archivo demo usa slugs de productos de la tienda: " +
+        `${usados.map((row) => row.slug).join(", ")}. No se modificó nada.`,
+    );
+  }
+}
+
+/**
+ * Lo que la carga va a reutilizar tal como está guardado, aunque el archivo diga
+ * otra cosa, y lo que se verá junto a la demo.
+ */
+async function advertenciasDeCarga(
+  sql: postgres.TransactionSql,
+  seed: CatalogSeed,
+): Promise<string[]> {
+  const avisos: string[] = [];
+  const marcas = new Set(seed.products.flatMap((p) => p.marca ?? []));
+  for (const marca of marcas) {
+    const [row] = await sql`
+      select nombre from public.marcas where lower(nombre) = lower(${marca})`;
+    if (row && row.nombre !== marca) {
+      avisos.push(
+        `Se conservó la marca guardada "${row.nombre}" en vez de "${marca}".`,
+      );
+    }
+  }
+  for (const { slug, subcategorias } of seed.categories) {
+    for (const [position, child] of subcategorias.entries()) {
+      const [row] = await sql`
+        select s.name, s.position from public.categories s
+        join public.categories c on c.id = s.padre_id
+        where c.slug = ${slug} and s.slug = ${child.slug}`;
+      if (row && (row.name !== child.name || row.position !== position)) {
+        avisos.push(
+          `Se conservó la subcategoría guardada ${slug}/${child.slug} ` +
+            `("${row.name}", posición ${row.position}).`,
+        );
+      }
+    }
+  }
+  const [tienda] = await sql`
+    select 1 from public.products where origin = 'store' limit 1`;
+  if (tienda) {
+    avisos.push("Hay productos de la tienda: se verán junto a la demo.");
+  }
+  return avisos;
+}
+
+/**
+ * Reemplaza los datos de muestra y los demo anteriores por los de la demo.
+ * Devuelve las advertencias para quien la carga.
+ */
+export async function loadDemo(sql: Sql, seed: CatalogSeed): Promise<string[]> {
+  return sql.begin(async (tx) => {
+    await borrarPorOrigen(tx, ["sample", "demo"]);
+    const avisos = await advertenciasDeCarga(tx, seed);
+    await insertSeed(tx, seed);
+    return avisos;
+  });
+}
+
+export async function removeDemo(sql: Sql): Promise<void> {
+  await sql.begin((tx) => borrarPorOrigen(tx, ["demo"]));
 }

@@ -194,22 +194,23 @@ Cada unidad es un commit en `desarrollo`. La reversión es por revert, primero e
 - [x] 8.3 GREEN: `scripts/catalog/archivo-demo.ts` (versión de formato 1, `stockProvisorio` como único stock y nombrado como valor provisorio, `precioArs` a centavos, marca, subcategoría, opciones e imágenes opcionales; lista de afirmaciones prohibidas).
 - [x] 8.4 [P] RED y luego GREEN: `scripts/catalog/ejemplo-demo/**` (catálogo ficticio y foto neutra) se valida sin ningún archivo no versionado; un producto sin opciones sigue sin opciones.
 - [x] 8.5 [P] Documentar en `README.md` el formato del archivo y el stock provisorio; actualizar `openspec/config.yaml`.
-- [ ] 8.6 Compuerta. Commit `feat(demo): agregar validación y ejemplo del archivo demo`.
-  - Compuerta aprobada. Pendiente: el commit del usuario.
+- [x] 8.6 Compuerta. Commit `feat(demo): agregar validación y ejemplo del archivo demo`.
+  - Compuerta aprobada. Confirmada en `7a1497e` (su mensaje dice galería) y `b099052` (`zod` y `.gitignore`).
 
 ## Fase 9: Porción 6b - Carga, eliminación, aviso
 
-- [ ] 9.1 RED: `tests/db/demo.test.ts` (solo datos ficticios): destino no local y entorno detenido terminan con estado distinto de cero y no cambian nada (carga y eliminación); un archivo no válido o una foto faltante no cambian filas ni objetos; el ejemplo se carga y se puede recorrer mediante el adaptador.
-- [ ] 9.2 RED: cargar dos veces da los mismos ids, valores y orden sin duplicados; un archivo editado quita los productos eliminados; los productos `sample` se eliminan; `db:seed` se rechaza mientras exista la demo; la preparación y el reinicio nunca cargan datos demo.
-- [ ] 9.3 RED: la marca y la subcategoría compartidas con un producto `store` sobreviven sin cambios a la carga, la eliminación y una segunda carga, con una advertencia si el archivo difiere; conflicto de slug con `store` rechazado; la eliminación borra solo las filas demo y los objetos `demo/`, conserva los archivos locales y tiene éxito cuando no hay nada que eliminar.
-- [ ] 9.4 GREEN: carga y eliminación en `scripts/catalog/{cli,store,imagenes}.ts` (secuencia de carga del diseño, disponibilidad de base de datos, API y Storage, reversión de las subidas nuevas); agregar `demo:load` y `demo:remove` a `package.json`.
-- [ ] 9.5 RED y luego GREEN: `esDemo()` en `src/domain/catalog/repository.ts`, el contrato y ambos adaptadores (verdadero solo con un producto `demo` visible; `origin` nunca en `Product`).
-- [ ] 9.6 RED: `tests/e2e/aviso-demo.spec.ts`: aviso de muestra; aviso de demostración en listado, categoría, subcategoría y producto después de cargar el ejemplo; aviso de muestra después de eliminar y hacer seed (recargar las páginas).
-- [ ] 9.7 GREEN: `src/app/(catalog)/layout.tsx` async con los dos textos de aviso del diseño.
-- [ ] 9.8 Verificar la independencia de las pruebas: registrar los resultados sin `demo/catalogo.json`; colocar uno no válido (solo si no existe ninguno), volver a ejecutar todos los comandos de pruebas, esperar resultados idénticos y luego borrarlo.
-- [ ] 9.9 Verificar el flujo del README desde una base de datos reiniciada: `demo:load -- scripts/catalog/ejemplo-demo/catalogo.json`, revisar el sitio, `demo:remove`, `db:seed`.
-- [ ] 9.10 [P] Documentar en `README.md` los comandos demo, recargar antes de capturar y que el reinicio y las pruebas pueden eliminar datos demo; actualizar `openspec/config.yaml`.
+- [x] 9.1 RED: `tests/db/demo.test.ts` (solo datos ficticios): destino no local y entorno detenido terminan con estado distinto de cero y no cambian nada (carga y eliminación); un archivo no válido o una foto faltante no cambian filas ni objetos; el ejemplo se carga y se puede recorrer mediante el adaptador.
+- [x] 9.2 RED: cargar dos veces da los mismos ids, valores y orden sin duplicados; un archivo editado quita los productos eliminados; los productos `sample` se eliminan; `db:seed` se rechaza mientras exista la demo; la preparación y el reinicio nunca cargan datos demo.
+- [x] 9.3 RED: la marca y la subcategoría compartidas con un producto `store` sobreviven sin cambios a la carga, la eliminación y una segunda carga, con una advertencia si el archivo difiere; conflicto de slug con `store` rechazado; la eliminación borra solo las filas demo y los objetos `demo/`, conserva los archivos locales y tiene éxito cuando no hay nada que eliminar.
+- [x] 9.4 GREEN: carga y eliminación en `scripts/catalog/{cli,store,imagenes}.ts` (secuencia de carga del diseño, disponibilidad de base de datos, API y Storage, reversión de las subidas nuevas); agregar `demo:load` y `demo:remove` a `package.json`.
+- [x] 9.5 RED y luego GREEN: `esDemo()` en `src/domain/catalog/repository.ts`, el contrato y ambos adaptadores (verdadero solo con un producto `demo` visible; `origin` nunca en `Product`).
+- [x] 9.6 RED: `tests/e2e/aviso-demo.spec.ts`: aviso de muestra; aviso de demostración en listado, categoría, subcategoría y producto después de cargar el ejemplo; aviso de muestra después de eliminar y hacer seed (recargar las páginas).
+- [x] 9.7 GREEN: `src/app/(catalog)/layout.tsx` async con los dos textos de aviso del diseño.
+- [x] 9.8 Verificar la independencia de las pruebas: registrar los resultados sin `demo/catalogo.json`; colocar uno no válido (solo si no existe ninguno), volver a ejecutar todos los comandos de pruebas, esperar resultados idénticos y luego borrarlo.
+- [x] 9.9 Verificar el flujo del README desde una base de datos reiniciada: `demo:load -- scripts/catalog/ejemplo-demo/catalogo.json`, revisar el sitio, `demo:remove`, `db:seed`.
+- [x] 9.10 [P] Documentar en `README.md` los comandos demo, recargar antes de capturar y que el reinicio y las pruebas pueden eliminar datos demo; actualizar `openspec/config.yaml`.
 - [ ] 9.11 Compuerta, más `npm ci` con un lockfile limpio y `npm run lint`, `typecheck`, `npm test`, `build` con Docker detenido. Commit `feat(demo): cargar y eliminar el catálogo demo local`.
+  - Compuerta aprobada. Sin comprobar: `npm ci`, `lint`, `typecheck`, `npm test` y `build` con el propio Docker detenido (se ejecutaron con el entorno del proyecto detenido y las variables vacías). Pendiente: el commit del usuario.
 
 ## Fase 10: Contenido demo local (sin commit)
 
