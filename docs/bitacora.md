@@ -63,6 +63,10 @@ la publicación va al final.
 | El panel permite elegir, editar y agregar cualquier característica del producto (nombre, precio, stock, marca, categoría y subcategoría, opciones y sus valores, descripción y fotos) | Las dudas del catálogo las resuelve el dueño sin tocar el código |
 | Solo fondo claro | Elección del dueño sobre las maquetas |
 | Animaciones: tarjetas en 3D, producto que vuela al pedido y combo que se arma al scrollear | Elegidas sobre la vitrina; las dos últimas llegan con el carrito y los combos |
+| Stock por cantidad; baja cuando el dueño confirma la venta | El pedido se cierra por WhatsApp: descontar al enviarlo restaría ventas no concretadas |
+| El dueño edita desde el panel todo lo visible (portada, carrusel, destacados, ofertas, combos, animaciones y sus textos) y ve estadísticas | Que la maneje sin depender del desarrollador |
+| Hasta dos opciones con stock, un precio por producto y ventas al precio publicado | Aprobado por el usuario |
+| Cada producto lleva costo, privado, y cada venta guarda el costo del momento | El dueño quiere ver ganancias |
 | Si un producto se agota se muestra "Sin stock" | Confirmado por el dueño |
 | El precio no cambia por talle ni por sabor | Confirmado por el dueño |
 | La primera versión incluye buscador, precios de oferta y combos | Pedido del dueño; reemplaza la decisión de dejar los combos para más adelante |

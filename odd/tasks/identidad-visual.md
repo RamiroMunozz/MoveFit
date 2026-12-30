@@ -98,3 +98,9 @@ inicio, que prohibía productos, precios e identidad de marca.
 
 Tamaño: más de 1.900 líneas modificadas o nuevas, sobre el presupuesto de 400; la
 estrategia de entrega queda por decidir.
+
+## Cierre (2026-12-30)
+
+- Commit del usuario: c6de6e7. Verificado antes del commit: lint, typecheck, build, npm test 299, test:db 266, test:e2e 156.
+- Revisión nativa: omitida por decisión del usuario.
+- Pendiente: prueba en un teléfono real, Safari, Firefox y lector de pantalla.
