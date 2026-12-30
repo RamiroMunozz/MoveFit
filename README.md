@@ -172,15 +172,15 @@ La CLI de Supabase informa datos de uso salvo que se desactive con
 
 | URL | Página |
 |-----|--------|
-| `/` | Inicio, con enlaces al catálogo |
+| `/` | Inicio: portada, categorías y carrusel con los primeros productos del catálogo |
 | `/productos` | Todos los productos publicados |
 | `/categorias/<slug>` | Una categoría, con los productos de sus subcategorías: `suplementos`, `indumentaria` o `accesorios` |
 | `/categorias/<slug>/<subcategoria>` | Los productos de una subcategoría, por ejemplo `indumentaria/mujer` |
 | `/productos/<slug>` | Detalle del producto; `?variante=<id>` selecciona una variante y `?imagen=<n>` una imagen |
 | `/imagenes/<ruta>` | Una imagen de producto visible; cualquier otra responde 404 |
 
-La navegación muestra las categorías principales y, en una categoría, sus
-subcategorías; la página de inicio, solo las principales. Una subcategoría sin
+El menú del encabezado muestra el listado y las categorías principales; en una
+categoría se agregan sus subcategorías. Una subcategoría sin
 productos muestra un mensaje; una desconocida o bajo otra categoría responde 404.
 Los productos desconocidos y los no publicados responden 404. Las páginas del
 catálogo se renderizan en cada solicitud, así que un cambio en la base de datos
@@ -194,6 +194,18 @@ responden 500 con "No pudimos cargar la página" y un botón "Reintentar"; no se
 recurre a datos de muestra ni se muestra el detalle del error, que queda en el
 registro del servidor. **Límite conocido:** sin JavaScript, esa página de error y
 la de "Página no encontrada" se ven en blanco, aunque el estado HTTP es correcto.
+
+### Identidad y movimiento
+
+En teléfonos y tabletas el menú se despliega desde un botón; desde 1024 px se ve
+en el encabezado.
+
+El sitio usa los colores y el logo de MoveFit (`public/marca/`) sobre fondo claro.
+La tipografía es Saira: `next/font` la descarga de Google al compilar y la sirve
+desde el propio sitio, así que la primera compilación necesita internet. Las
+tarjetas se inclinan hacia el cursor (solo con ratón) y, al bajar, avanzan las
+cintas y se achica el encabezado. Con "reducir movimiento" activado nada se mueve.
+El carrusel no avanza solo y, sin JavaScript, se desliza igual.
 
 ### Datos de muestra
 

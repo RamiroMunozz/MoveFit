@@ -22,7 +22,7 @@ const CATEGORIES = [
 ];
 
 const NAV = [
-  { name: "Todos los productos", path: "/productos" },
+  { name: "Productos", path: "/productos" },
   ...CATEGORIES,
 ];
 
@@ -171,7 +171,8 @@ test.describe("subcategorías", () => {
       await expect(page).toHaveURL(MUJER);
 
       const links = page.getByRole("navigation").getByRole("link");
-      await expect(links).toHaveCount(6);
+      // El menú está cerrado: a la vista quedan las subcategorías.
+      await expect(links).toHaveCount(2);
       for (const link of await links.all()) {
         expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       }
@@ -180,6 +181,7 @@ test.describe("subcategorías", () => {
       );
       expect(width).toBeLessThanOrEqual(375);
 
+      await page.getByRole("button", { name: "Menú" }).click();
       await page
         .getByRole("navigation", { name: "Categorías" })
         .getByRole("link", { name: "Indumentaria" })

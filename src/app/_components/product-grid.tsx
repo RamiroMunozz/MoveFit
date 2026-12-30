@@ -9,9 +9,9 @@ export function ProductGrid({ products }: { products: readonly Product[] }) {
   }
 
   return (
-    <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-4">
       {products.map((product) => (
-        <li key={product.slug}>
+        <li key={product.slug} className="min-w-0 [perspective:900px]">
           <ProductCard product={product} />
         </li>
       ))}

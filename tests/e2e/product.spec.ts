@@ -393,7 +393,10 @@ test.describe("con pantalla táctil de 360 px de ancho", () => {
   test("va del inicio a una variante seleccionada", async ({ page }) => {
     await page.goto("/");
     await expectNoHorizontalScroll(page);
-    await page.getByRole("link", { name: "Indumentaria" }).tap();
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Indumentaria", exact: true })
+      .tap();
     await expect(page).toHaveURL("/categorias/indumentaria");
     await expectNoHorizontalScroll(page);
     await page.getByRole("link", { name: "Remera de muestra" }).tap();

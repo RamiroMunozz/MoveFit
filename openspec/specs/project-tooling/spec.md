@@ -79,22 +79,28 @@ El comando de pruebas unitarias y el de pruebas de extremo a extremo MUST ejecut
 - THEN al menos una prueba carga la página de inicio y verifica su contenido en español y su acceso al catálogo
 ### Requirement: Página de inicio en español con acceso al catálogo
 
-La página de inicio MUST mostrar un contenido mínimo en un español neutro y profesional, adecuado para una tienda orientada a Argentina, y el documento MUST declarar el español como idioma. La página MUST ofrecer una forma de llegar al catálogo. MUST NOT mostrar por sí misma productos ni precios, MUST NOT ofrecer carrito, pedidos ni otras funciones de negocio más allá de ese acceso, MUST NOT introducir una identidad de marca definitiva y MUST NOT mostrar el contenido predeterminado del generador del proyecto.
-(Antes: una página de inicio provisoria que no ofrecía catálogo, precios ni otras funciones de negocio.)
+La página de inicio MUST usar un español claro y profesional, adecuado para una tienda orientada a Argentina, y el documento MUST declarar el español como idioma. MUST usar la identidad de MoveFit (logo, colores y tipografía) sobre fondo claro. MUST ofrecer enlaces al listado y a las tres categorías. Las fotos, los productos y los precios que muestre MUST salir del catálogo, y la página MUST seguir sirviéndose cuando el catálogo está vacío o sin imágenes. MUST mostrar el mismo aviso de muestra o de demostración que el catálogo. MUST NOT ofrecer carrito, pedidos, buscador, ofertas ni combos, y MUST NOT mostrar el contenido predeterminado del generador del proyecto. El movimiento decorativo MUST desaparecer cuando el visitante pide reducir el movimiento, sin ocultar contenido, y el carrusel de productos MUST NOT avanzar solo.
+(Antes: contenido mínimo, sin productos, precios ni identidad de marca.)
 
 #### Scenario: Un visitante abre la página de inicio
 
 - GIVEN la aplicación en ejecución
 - WHEN un visitante abre la página de inicio
-- THEN se ve contenido en español con un enlace al catálogo
+- THEN se ve contenido en español con la marca y un enlace al catálogo
 - AND el idioma del documento está declarado como español
 
-#### Scenario: Sin contenido prematuro ni predeterminado
+#### Scenario: Sin funciones prematuras ni contenido predeterminado
 
 - GIVEN la aplicación en ejecución
 - WHEN un visitante inspecciona la página de inicio y el título del documento
-- THEN no hay carrito, pedidos ni identidad de marca definitiva
+- THEN no hay carrito ni pedidos
 - AND no hay texto predeterminado en inglés del andamiaje
+
+#### Scenario: Reducir movimiento
+
+- GIVEN un visitante que pide reducir el movimiento
+- WHEN abre la página de inicio y baja
+- THEN nada se anima ni se desplaza solo y todo el contenido se ve
 
 ### Requirement: README para colaboradores
 

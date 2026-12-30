@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EnlaceDeMarca } from "./_components/logo";
 
 // Una plantilla de título no se aplica en el segmento que la define.
 export const metadata: Metadata = {
@@ -9,13 +10,8 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-2 sm:px-6">
-      <Link
-        href="/"
-        className="inline-flex min-h-11 items-center text-xl font-extrabold tracking-tight"
-      >
-        MoveFit
-      </Link>
-      <h1 className="mt-10 text-3xl font-extrabold tracking-tight">
+      <EnlaceDeMarca />
+      <h1 className="titulo mt-10 text-3xl">
         Página no encontrada
       </h1>
       <p className="mt-3 text-lg text-ink-muted">
@@ -23,7 +19,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/productos"
-        className="mt-6 inline-flex min-h-11 items-center rounded-card bg-accent px-5 font-bold text-accent-ink"
+        className="boton mt-6"
       >
         Ver todos los productos
       </Link>

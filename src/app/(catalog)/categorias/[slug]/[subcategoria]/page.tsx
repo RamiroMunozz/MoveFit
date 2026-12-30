@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { CategoryNav } from "@/app/_components/category-nav";
+import { NavSubcategorias } from "@/app/_components/nav-subcategorias";
 import { ProductGrid } from "@/app/_components/product-grid";
 import { getCatalog } from "@/composition/catalog";
 
@@ -18,7 +18,7 @@ const loadSubcategory = cache(async (slug: string, slugSubcategoria: string) => 
   if (!category || !subcategoria) {
     notFound();
   }
-  return { catalog, categories, category, subcategoria };
+  return { catalog, category, subcategoria };
 });
 
 type Props = PageProps<"/categorias/[slug]/[subcategoria]">;
@@ -35,23 +35,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SubcategoryPage({ params }: Props) {
   const { slug, subcategoria: slugSubcategoria } = await params;
-  const { catalog, categories, category, subcategoria } =
-    await loadSubcategory(slug, slugSubcategoria);
+  const { catalog, category, subcategoria } = await loadSubcategory(
+    slug,
+    slugSubcategoria,
+  );
   const products = await catalog.listProducts({
     categorySlug: category.slug,
     slugSubcategoria: subcategoria.slug,
   });
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-16 sm:px-6">
-      <CategoryNav
-        categories={categories}
-        currentSlug={category.slug}
-        slugSubcategoria={subcategoria.slug}
-      />
-      <h1 className="mb-6 text-3xl font-extrabold tracking-tight">
+    <main className="mx-auto w-full max-w-6xl px-4 pt-8 pb-16 sm:px-6">
+      <h1 className="titulo mb-5 text-3xl">
         {subcategoria.name}
       </h1>
+      <NavSubcategorias categoria={category} actual={subcategoria.slug} />
       <ProductGrid products={products} />
     </main>
   );

@@ -23,10 +23,10 @@ export function OptionSelector({
       aria-labelledby={`option-${index}`}
       className="mt-6"
     >
-      <p id={`option-${index}`} className="mb-2 font-bold">
+      <p id={`option-${index}`} className="mb-2 font-semibold">
         {group.name}
       </p>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-2">
         {group.choices.map((choice) => (
           <Choice
             key={choice.value}
@@ -74,7 +74,11 @@ function Choice({
       {soldOut ? (
         <>
           {" "}
-          <span className="text-sm font-medium text-ink-muted">Sin stock</span>
+          <span
+            className={`text-sm font-medium ${selected ? "" : "text-ink-muted"}`}
+          >
+            Sin stock
+          </span>
         </>
       ) : null}
     </Link>

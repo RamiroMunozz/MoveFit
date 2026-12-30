@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/domain/catalog/product";
-import { CHIP, IDLE, SELECTED } from "./chip";
 import { hrefProducto } from "./href-producto";
 
 /**
@@ -59,22 +58,24 @@ export function ImagenDeProducto({
 
 /** Un enlace por imagen, así funciona sin JavaScript. */
 export function ControlesDeImagen({
-  slug,
-  total,
+  product,
   elegida,
   variante,
 }: {
-  slug: string;
-  total: number;
+  product: Product;
   elegida: number;
   variante: string;
 }) {
+  const { slug, imagenes } = product;
+  const total = imagenes.length;
   if (total < 2) return null;
 
   return (
-    <div role="group" aria-label="Imágenes" className="mt-3 flex flex-wrap gap-3">
-      {Array.from({ length: total }, (_, indice) => indice + 1).map(
-        (posicion) => (
+    <div role="group" aria-label="Imágenes" className="mt-2 flex flex-wrap gap-2">
+      {imagenes.map((miniatura, indice) => {
+        const posicion = indice + 1;
+
+        return (
           <Link
             key={posicion}
             href={hrefProducto(slug, { variante, imagen: posicion })}
@@ -83,12 +84,23 @@ export function ControlesDeImagen({
             prefetch={false}
             aria-label={`Imagen ${posicion} de ${total}`}
             aria-current={posicion === elegida ? "true" : undefined}
-            className={`${CHIP} ${posicion === elegida ? SELECTED : IDLE}`}
+            className={`size-19 bg-surface-muted ${
+              posicion === elegida
+                ? "border-3 border-accent p-1"
+                : "border border-line p-1.5 hover:border-ink-muted"
+            }`}
           >
-            {posicion}
+            {/* El enlace ya la nombra: la miniatura no repite el texto. */}
+            <Image
+              src={`/imagenes/${miniatura.ruta}`}
+              alt=""
+              width={80}
+              height={80}
+              className="h-full w-full object-contain"
+            />
           </Link>
-        ),
-      )}
+        );
+      })}
     </div>
   );
 }

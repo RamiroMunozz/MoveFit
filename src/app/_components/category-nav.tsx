@@ -1,75 +1,76 @@
 import Link from "next/link";
+import type { ComponentProps } from "react";
 import type { CategoriaPrincipal } from "@/domain/catalog/product";
 
-// 44 px de alto como mínimo. La entrada actual se marca con peso y subrayado,
-// no solo con color.
+// En el menú desplegable cada entrada es una fila; en escritorio, el encabezado
+// se achica solo con 72 px de alto. La actual se marca con peso y el corte rojo,
+// no solo con color. El contorno va hacia adentro para no recortarse.
 const LINK =
-  "inline-flex min-h-11 items-center text-ink-muted hover:text-accent aria-[current]:font-extrabold aria-[current]:text-ink aria-[current]:underline aria-[current]:decoration-accent aria-[current]:decoration-3 aria-[current]:underline-offset-8";
+  "menu-enlace flex min-h-12 items-center font-medium focus-visible:-outline-offset-3 aria-[current]:font-extrabold lg:min-h-18 lg:whitespace-nowrap";
 
 /**
- * Las categorías principales y, debajo, las subcategorías de la actual. Sin
- * `currentSlug`, la página actual es el listado completo.
+ * El listado completo y las categorías principales; en el menú desplegable,
+ * también sus subcategorías. `currentSlug` es la categoría actual; undefined
+ * marca el listado y null no marca nada.
  */
 export function CategoryNav({
   categories,
   currentSlug,
   slugSubcategoria,
+  ...nav
 }: {
   categories: readonly CategoriaPrincipal[];
-  currentSlug?: string;
+  currentSlug?: string | null;
   slugSubcategoria?: string;
-}) {
+} & ComponentProps<"nav">) {
   const entries = [
-    { slug: undefined, name: "Todos los productos", href: "/productos" },
-    ...categories.map(({ slug, name }) => ({
+    { slug: undefined, name: "Productos", href: "/productos", sub: [] },
+    ...categories.map(({ slug, name, subcategorias }) => ({
       slug,
       name,
       href: `/categorias/${slug}`,
+      sub: subcategorias,
     })),
   ];
-  const current = categories.find(({ slug }) => slug === currentSlug);
   // En una subcategoría, la categoría superior queda marcada, pero la página
   // actual es otra.
   const marca = slugSubcategoria === undefined ? "page" : "true";
 
   return (
-    <div className="mb-6">
-      <nav aria-label="Categorías">
-        <ul className="flex flex-wrap gap-x-6">
-          {entries.map(({ slug, name, href }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                aria-current={slug === currentSlug ? marca : undefined}
-                className={`${LINK} text-lg`}
-              >
-                {name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      {current && current.subcategorias.length > 0 ? (
-        // El nombre evita la palabra "categorías", para no confundir los dos.
-        <nav
-          aria-label={`Secciones de ${current.name}`}
-          className="mt-2 border-t border-line pt-1"
-        >
-          <ul className="flex flex-wrap gap-x-6">
-            {current.subcategorias.map(({ slug, name }) => (
-              <li key={slug}>
-                <Link
-                  href={`/categorias/${current.slug}/${slug}`}
-                  aria-current={slug === slugSubcategoria ? "page" : undefined}
-                  className={`${LINK} text-base`}
-                >
-                  {name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      ) : null}
-    </div>
+    <nav aria-label="Categorías" {...nav}>
+      <ul className="lg:flex lg:gap-x-7">
+        {entries.map(({ slug, name, href, sub }) => (
+          <li key={href} className="border-b border-line lg:border-0">
+            <Link
+              href={href}
+              aria-current={slug === currentSlug ? marca : undefined}
+              className={`${LINK} text-lg lg:text-base`}
+            >
+              {name}
+            </Link>
+            {sub.length > 0 ? (
+              <ul className="pl-4 lg:hidden">
+                {sub.map((entrada) => (
+                  <li key={entrada.slug}>
+                    <Link
+                      href={`${href}/${entrada.slug}`}
+                      aria-current={
+                        slug === currentSlug &&
+                        entrada.slug === slugSubcategoria
+                          ? "page"
+                          : undefined
+                      }
+                      className={`${LINK} text-base text-ink-muted aria-[current]:text-ink`}
+                    >
+                      {entrada.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

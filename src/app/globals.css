@@ -1,26 +1,324 @@
 @import "tailwindcss";
 
-/* Tokens de marca: reemplazarlos cuando existan los recursos de marca. */
+/* Identidad de MoveFit: rojo #E31E25 y gris #4F4F4D, solo fondo claro. */
 @theme {
   --color-*: initial;
   --color-surface: #ffffff;
-  --color-surface-muted: #e8eeea;
-  --color-ink: #12241b;
-  --color-ink-muted: #4a5c52;
-  --color-line: #c5d0c9;
-  --color-accent: #0b6b3a;
+  --color-surface-muted: #f3f3f2;
+  --color-ink: #1d1d1c;
+  --color-ink-muted: #656563;
+  --color-brand-gray: #4f4f4d;
+  --color-line: #dededc;
+  --color-accent: #e31e25;
+  /* Rojo más oscuro para texto sobre gris claro. */
+  --color-accent-strong: #c4141b;
   --color-accent-ink: #ffffff;
-  --color-notice: #f6e27f;
-  --radius-card: 0.75rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-saira), system-ui, sans-serif;
 }
 
 @layer base {
+  :root {
+    /* El del encabezado en teléfonos y tabletas, sin su borde. */
+    --alto-encabezado: 3.5rem;
+  }
+
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    overflow-wrap: break-word;
+  }
+
+  html {
+    /* El encabezado fijo no tapa lo que recibe el foco. */
+    scroll-padding-top: 5rem;
+  }
+
+  /* El pie queda abajo también en las páginas cortas. */
   body {
-    @apply bg-surface text-ink antialiased;
+    @apply flex min-h-dvh flex-col bg-surface text-ink antialiased;
   }
 
   :focus-visible {
     outline: 3px solid var(--color-accent);
     outline-offset: 2px;
+  }
+}
+
+/* La cursiva ancha del logo, para títulos y precios. */
+@utility titulo {
+  font-style: italic;
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+}
+
+@layer components {
+  /* El corte inclinado del logo. Con foco no se recorta, para ver el contorno. */
+  .boton {
+    @apply inline-flex min-h-12 items-center justify-center bg-accent pr-8 pl-6 font-semibold text-accent-ink;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  }
+
+  .boton:hover {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+
+  .boton:focus-visible {
+    clip-path: none;
+  }
+
+  /* El corte rojo del menú. La sección actual también cambia de peso. */
+  .menu-enlace {
+    position: relative;
+  }
+
+  .menu-enlace::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 4px;
+    background: var(--color-accent);
+    transform: skewX(-35deg) scaleX(0);
+    transform-origin: left;
+  }
+
+  .menu-enlace:hover::after,
+  .menu-enlace:focus-visible::after,
+  .menu-enlace[aria-current]::after {
+    transform: skewX(-35deg) scaleX(1);
+  }
+
+  /* En el desplegable el corte es corto, solo bajo el comienzo del nombre. */
+  @media (width < 64rem) {
+    .menu .menu-enlace::after {
+      right: auto;
+      bottom: 4px;
+      width: 2.5rem;
+    }
+  }
+
+  .placa-portada {
+    clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+  }
+
+  .cinta {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  /* Empieza corrida a la izquierda para poder avanzar hacia la derecha. */
+  .cinta-inversa {
+    margin-left: -60rem;
+  }
+
+  .avance {
+    display: none;
+  }
+
+  .carrusel {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 68%;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 0.5rem;
+    scrollbar-width: none;
+    padding: 0.75rem 0.5rem;
+  }
+
+  .carrusel > * {
+    scroll-snap-align: start;
+  }
+
+  @media (width >= 40rem) {
+    .carrusel {
+      grid-auto-columns: calc((100% - 2rem) / 3);
+    }
+  }
+
+  @media (width >= 64rem) {
+    .carrusel {
+      grid-auto-columns: calc((100% - 3rem) / 4);
+    }
+  }
+
+  /* El menú desplegable de teléfonos y tabletas, bajo el encabezado. */
+  .menu {
+    inset: calc(var(--alto-encabezado) + 1px) 0 auto;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - var(--alto-encabezado) - 1px);
+    margin: 0;
+    border: 0;
+    padding: 0.25rem 1rem 1.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+
+  .menu::backdrop {
+    background: linear-gradient(
+      transparent var(--alto-encabezado),
+      rgb(29 29 28 / 0.45) var(--alto-encabezado)
+    );
+  }
+
+  @media (width < 64rem) {
+    html:has(.menu:popover-open) {
+      overflow: hidden;
+    }
+  }
+
+  /* En escritorio el menú está siempre a la vista, en el encabezado. */
+  @media (width >= 64rem) {
+    .menu {
+      display: block;
+      position: static;
+      width: auto;
+      max-height: none;
+      padding: 0;
+      overflow: visible;
+    }
+  }
+
+  /* Un monto largo se achica hasta entrar en su columna, sin cortarse. */
+  .monto {
+    font-size: min(var(--tope), calc(100cqi / (var(--letras) * 0.68)));
+    white-space: nowrap;
+  }
+
+  /* El clic sobre la foto llega al enlace que cubre la tarjeta. */
+  .inclinable img {
+    pointer-events: none;
+  }
+}
+
+/* Todo el movimiento vive aquí: con "reducir movimiento" nada de esto existe. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes subir {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+  }
+
+  @keyframes entrar {
+    from {
+      opacity: 0;
+      transform: translateX(48px) skewX(-8deg);
+    }
+  }
+
+  .entrada {
+    animation: subir 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: var(--retraso, 0s);
+  }
+
+  .entrada-foto {
+    animation: entrar 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: var(--retraso, 0s);
+  }
+
+  .boton {
+    transition:
+      clip-path 0.2s,
+      filter 0.2s;
+  }
+
+  .boton:hover {
+    filter: brightness(1.08);
+  }
+
+  .menu-enlace::after {
+    transition: transform 0.25s;
+  }
+
+  .carrusel {
+    scroll-behavior: smooth;
+  }
+
+  .cinta > * {
+    transform: translateX(
+      calc(var(--desplazamiento, 0px) * var(--velocidad, 0))
+    );
+  }
+
+  .avance {
+    display: block;
+    transform: scaleX(var(--avance, 0));
+    transform-origin: left;
+  }
+
+  @media (width >= 64rem) {
+    .cabecera-fila {
+      transition: min-height 0.25s;
+    }
+
+    .menu-enlace {
+      transition: min-height 0.25s;
+    }
+
+    html[data-compacto] :is(.cabecera-fila, .menu-enlace) {
+      min-height: 54px;
+    }
+  }
+
+  /* Tarjetas en 3D: la inclinación y el reflejo siguen al cursor. */
+  .inclinable {
+    position: relative;
+    transform-style: preserve-3d;
+    transition:
+      transform 0.15s,
+      box-shadow 0.25s;
+  }
+
+  .inclinable :is(article, .placa) {
+    transform-style: preserve-3d;
+  }
+
+  .inclinable img {
+    transition: transform 0.25s;
+  }
+
+  .inclinable::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      circle at var(--x, 50%) var(--y, 50%),
+      rgb(255 255 255 / 0.6),
+      transparent 45%
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .inclinable[data-activa] {
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    box-shadow: 0 26px 40px rgb(0 0 0 / 0.18);
+  }
+
+  .inclinable[data-activa]::after {
+    opacity: 1;
+  }
+
+  .inclinable[data-activa] img {
+    transform: translateZ(40px);
+  }
+
+  .inclinable .sello {
+    transform: translateZ(50px);
   }
 }

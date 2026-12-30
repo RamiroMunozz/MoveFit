@@ -1,20 +1,17 @@
 import { expect, test } from "@playwright/test";
 
 const SENTENCE = "Tienda de suplementos, indumentaria deportiva y accesorios.";
+const NOTICE = "Catálogo de muestra: los productos y precios son ejemplos.";
+
+const CATEGORIES = [
+  { name: "Suplementos", path: "/categorias/suplementos" },
+  { name: "Indumentaria", path: "/categorias/indumentaria" },
+  { name: "Accesorios", path: "/categorias/accesorios" },
+];
 
 const ENTRIES = [
-  { link: "Ver todos los productos", path: "/productos", title: "Productos" },
-  {
-    link: "Suplementos",
-    path: "/categorias/suplementos",
-    title: "Suplementos",
-  },
-  {
-    link: "Indumentaria",
-    path: "/categorias/indumentaria",
-    title: "Indumentaria",
-  },
-  { link: "Accesorios", path: "/categorias/accesorios", title: "Accesorios" },
+  { link: "Ver productos", path: "/productos", title: "Productos" },
+  ...CATEGORIES.map(({ name, path }) => ({ link: name, path, title: name })),
 ];
 
 test.describe("página de inicio", () => {
@@ -28,10 +25,14 @@ test.describe("página de inicio", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "es-AR");
   });
 
-  test("presenta la tienda en una frase en español", async ({ page }) => {
+  test("presenta la tienda en español con su marca", async ({ page }) => {
     await expect(page).toHaveTitle("MoveFit");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("MoveFit");
-    await expect(page.getByText(SENTENCE)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Todo para entrenar, en un solo lugar",
+    );
+    await expect(
+      page.getByRole("banner").getByRole("link", { name: "MoveFit, inicio" }),
+    ).toHaveAttribute("href", "/");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
       SENTENCE,
@@ -39,22 +40,55 @@ test.describe("página de inicio", () => {
   });
 
   test("enlaza al listado y a las tres categorías", async ({ page }) => {
-    const links = page.getByRole("link");
-
-    await expect(links).toHaveText(ENTRIES.map((entry) => entry.link));
-    for (const [index, { path }] of ENTRIES.entries()) {
-      await expect(links.nth(index)).toHaveAttribute("href", path);
+    const main = page.getByRole("main");
+    for (const { link, path } of ENTRIES) {
+      await expect(
+        main.getByRole("link", { name: link, exact: true }),
+      ).toHaveAttribute("href", path);
     }
+    await expect(
+      page.getByRole("navigation", { name: "Categorías" }).getByRole("link"),
+    ).toHaveText(["Productos", ...CATEGORIES.map(({ name }) => name)]);
   });
 
-  test("no muestra precios, carrito ni aviso de muestra", async ({ page }) => {
-    // Primero espera los enlaces del catálogo, así una página vacía no pasa.
-    await expect(page.getByRole("link")).toHaveCount(ENTRIES.length);
-    const body = page.locator("body");
+  test("muestra los productos del catálogo en un carrusel", async ({
+    page,
+  }) => {
+    const carrusel = page.getByRole("region", { name: "Productos" });
 
-    await expect(body).not.toContainText("$");
-    await expect(body).not.toContainText(/carrito|pedido|whatsapp/i);
-    await expect(body).not.toContainText("Catálogo de muestra");
+    await expect(carrusel.getByRole("heading", { level: 3 })).toHaveText([
+      "Proteína en polvo de muestra",
+      "Barra de cereal de muestra",
+      "Remera de muestra",
+      "Calza de muestra",
+      "Botella de muestra",
+      "Banda elástica de muestra",
+    ]);
+    await expect(page.locator("body")).not.toContainText("Mochila");
+  });
+
+  test("toma las fotos de la portada del catálogo", async ({ page }) => {
+    await expect(
+      page.getByRole("group", { name: "Productos destacados" }).getByRole("img"),
+    ).toHaveCount(2);
+  });
+
+  test("muestra el aviso y el pie, sin carrito ni pedidos", async ({
+    page,
+  }) => {
+    await expect(page.getByText(NOTICE)).toBeVisible();
+    const pie = page.getByRole("contentinfo");
+    for (const texto of [
+      "Envíos gratis en San Rafael",
+      "Envíos a todo el país",
+      "Atención con cita previa",
+      "@movefit_sr",
+    ]) {
+      await expect(pie).toContainText(texto);
+    }
+    await expect(page.locator("body")).not.toContainText(
+      /carrito|pedido|whatsapp|combo|oferta/i,
+    );
   });
 
   test("no deja texto de plantilla ni de relleno", async ({ page }) => {
@@ -67,7 +101,10 @@ test.describe("página de inicio", () => {
 
   for (const { link, path, title } of ENTRIES) {
     test(`lleva a ${path} al seguir un enlace`, async ({ page }) => {
-      await page.getByRole("link", { name: link }).click();
+      await page
+        .getByRole("main")
+        .getByRole("link", { name: link, exact: true })
+        .click();
 
       await expect(page).toHaveURL(path);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
