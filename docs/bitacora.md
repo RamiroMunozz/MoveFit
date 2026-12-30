@@ -61,6 +61,15 @@ la publicación va al final.
 | Los commits los hace el usuario | Preferencia del usuario |
 | Dejar los combos para más adelante | Mezclan stock de varios productos y necesitan su propio diseño |
 | El panel permite elegir, editar y agregar cualquier característica del producto (nombre, precio, stock, marca, categoría y subcategoría, opciones y sus valores, descripción y fotos) | Las dudas del catálogo las resuelve el dueño sin tocar el código |
+| Solo fondo claro | Elección del dueño sobre las maquetas |
+| Si un producto se agota se muestra "Sin stock" | Confirmado por el dueño |
+| El precio no cambia por talle ni por sabor | Confirmado por el dueño |
+| La primera versión incluye buscador, precios de oferta y combos | Pedido del dueño; reemplaza la decisión de dejar los combos para más adelante |
+| Un combo agrupa productos existentes, con precio propio | Los ejemplos del dueño son sumas de productos del catálogo con descuento |
+| Pedido por WhatsApp con datos completos; efectivo o transferencia al mismo precio; sin compra mínima | Confirmado por el dueño |
+| Envíos gratis; a San Rafael y a todo el país | Confirmado por el dueño, falta aclarar si fuera de San Rafael también es gratis |
+| Los cambios de talle se coordinan por WhatsApp | Forma de trabajo actual del dueño |
+| Solo el dueño administra, desde celular o computadora | Confirmado por el dueño |
 
 ## Supuestos por confirmar con el dueño
 
