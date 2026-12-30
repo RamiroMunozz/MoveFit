@@ -62,6 +62,7 @@ la publicación va al final.
 | Dejar los combos para más adelante | Mezclan stock de varios productos y necesitan su propio diseño |
 | El panel permite elegir, editar y agregar cualquier característica del producto (nombre, precio, stock, marca, categoría y subcategoría, opciones y sus valores, descripción y fotos) | Las dudas del catálogo las resuelve el dueño sin tocar el código |
 | Solo fondo claro | Elección del dueño sobre las maquetas |
+| Animaciones: tarjetas en 3D, producto que vuela al pedido y combo que se arma al scrollear | Elegidas sobre la vitrina; las dos últimas llegan con el carrito y los combos |
 | Si un producto se agota se muestra "Sin stock" | Confirmado por el dueño |
 | El precio no cambia por talle ni por sabor | Confirmado por el dueño |
 | La primera versión incluye buscador, precios de oferta y combos | Pedido del dueño; reemplaza la decisión de dejar los combos para más adelante |
