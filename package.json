@@ -21,6 +21,7 @@
     "db:seed": "tsx scripts/catalog/cli.ts seed",
     "demo:load": "tsx scripts/catalog/cli.ts demo:load",
     "demo:remove": "tsx scripts/catalog/cli.ts demo:remove",
+    "cuenta": "tsx scripts/catalog/cli.ts cuenta",
     "test:db": "tsx scripts/pruebas/ejecutar.ts db"
   },
   "dependencies": {

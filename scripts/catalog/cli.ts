@@ -2,6 +2,7 @@
 
 import { spawnSync } from "node:child_process";
 import { sampleCatalog } from "@/adapters/in-memory/sample-catalog";
+import { cuenta } from "./cuenta";
 import { cargarDemo, eliminarDemo } from "./demo";
 import { assertReachable, loadLocalEnv, type LocalEnv } from "./env";
 import { subirImagenesMuestra } from "./imagenes";
@@ -50,6 +51,10 @@ async function main([comando, ...args]: readonly string[]): Promise<void> {
     console.log("No quedan datos demo. Recargue las páginas abiertas.");
     return;
   }
+  if (comando === "cuenta") {
+    console.log(await cuenta(args));
+    return;
+  }
   if (comando === "reset") {
     return reiniciar(args, {
       cargarEntorno: loadLocalEnv,
@@ -61,7 +66,7 @@ async function main([comando, ...args]: readonly string[]): Promise<void> {
   }
   throw new Error(
     "Uso: cli.ts seed | reset [--borrar-datos-store] | demo:load [archivo] | " +
-      "demo:remove",
+      "demo:remove | cuenta <correo>",
   );
 }
 

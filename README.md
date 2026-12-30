@@ -15,6 +15,9 @@ base de datos local en cada solicitud.
   [entorno de pruebas](#entorno-de-pruebas), que necesitan `npm run test:db` y
   `npm run test:e2e`
 
+Para crear la [cuenta del dueño](#cuenta-del-dueño) hacen falta la base en
+ejecución y los dos archivos de entorno.
+
 Las páginas necesitan las variables de `.env.local` y ninguna credencial
 privilegiada (vea [Base de datos local](#base-de-datos-local)). `npm run build` y
 `npm test` no necesitan variables ni base de datos. No hace falta ninguna cuenta
@@ -46,7 +49,8 @@ de nuevo después de actualizar Playwright.
 | `npm run db:stop` | Lo detiene y conserva sus datos |
 | `npm run pruebas:iniciar` | Genera e inicia el [entorno de pruebas](#entorno-de-pruebas), o aplica sus migraciones nuevas |
 | `npm run pruebas:detener` | Lo detiene y **descarta sus datos**; no toca la base de desarrollo |
-| `npm run db:reset` | **Borra todos los datos de la base local**, aplica las migraciones y carga el catálogo ficticio; se niega si hay datos ingresados a mano |
+| `npm run db:reset` | **Borra todos los datos de la base local**, incluida la cuenta del dueño, aplica las migraciones y carga el catálogo ficticio; se niega si hay datos ingresados a mano |
+| `npm run cuenta -- <correo>` | Crea la [cuenta del dueño](#cuenta-del-dueño) en la base local o le restablece la contraseña |
 | `npm run db:seed` | Carga o restaura el catálogo ficticio en la base de datos local; se niega si hay una demo cargada |
 | `npm run demo:load` | Carga la demo de `demo/catalogo.json`, o del archivo indicado después de `--`; **quita los productos de muestra** |
 | `npm run demo:remove` | Elimina todos los datos demo y sus fotos guardadas |
@@ -82,6 +86,50 @@ valores para dos archivos que no se versionan:
 locales. Next.js carga `.env.local` pero no `.env.tools.local`, así que el secreto
 queda fuera de la aplicación.
 
+### Cuenta del dueño
+
+Hay una sola cuenta con permiso para administrar y nadie puede registrarse solo:
+`supabase/config.jsonc` cierra el registro y exige contraseñas de **12
+caracteres o más**. Si la base ya estaba en ejecución cuando cambió esa
+configuración, ejecute `npm run db:stop` y `npm run db:start`; los dos conservan
+los datos.
+
+Con la base en ejecución:
+
+```sh
+npm run cuenta -- correo@ejemplo.com
+```
+
+El comando pide la contraseña dos veces sin mostrarla; no la recibe como
+argumento ni la guarda en ningún archivo. Si la cuenta no existe, la crea y la
+registra como dueña. **Para recuperar el acceso**, ejecútelo de nuevo con el
+mismo correo: cambia la contraseña y cierra las sesiones, sin duplicar la
+cuenta. Con otro correo se niega. Solo actúa sobre una base de este equipo. No
+hay pantalla para recuperar la contraseña.
+
+Un token de acceso ya emitido sigue sirviendo hasta vencer, como máximo una hora
+(`jwt_expiry`). Para cortar el permiso de inmediato, borre la fila de
+`private.administradores`; el comando la vuelve a crear.
+
+#### En el proyecto publicado
+
+El comando no actúa sobre el proyecto alojado. En su panel de Supabase:
+
+1. En los ajustes de autenticación, desactive el registro de usuarios nuevos y
+   fije el largo mínimo de contraseña en 12.
+2. En la sección de usuarios, agregue la cuenta con su correo y contraseña,
+   marcada como confirmada.
+3. En el editor SQL, con las migraciones ya aplicadas, regístrela como dueña:
+
+   ```sql
+   insert into private.administradores (usuario_id)
+   select id from auth.users where email = 'correo@ejemplo.com';
+   ```
+
+Para recuperar el acceso, elimine esa cuenta en la sección de usuarios (su
+permiso y sus sesiones se borran con ella) y repita los pasos 2 y 3. Así la
+contraseña no queda escrita en el historial del editor SQL.
+
 ### Entorno de pruebas
 
 `npm run pruebas:iniciar` genera en `.pruebas/`, que no se versiona, un segundo
@@ -104,7 +152,8 @@ pruebas**, incluidos sus datos `store`, y dejan el catálogo ficticio al
 terminar.
 
 Después de agregar una migración, vuelva a ejecutar `npm run pruebas:iniciar`.
-Si cambia o quita una ya aplicada, ejecute antes `npm run pruebas:detener`.
+Si cambia o quita una ya aplicada, o cambia `supabase/config.jsonc`, ejecute
+antes `npm run pruebas:detener`.
 
 ### Datos de desarrollo
 

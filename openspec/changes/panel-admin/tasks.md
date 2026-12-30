@@ -126,12 +126,12 @@ Referencia visual aprobada por el usuario el 2026-12-30: `demo/diseno/maqueta-pa
 
 ### U1b: cuenta del dueño (AP3, AP4, PT3, PT5)
 
-- [ ] 1.4 Comprobar que, con el registro cerrado, la API de administración crea cuentas, y el efecto de borrar las sesiones.
-- [ ] 1.5 RED `tests/scripts/cuenta.test.ts`: destino no local, contraseña menor de 12, contraseña como argumento y segundo correo se rechazan.
-- [ ] 1.6 RED `tests/db/cuenta.test.ts`: alta, recuperación sin duplicar, sesiones cerradas y registro público rechazado.
-- [ ] 1.7 GREEN `scripts/catalog/cuenta.ts`, `scripts/catalog/cli.ts`, `package.json`, registro cerrado y mínimo de 12 en `supabase/config.jsonc`. REFACTOR.
-- [ ] 1.8 [P] Documentar alta y recuperación, local y publicada, en `README.md`.
-- [ ] 1.9 **[USER]** Reiniciar la base local, crear la cuenta y hacer commit `feat(panel): crear y recuperar la cuenta del dueño`.
+- [x] 1.4 Comprobar que, con el registro cerrado, la API de administración crea cuentas, y el efecto de borrar las sesiones.
+- [x] 1.5 RED `tests/scripts/cuenta.test.ts`: destino no local, contraseña menor de 12, contraseña como argumento y segundo correo se rechazan.
+- [x] 1.6 RED `tests/db/cuenta.test.ts`: alta, recuperación sin duplicar, sesiones cerradas y registro público rechazado.
+- [x] 1.7 GREEN `scripts/catalog/cuenta.ts`, `scripts/catalog/cli.ts`, `package.json`, registro cerrado y mínimo de 12 en `supabase/config.jsonc`. REFACTOR.
+- [x] 1.8 [P] Documentar alta y recuperación, local y publicada, en `README.md`.
+- [ ] 1.9 **[USER]** Detener e iniciar la base local (`npm run db:stop` y `npm run db:start`, que conservan los datos; no usar `db:reset`), crear la cuenta y hacer commit `feat(panel): crear y recuperar la cuenta del dueño`.
 
 ## Fase 2: sesión y panel
 

@@ -8,10 +8,11 @@ Modo: TDD estricto. Entrega: `exception-ok` (`size:exception`), commits directos
 |---|---|---|
 | U0a | 0.3, 0.4, 0.5, 0.6 | Completa; commit `a314fbb` |
 | U0b | 0.8, 0.9, 0.10, 0.11, 0.12 | Completa; commit `72b1022` |
-| U1a | 1.1, 1.2 | Completa; falta que el usuario aplique la migración y haga el commit (1.3) |
-| U1b en adelante | 1.4 – 9.5 | Pendiente |
+| U1a | 1.1, 1.2 | Completa; commit `52728f2`, migración aplicada en desarrollo |
+| U1b | 1.4, 1.5, 1.6, 1.7, 1.8 | Completa; faltan el reinicio de la base, la cuenta y el commit del usuario (1.9) |
+| U2a en adelante | 2.1 – 9.5 | Pendiente |
 
-Tareas de [USER]: 0.1 hecha; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho) y 1.3 sin marcar.
+Tareas de [USER]: 0.1 hecha; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho), 1.3 (commit `52728f2` ya hecho) y 1.9 sin marcar.
 
 ## U0a: generación del entorno
 
@@ -155,3 +156,47 @@ Las pruebas de base de datos nuevas no tienen RED observado: antes de ejecutar a
 ### Para la tarea 1.3
 
 `npx supabase migration list` (muestra pendiente solo `20261230164228`) y `npx supabase migration up`. No borra datos. `npm run db:reset` sí los borra: no usarlo.
+
+## U1b: cuenta del dueño
+
+### Archivos
+
+- Nuevos: `scripts/catalog/cuenta.ts`, `tests/scripts/cuenta.test.ts`, `tests/db/cuenta.test.ts`.
+- `scripts/catalog/cli.ts` (comando `cuenta`), `package.json` (`cuenta`), `supabase/config.jsonc` (`enable_signup: false`, `minimum_password_length: 12`), `README.md`, `design.md` (resultado de 1.4), `tasks.md`.
+
+### Evidencia de TDD
+
+| Tarea | Prueba | Capa | Red de seguridad | RED | GREEN | Triangulación | Refactor |
+|---|---|---|---|---|---|---|---|
+| 1.4 | `tests/db/cuenta.test.ts` | Base | 339/339 | Comprobación cubierta por 1.6 | 348/348 con el registro cerrado | Sin el borrado explícito de sesiones también pasa: Auth ya las cierra | No aplica |
+| 1.5 | `tests/scripts/cuenta.test.ts` | Unitaria y proceso | 360/360 | Módulo inexistente | 21/21 | Destinos, argumentos, largos, correos, terminal y tubería | Sin cambios |
+| 1.6 | `tests/db/cuenta.test.ts` | Base | 339/339 | Módulo inexistente; después 2 fallos por registro abierto y mínimo de 6 | 348/348 | Alta, cuenta previa, recuperación, segundo correo, comando completo | Sin cambios |
+| 1.7 | mismas | Unitaria y base | 360/360 y 339/339 | Los de 1.5 y 1.6 | 381/381 y 348/348 | Ídem | Sin cambios |
+| 1.8 | N/A (documentación) | N/A | N/A | N/A | Revisión del texto | Omitida: solo documentación | No aplica |
+
+### Evidencia de la unidad
+
+| Evidencia | Resultado |
+|---|---|
+| Prueba focalizada | `npx vitest run tests/scripts/cuenta.test.ts`: 21/21 |
+| Ejecución real | `cli.ts cuenta` como proceso contra el entorno de pruebas, con la contraseña por la entrada: crea, deja ingresar y no la muestra; con 11 caracteres sale 1 sin crear nada. La escritura oculta en una terminal real no se probó a mano |
+| Datos de desarrollo | 56 productos, 170 variantes, 0 cuentas, 5 migraciones, misma huella del catálogo y de `storage.objects` antes y después; puerto 3000 responde 200. No se reinició su stack |
+| Reversión | `scripts/catalog/cuenta.ts`, sus dos pruebas, las entradas de `cli.ts` y `package.json`, las tres líneas de `config.jsonc` y el apartado del README |
+
+### Verificación
+
+- `npm run lint`: salida 0.
+- `npm run typecheck`: salida 0.
+- `npm test`: 22 archivos, 381/381.
+- `npm run test:db`: 10 archivos, 348/348.
+- `npm run test:e2e`: 156/156.
+- `npm run build`: salida 0.
+
+### Desviaciones y decisiones
+
+- El comando pide la contraseña dos veces (el diseño no lo fijaba).
+- El texto de 1.9 se aclaró: detener e iniciar la base, sin `db:reset`.
+- Un token de acceso ya emitido sigue valiendo en la base hasta una hora después de cambiar la contraseña. Tenerlo en cuenta en U2a.
+- Los pasos del proyecto publicado del README no se comprobaron contra un proyecto alojado.
+- El entorno de pruebas se detuvo al terminar.
+- Líneas: unas 660 (pruebas incluidas; estimadas 300); cubierto por `size:exception`.

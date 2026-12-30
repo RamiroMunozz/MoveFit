@@ -409,6 +409,13 @@ No se construye nada de esto. Se comprobó que el modelo lo admite sin rehacerlo
 - `pruebas:detener` descarta los datos (`stop --project-id MoveFit-pruebas --no-backup`), así cada inicio parte de cero. Si se cambia o quita una migración aplicada, hay que detener antes de iniciar.
 - La CLI recibe `--agent no`: si detecta un agente, escribe sus errores en la salida normal, que se descarta porque contiene las claves. Tampoco hereda variables `SUPABASE_*`.
 
+### Resultado de la comprobación de la cuenta (U1b, 2026-12-30)
+
+- Con `enable_signup: false`, la API de administración sigue creando cuentas, el dueño ingresa y `signUp` responde `signup_disabled`.
+- Cambiar la contraseña con la API de administración ya borra las sesiones; el comando las borra igual, para no depender de la versión de Auth.
+- Sin sesión, Auth rechaza `getUser` y la renovación, pero **un token de acceso ya emitido sigue valiendo en la base hasta vencer** (1 hora). Quitar la fila de `private.administradores` sí corta el acceso de inmediato (D2). Para U2a: `getClaims()` puede verificar el token sin consultar a Auth.
+- `supabase stop` sin `--no-backup` y `start` conservan los datos y aplican el cambio de `config.jsonc` (comprobado en el entorno de pruebas).
+
 ## Riesgos
 
 - **Bloqueo del ingreso:** el servidor hace los ingresos, así que el límite de intentos de Auth ve una sola dirección. Un tercero podría agotarlo y demorar al dueño. Revisar antes de publicar.
