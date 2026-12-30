@@ -2,7 +2,7 @@
 
 **Modo**: TDD estricto (`npm test`, Vitest)
 **Entrega**: commits ordenados en `desarrollo` (stacked-to-main), `exception-ok` para la porción 2a. La porción 1 está confirmada como `5adb652`, `9ce3220` y `de919ef`. El agente no hizo ningún commit.
-**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10 (porción 2b en `2266134`), 4.1 a 4.7 (porción 3 en `74a2eda`), 5.1 a 5.10 (porción 4 en `a82580b`), 6.1 a 6.8 (porción 5a en `62fded1`), 7.1 a 7.8 (porción 5b en `22e982a`), 8.1 a 8.6 (porción 6a en `7a1497e` y `b099052`), 9.1 a 9.10 y la compuerta de 9.11 (porción 6b, sin confirmar). **Pendiente**: el commit del usuario para la porción 6b; `npm ci` y compilación con Docker detenido (1.17, 3.8, 9.11). **Siguiente**: el commit; luego la fase 10 (contenido demo local, sin commit).
+**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10 (porción 2b en `2266134`), 4.1 a 4.7 (porción 3 en `74a2eda`), 5.1 a 5.10 (porción 4 en `a82580b`), 6.1 a 6.8 (porción 5a en `62fded1`), 7.1 a 7.8 (porción 5b en `22e982a`), 8.1 a 8.6 (porción 6a en `7a1497e` y `b099052`), 9.1 a 9.10 y la compuerta de 9.11 (porción 6b en `700d801`), 10.1 a 10.5 (fase 10, sin commit de la demo). **Pendiente**: `npm ci` y compilación con Docker detenido (1.17, 3.8, 9.11); 10.6, la revisión del usuario.
 
 ## V0 (tarea 1.2): aprobada
 
@@ -523,3 +523,25 @@ lint, typecheck, `npm test` 293/293, `test:db` 265/265, `test:e2e` 108/108 y com
 ### Tamaño
 
 1.060 líneas propias cambiadas (estimación: 330), sin contar estos artefactos: 340 agregadas y 50 eliminadas en archivos existentes, y 670 en archivos nuevos; las pruebas son la mayoría. `size:exception` aceptada (una función completa).
+
+## Fase 10: contenido demo local (tareas 10.1 a 10.5)
+
+Sin código: no se modificaron la aplicación, las pruebas ni el README, así que el ciclo TDD no aplica. Los datos reales quedan solo en `demo/` (ignorado por git), en la base de datos y el Storage locales y en las cachés ignoradas.
+
+| Tarea | Observado |
+|-------|-----------|
+| 10.1 | El archivo de origen está en `demo/` |
+| 10.2 | `git status` no lista nada de `demo/`; `git check-ignore` confirma la regla. El contenido entró en el formato actual sin cambiarlo |
+| 10.3 | Fotos extraídas con calidad suficiente: 87 para 56 de 56 productos |
+| 10.4 | 56 productos y 123 variantes. Los precios del archivo cuadran con los del origen (una agrupación de entradas iguales en una opción). Nombres, opciones y descripciones revisados a mano; las dudas se entregaron al usuario |
+| 10.5 | `npm run demo:load -- demo/catalogo.json`: salida 0 |
+
+### Work Unit Evidence
+
+| Evidencia | Valor |
+|-----------|-------|
+| Prueba enfocada | `npm run demo:load` valida el archivo completo antes de escribir: salida 0. No se ejecutaron `test:db` ni `test:e2e`, que eliminan o exigen quitar la demo |
+| Arnés de ejecución | `npm run build` salida 0 y aplicación compilada en el puerto 3200: listado, categorías, subcategorías y 10 productos a 360 y 1280 px con aviso, sin imágenes rotas ni desplazamiento horizontal; las 56 páginas de producto responden 200 con el aviso. El inicio no muestra aviso (está fuera del layout del catálogo). El servidor propio se detuvo |
+| Límite de reversión | `npm run demo:remove` y `npm run db:seed`; los archivos de `demo/` se conservan |
+
+La demo quedó cargada. Antes de ejecutar pruebas: `demo:remove`, pruebas, `demo:load -- demo/catalogo.json`.

@@ -216,11 +216,11 @@ Cada unidad es un commit en `desarrollo`. La reversión es por revert, primero e
 
 Todo lo de aquí queda en `demo/`, ignorado por git. Nada de ello pasa a archivos versionados ni a entradas de memoria.
 
-- [ ] 10.1 **[USER]** Proporcionar el catálogo público del cliente como un archivo local en `demo/`.
-- [ ] 10.2 Confirmar que `git status` no enumera nada bajo `demo/`. Transcribir el catálogo a `demo/catalogo.json`: solo lo que indica el origen, sin inventar talles ni colores, stock provisorio y descripciones sin afirmaciones de salud o rendimiento.
-- [ ] 10.3 Extraer las fotos a `demo/imagenes/` si su calidad lo permite; si no, omitir las imágenes y avisar al usuario.
-- [ ] 10.4 Comparar manualmente nombres, precios y opciones con el origen y revisar cada descripción; enumerar las dudas para el usuario.
-- [ ] 10.5 Ejecutar `npm run demo:load`, recargar el sitio, confirmar el aviso de demostración y revisar páginas al azar. Para ejecutar pruebas después: `demo:remove`, pruebas, `demo:load`.
+- [x] 10.1 **[USER]** Proporcionar el catálogo público del cliente como un archivo local en `demo/`.
+- [x] 10.2 Confirmar que `git status` no enumera nada bajo `demo/`. Transcribir el catálogo a `demo/catalogo.json`: solo lo que indica el origen, sin inventar talles ni colores, stock provisorio y descripciones sin afirmaciones de salud o rendimiento.
+- [x] 10.3 Extraer las fotos a `demo/imagenes/` si su calidad lo permite; si no, omitir las imágenes y avisar al usuario.
+- [x] 10.4 Comparar manualmente nombres, precios y opciones con el origen y revisar cada descripción; enumerar las dudas para el usuario.
+- [x] 10.5 Ejecutar `npm run demo:load`, recargar el sitio, confirmar el aviso de demostración y revisar páginas al azar. Para ejecutar pruebas después: `demo:remove`, pruebas, `demo:load`.
 - [ ] 10.6 **[USER]** Revisar la demo cargada antes de tomar capturas o videos; sin publicación.
 
 ## Cobertura de escenarios
