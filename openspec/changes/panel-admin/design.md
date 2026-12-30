@@ -416,6 +416,12 @@ No se construye nada de esto. Se comprobó que el modelo lo admite sin rehacerlo
 - Sin sesión, Auth rechaza `getUser` y la renovación, pero **un token de acceso ya emitido sigue valiendo en la base hasta vencer** (1 hora). Quitar la fila de `private.administradores` sí corta el acceso de inmediato (D2). Para U2a: `getClaims()` puede verificar el token sin consultar a Auth.
 - `supabase stop` sin `--no-backup` y `start` conservan los datos y aplican el cambio de `config.jsonc` (comprobado en el entorno de pruebas).
 
+### Resultado del corte U2a (2026-12-30)
+
+- `@supabase/ssr` 0.12.7 (pide `supabase-js` ^2.114.0). `setAll` recibe las cookies y, además, los encabezados `Cache-Control`, `Expires` y `Pragma`, solo en la primera escritura de cada cliente; hace falta un cliente por solicitud.
+- La librería las deja con `httpOnly: false` y sin `secure`, así que el adaptador fuerza esos atributos.
+- En `proxy`, el `Cache-Control` propio prevalece en las redirecciones; las páginas todavía no existen, así que U2b tiene que comprobarlo en una página real.
+
 ## Riesgos
 
 - **Bloqueo del ingreso:** el servidor hace los ingresos, así que el límite de intentos de Auth ve una sola dirección. Un tercero podría agotarlo y demorar al dueño. Revisar antes de publicar.

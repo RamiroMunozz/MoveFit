@@ -1,5 +1,4 @@
-// El único módulo que elige la fuente del catálogo y de sus imágenes. Las pruebas no deben
-// importarlo: "server-only" lo resuelve Next.js, no está instalado.
+// El único módulo que elige la fuente del catálogo y de sus imágenes.
 import "server-only";
 import { connection } from "next/server";
 import { crearAlmacenImagenes } from "@/adapters/supabase/almacen-imagenes";

@@ -9,10 +9,11 @@ Modo: TDD estricto. Entrega: `exception-ok` (`size:exception`), commits directos
 | U0a | 0.3, 0.4, 0.5, 0.6 | Completa; commit `a314fbb` |
 | U0b | 0.8, 0.9, 0.10, 0.11, 0.12 | Completa; commit `72b1022` |
 | U1a | 1.1, 1.2 | Completa; commit `52728f2`, migración aplicada en desarrollo |
-| U1b | 1.4, 1.5, 1.6, 1.7, 1.8 | Completa; faltan el reinicio de la base, la cuenta y el commit del usuario (1.9) |
-| U2a en adelante | 2.1 – 9.5 | Pendiente |
+| U1b | 1.4, 1.5, 1.6, 1.7, 1.8 | Completa; commit `8ab2377`, cuenta del dueño local creada |
+| U2a | 2.1, 2.2, 2.3, 2.4 | Completa; falta el commit del usuario (2.5) |
+| U2b en adelante | 2.6 – 9.5 | Pendiente |
 
-Tareas de [USER]: 0.1 hecha; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho), 1.3 (commit `52728f2` ya hecho) y 1.9 sin marcar.
+Tareas de [USER]: 0.1 hecha; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho), 1.3 (commit `52728f2` ya hecho), 1.9 (commit `8ab2377` ya hecho) y 2.5 sin marcar.
 
 ## U0a: generación del entorno
 
@@ -200,3 +201,49 @@ Las pruebas de base de datos nuevas no tienen RED observado: antes de ejecutar a
 - Los pasos del proyecto publicado del README no se comprobaron contra un proyecto alojado.
 - El entorno de pruebas se detuvo al terminar.
 - Líneas: unas 660 (pruebas incluidas; estimadas 300); cubierto por `size:exception`.
+
+## U2a: sesión y barrera
+
+### Archivos
+
+- Nuevos: `src/adapters/supabase/sesion.ts`, `src/composition/panel.ts`, `src/composition/rutas-panel.ts`, `src/proxy.ts`, `tests/app/{proxy,abrir-panel}.test.ts`, `tests/app/sesion-falsa.ts`, `tests/db/sesion.test.ts`.
+- `src/adapters/supabase/client.ts` (`fetchConLimite`), `src/composition/catalog.ts` (comentario), `vitest.config.mts` y `vitest.db.config.mts` (alias de `server-only`), `package.json` y `package-lock.json` (`@supabase/ssr` 0.12.7; `zod` pasa a `dependencies`), `design.md`, `tasks.md`.
+
+### Evidencia de TDD
+
+| Tarea | Prueba | Capa | Red de seguridad | RED | GREEN | Triangulación | Refactor |
+|---|---|---|---|---|---|---|---|
+| 2.1 | N/A (dependencias) | N/A | 381/381 | N/A | La usan 2.2 y 2.3 | Omitida: solo dependencias | No aplica |
+| 2.2 | `tests/app/proxy.test.ts` | Unitaria | N/A (nuevo) | Módulo inexistente | 15/15 | Matcher, GET, HEAD, ingreso, POST, sesión vigente y vencida, HTTP y HTTPS | Sin cambios |
+| 2.3 | `tests/app/abrir-panel.test.ts` | Unitaria | N/A (nuevo) | Módulo inexistente | 11/11 | Sin sesión, otra cuenta, dueño retirado, cookie ilegible, base sin respuesta, atributos | Sin cambios |
+| 2.4 | las dos anteriores y `tests/db/sesion.test.ts` | Unitaria y base | 381/381 y 348/348 | Los de 2.2 y 2.3 | 407/407 y 352/352 | Ídem | `fetchConLimite` compartido |
+
+`tests/db/sesion.test.ts` (4 casos) se escribió después de GREEN, como comprobación contra el entorno real; no tiene RED observado.
+
+### Evidencia de la unidad
+
+| Evidencia | Resultado |
+|---|---|
+| Prueba focalizada | `npx vitest run tests/app/proxy.test.ts tests/app/abrir-panel.test.ts`: 26/26 |
+| Ejecución real | `abrirPanel` con cuentas reales del entorno de pruebas (4/4). `next start` en el puerto 3100: GET `/panel` y `/panel/productos` sin sesión dan 307 a `/panel/ingresar` con `private, no-store`; el POST no se redirige. El servidor de desarrollo del puerto 3000 tomó el proxy sin reiniciar |
+| Datos de desarrollo | 56 productos, 170 variantes, 1 cuenta, 5 migraciones y las mismas huellas de productos, variantes, cuentas y `storage.objects` antes y después |
+| Reversión | `src/proxy.ts`, `src/composition/{panel,rutas-panel}.ts`, `src/adapters/supabase/sesion.ts`, sus pruebas, el alias de Vitest y las dos líneas de `package.json` |
+
+### Verificación
+
+- `npm run lint`: salida 0.
+- `npm run typecheck`: salida 0.
+- `npm test`: 24 archivos, 407/407.
+- `npm run test:db`: 11 archivos, 352/352.
+- `npm run test:e2e`: 156/156.
+- `npm run build`: salida 0; lista `Proxy (Middleware)`.
+
+### Desviaciones y decisiones
+
+- `abrirPanel()` devuelve por ahora solo `{ usuarioId }`: no hay repositorios hasta U3b, que los suma a `Panel`.
+- El proxy redirige también un HEAD sin sesión.
+- `server-only` no está instalado: las pruebas usan el módulo vacío que trae Next.js.
+- `getClaims()` puede verificar el token sin consultar a Auth: tras cambiar la contraseña, un token ya emitido sigue abriendo el panel hasta 1 hora. Quitar la fila de administrador lo corta en la siguiente operación.
+- `/panel/ingresar` da 404 hasta U2b.
+- El entorno de pruebas se detuvo al terminar.
+- Líneas: unas 780 (pruebas incluidas, sin `package-lock.json`; estimadas 350); cubierto por `size:exception`.

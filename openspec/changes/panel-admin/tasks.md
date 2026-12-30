@@ -137,10 +137,10 @@ Referencia visual aprobada por el usuario el 2026-12-30: `demo/diseno/maqueta-pa
 
 ### U2a: sesión y barrera (AP1, AP2, CP7)
 
-- [ ] 2.1 Instalar una versión de `@supabase/ssr` compatible en `package.json`; comprobar `getAll`, `setAll` y encabezados. Pasar `zod` a `dependencies`.
-- [ ] 2.2 RED `tests/app/proxy.test.ts`: matcher, GET sin sesión redirigido, POST sin redirigir, `private, no-store`.
-- [ ] 2.3 RED `tests/app/abrir-panel.test.ts` (amenaza de rutas): sin sesión, otra cuenta y dueño retirado no obtienen repositorios; cookies `httpOnly`, `lax`, `secure` en HTTPS.
-- [ ] 2.4 GREEN `src/adapters/supabase/sesion.ts`, `src/composition/panel.ts`, `src/proxy.ts`. REFACTOR.
+- [x] 2.1 Instalar una versión de `@supabase/ssr` compatible en `package.json`; comprobar `getAll`, `setAll` y encabezados. Pasar `zod` a `dependencies`.
+- [x] 2.2 RED `tests/app/proxy.test.ts`: matcher, GET sin sesión redirigido, POST sin redirigir, `private, no-store`.
+- [x] 2.3 RED `tests/app/abrir-panel.test.ts` (amenaza de rutas): sin sesión, otra cuenta y dueño retirado no obtienen repositorios; cookies `httpOnly`, `lax`, `secure` en HTTPS.
+- [x] 2.4 GREEN `src/adapters/supabase/sesion.ts`, `src/composition/panel.ts`, `src/proxy.ts`. REFACTOR.
 - [ ] 2.5 **[USER]** Commit `feat(panel): verificar la sesión del dueño`.
 
 ### U2b: pantallas de acceso (AP1, AP2, GC11)
