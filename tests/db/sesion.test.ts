@@ -93,7 +93,10 @@ describe("abrirPanel con cuentas reales", () => {
   it("entrega el panel al dueño a partir de sus cookies", async () => {
     await ingresar(dueno.correo);
 
-    await expect(abrirPanel()).resolves.toEqual({ usuarioId: dueno.id });
+    await expect(abrirPanel()).resolves.toEqual({
+      usuarioId: dueno.id,
+      correo: dueno.correo,
+    });
   });
 
   it("rechaza a un visitante sin sesión", async () => {

@@ -3,8 +3,9 @@
 Aplicación web de MoveFit, una tienda de suplementos, indumentaria deportiva y
 accesorios deportivos. Sirve un catálogo público en español con datos de muestra
 ficticios, o con una [demo local](#demo-local) que no se versiona. Todavía no hay
-carrito, pedidos ni panel de administración. Las páginas leen el catálogo de una
-base de datos local en cada solicitud.
+carrito ni pedidos. El [panel de administración](#panel-de-administración) por
+ahora solo permite ingresar y salir. Las páginas leen el catálogo de una base de
+datos local en cada solicitud.
 
 ## Requisitos previos
 
@@ -67,6 +68,13 @@ error. Antes de las pruebas deja el catálogo ficticio y al terminar lo restaura
 también si alguna falla. Ejecutar `npx vitest run --config vitest.db.config.mts`
 o `npx playwright test` directamente se niega, porque faltan las variables del
 entorno de pruebas.
+
+## Panel de administración
+
+El panel está en `/panel` y solo entra la [cuenta del dueño](#cuenta-del-dueño),
+con su correo y contraseña en `/panel/ingresar`. **Salir** cierra la sesión en ese
+dispositivo. Las secciones marcadas como **Pronto** todavía no existen. Sus páginas
+no se guardan en cachés ni se ofrecen a los buscadores.
 
 ## Base de datos local
 

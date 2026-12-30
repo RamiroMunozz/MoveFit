@@ -70,7 +70,7 @@ export function createSesionClient(
  */
 export async function verificarDueno(
   client: SupabaseClient,
-): Promise<{ usuarioId: string } | null> {
+): Promise<{ usuarioId: string; correo: string } | null> {
   const { data: verificada } = await client.auth.getClaims();
   if (!verificada) return null;
 
@@ -80,5 +80,7 @@ export async function verificarDueno(
       cause: error,
     });
   }
-  return data === true ? { usuarioId: verificada.claims.sub } : null;
+  if (data !== true) return null;
+  const { sub, email } = verificada.claims;
+  return { usuarioId: sub, correo: email ?? "" };
 }

@@ -10,10 +10,11 @@ Modo: TDD estricto. Entrega: `exception-ok` (`size:exception`), commits directos
 | U0b | 0.8, 0.9, 0.10, 0.11, 0.12 | Completa; commit `72b1022` |
 | U1a | 1.1, 1.2 | Completa; commit `52728f2`, migración aplicada en desarrollo |
 | U1b | 1.4, 1.5, 1.6, 1.7, 1.8 | Completa; commit `8ab2377`, cuenta del dueño local creada |
-| U2a | 2.1, 2.2, 2.3, 2.4 | Completa; falta el commit del usuario (2.5) |
-| U2b en adelante | 2.6 – 9.5 | Pendiente |
+| U2a | 2.1, 2.2, 2.3, 2.4 | Completa; commit `04a6c64` |
+| U2b | 2.6, 2.7, 2.8 | Completa; falta el commit del usuario (2.9) |
+| U3a en adelante | 3.1 – 9.5 | Pendiente |
 
-Tareas de [USER]: 0.1 hecha; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho), 1.3 (commit `52728f2` ya hecho), 1.9 (commit `8ab2377` ya hecho) y 2.5 sin marcar.
+Tareas de [USER]: 0.1 hecha; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho), 1.3 (commit `52728f2` ya hecho), 1.9 (commit `8ab2377` ya hecho), 2.5 (commit `04a6c64` ya hecho) y 2.9 sin marcar.
 
 ## U0a: generación del entorno
 
@@ -247,3 +248,49 @@ Las pruebas de base de datos nuevas no tienen RED observado: antes de ejecutar a
 - `/panel/ingresar` da 404 hasta U2b.
 - El entorno de pruebas se detuvo al terminar.
 - Líneas: unas 780 (pruebas incluidas, sin `package-lock.json`; estimadas 350); cubierto por `size:exception`.
+
+## U2b: ingreso, salida y marco del panel
+
+Referencia visual: `demo/diseno/maqueta-panel-pro.html`.
+
+### Archivos
+
+- Nuevos: `src/app/panel/layout.tsx`, `src/app/panel/(marco)/{layout,page}.tsx`, `src/app/panel/ingresar/{page.tsx,formulario.tsx,acciones.ts}`, `src/app/panel/_components/{navegacion.tsx,secciones.ts,icono.tsx}`, `tests/app/ingreso.test.ts`, `tests/e2e/panel-acceso.spec.ts`.
+- `src/composition/panel.ts` (`ingresarAlPanel`, `salirDelPanel`, `correo` en `Panel`), `src/adapters/supabase/sesion.ts` (`correo`), `src/app/globals.css`, `tests/app/{abrir-panel.test,sesion-falsa}.ts`, `tests/db/sesion.test.ts`, `README.md`, `tasks.md`.
+
+### Evidencia de TDD
+
+| Tarea | Prueba | Capa | Red de seguridad | RED | GREEN | Triangulación | Refactor |
+|---|---|---|---|---|---|---|---|
+| 2.6 | `tests/e2e/panel-acceso.spec.ts` | Extremo a extremo | N/A (nuevo) | 7 de 8 fallaron sin las pantallas; la de `noindex` pasaba por el 404 de Next.js y se endureció | 164/164 | Tres rechazos, recarga, salida, 360 y 1280 px | Aserciones de renglón único y del pie |
+| 2.7 | `tests/app/ingreso.test.ts` y el anterior | Unitaria y extremo a extremo | 11/11 (`abrir-panel`) | Módulo inexistente; 2 fallos por `correo` | 419/419 | Clave, correo, cuenta ajena, envío vacío, 429, 500, salida sin servicio | `cerrarSesion` compartida |
+| 2.8 | `tests/e2e/panel-acceso.spec.ts` | Extremo a extremo | N/A (nuevo) | El de 2.6; después 2 fallos por renglones partidos y correo cortado | 164/164 | Menú, Escape, enlace, salida, barra lateral | Sin cambios |
+
+### Evidencia de la unidad
+
+| Evidencia | Resultado |
+|---|---|
+| Prueba focalizada | `npx vitest run tests/app`: con `ingreso.test.ts`, dentro de `npm test` 419/419 |
+| Ejecución real | Compilación de producción en 3100 contra el entorno de pruebas: ingresar, recargar y salir a 360 y 1280 px; `/panel` responde `Cache-Control: private, no-store` |
+| Datos de desarrollo | Mismas huellas de productos, variantes, dueño y archivos. La de cuentas cambió por un ingreso hecho fuera de esta ejecución (20:40 UTC, servidor de desarrollo); las pruebas solo usan el entorno de pruebas |
+| Reversión | `src/app/panel/`, las dos funciones de `composition/panel.ts`, el bloque del panel en `globals.css`, sus pruebas y el apartado del README |
+
+### Verificación
+
+- `npm run lint`: salida 0.
+- `npm run typecheck`: salida 0.
+- `npm test`: 25 archivos, 419/419.
+- `npm run test:db`: 11 archivos, 352/352.
+- `npm run test:e2e`: 164/164.
+- `npm run build`: salida 0.
+
+### Desviaciones y decisiones
+
+- El marco está en `src/app/panel/(marco)/layout.tsx` y no en `panel/layout.tsx`, para que el ingreso no lo tenga. `panel/layout.tsx` solo declara `noindex` y los colores.
+- `/panel` muestra un saludo y lo que viene, sin cifras; U3c lo cambia por la redirección a productos.
+- Las secciones sin pantalla figuran como "Pronto" y no se pueden abrir. Cada corte agrega `ruta` en `secciones.ts`; la barra inferior tiene "Productos" y "Vender" fijos como deshabilitados y hay que convertirlos en enlaces.
+- El pie de la barra muestra el nombre del correo; el correo entero queda en `title`. No hay nombre de persona guardado.
+- `salir` no exige ser el dueño: solo cierra la sesión de quien la pide. Si el servicio no responde, borra igual las cookies.
+- `responsive.spec.ts` "se cierra al salir de él con el teclado" (menú de la tienda, sin cambios) falló una vez y pasó en las demás ejecuciones.
+- El entorno de pruebas se detuvo al terminar.
+- Líneas: unas 1.090 (pruebas incluidas; estimadas 420); cubierto por `size:exception`.

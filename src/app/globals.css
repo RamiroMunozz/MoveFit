@@ -13,6 +13,11 @@
   /* Rojo más oscuro para texto sobre gris claro. */
   --color-accent-strong: #c4141b;
   --color-accent-ink: #ffffff;
+  /* Solo del panel: borde de controles, sección actual y errores. */
+  --color-field: #d5d5da;
+  --color-selected: #f0f0f2;
+  --color-danger: #b4121a;
+  --color-danger-surface: #fce9ea;
 }
 
 @theme inline {
@@ -59,7 +64,59 @@
   letter-spacing: -0.01em;
 }
 
+/* El panel usa la misma fuente y el mismo rojo, con grises más fríos y sin los
+   títulos inclinados de la tienda. */
+.panel {
+  --color-ink: #18181a;
+  --color-ink-muted: #66666c;
+  --color-line: #e6e6e9;
+  --color-surface-muted: #f7f7f8;
+  font-variant-numeric: tabular-nums;
+}
+
 @layer components {
+  /* La barra lateral del panel: en pantallas angostas, un menú sobre la barra
+     inferior. */
+  .panel-lateral {
+    inset: 0 0 3.8125rem;
+    width: 100%;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    padding: 1rem 0.75rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+
+  .panel-lateral:popover-open {
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (width < 64rem) {
+    html:has(.panel-lateral:popover-open) {
+      overflow: hidden;
+    }
+  }
+
+  /* Desde "lg" está siempre a la vista. */
+  @media (width >= 64rem) {
+    .panel-lateral {
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      inset: auto;
+      top: 0;
+      width: auto;
+      height: 100dvh;
+      border-right: 1px solid var(--color-line);
+    }
+  }
+
   /* El corte inclinado del logo. Con foco no se recorta, para ver el contorno. */
   .boton {
     @apply inline-flex min-h-12 items-center justify-center bg-accent pr-8 pl-6 font-semibold text-accent-ink;

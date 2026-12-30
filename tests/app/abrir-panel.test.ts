@@ -3,6 +3,7 @@ import { createSesionClient } from "@/adapters/supabase/sesion";
 import { abrirPanel } from "@/composition/panel";
 import {
   CONFIG,
+  CORREO,
   servicioFalso,
   USUARIO,
   type ServicioFalso,
@@ -87,7 +88,10 @@ describe("abrirPanel", () => {
   it("entrega el panel al dueño", async () => {
     await ingresar();
 
-    await expect(abrirPanel()).resolves.toEqual({ usuarioId: USUARIO });
+    await expect(abrirPanel()).resolves.toEqual({
+      usuarioId: USUARIO,
+      correo: CORREO,
+    });
   });
 
   it("manda al ingreso a quien no tiene sesión, sin consultar nada", async () => {
@@ -180,7 +184,10 @@ describe("las cookies de la sesión", () => {
     await ingresar();
     next.soloLectura = true;
 
-    await expect(abrirPanel()).resolves.toEqual({ usuarioId: USUARIO });
+    await expect(abrirPanel()).resolves.toEqual({
+      usuarioId: USUARIO,
+      correo: CORREO,
+    });
     expect(servicio.pedidos).toContain(
       "/auth/v1/token?grant_type=refresh_token",
     );

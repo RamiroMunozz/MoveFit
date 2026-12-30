@@ -145,9 +145,9 @@ Referencia visual aprobada por el usuario el 2026-12-30: `demo/diseno/maqueta-pa
 
 ### U2b: pantallas de acceso (AP1, AP2, GC11)
 
-- [ ] 2.6 RED `tests/e2e/panel-acceso.spec.ts`: mismo mensaje para clave errónea, correo inexistente y otra cuenta; recarga; salida; menú a 360 px, barra lateral desde `lg`, sin desplazamiento horizontal.
-- [ ] 2.7 GREEN pantalla y acciones de ingreso y salida en `src/app/panel/ingresar/`.
-- [ ] 2.8 GREEN marco del panel en `src/app/panel/layout.tsx`: menú de teléfono, barra lateral, lista de secciones, `noindex`, controles de 44 px. REFACTOR.
+- [x] 2.6 RED `tests/e2e/panel-acceso.spec.ts`: mismo mensaje para clave errónea, correo inexistente y otra cuenta; recarga; salida; menú a 360 px, barra lateral desde `lg`, sin desplazamiento horizontal.
+- [x] 2.7 GREEN pantalla y acciones de ingreso y salida en `src/app/panel/ingresar/`.
+- [x] 2.8 GREEN marco del panel en `src/app/panel/layout.tsx`: menú de teléfono, barra lateral, lista de secciones, `noindex`, controles de 44 px. REFACTOR.
 - [ ] 2.9 **[USER]** Commit `feat(panel): ingresar y salir del panel`.
 
 ## Fase 3: productos sin opciones
