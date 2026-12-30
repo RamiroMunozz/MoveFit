@@ -18,3 +18,11 @@ export interface CatalogRepository {
   /** Null para un producto desconocido u oculto, sin indicar cuál. */
   getProductBySlug(slug: string): Promise<Product | null>;
 }
+
+/** Lectura de las imágenes que los visitantes pueden ver. */
+export interface AlmacenImagenes {
+  /** Null cuando la imagen no está almacenada o no es visible. */
+  leer(
+    ruta: string,
+  ): Promise<{ contenido: Blob; tipoContenido: string } | null>;
+}

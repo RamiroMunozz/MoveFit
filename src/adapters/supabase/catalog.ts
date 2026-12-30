@@ -15,6 +15,11 @@ interface VariantRow {
   in_stock: boolean;
 }
 
+interface ImagenRow {
+  ruta: string;
+  texto_alternativo: string | null;
+}
+
 interface ProductRow {
   slug: string;
   name: string;
@@ -23,6 +28,7 @@ interface ProductRow {
   category: Category;
   subcategoria: Category | null;
   marca: { nombre: string } | null;
+  imagenes: ImagenRow[];
   variants: VariantRow[];
 }
 
@@ -43,6 +49,7 @@ function productColumns(porSubcategoria: boolean): string {
     "category:categories!products_categoria_principal!inner(slug, name), " +
     `subcategoria:categories!products_subcategoria${inner}(slug, name), ` +
     "marca:marcas(nombre), " +
+    "imagenes:imagenes_producto(ruta, texto_alternativo), " +
     "variants(id, option_values, price_centavos, in_stock)"
   );
 }
@@ -81,6 +88,10 @@ function toProduct(row: ProductRow): Product {
     subcategoria: row.subcategoria,
     marca: row.marca?.nombre ?? null,
     optionNames: row.option_names as unknown as OptionValues,
+    imagenes: row.imagenes.map((imagen) => ({
+      ruta: imagen.ruta,
+      textoAlternativo: imagen.texto_alternativo,
+    })),
     variants: row.variants.map((variant) => ({
       id: variant.id,
       optionValues: variant.option_values as unknown as OptionValues,
@@ -108,6 +119,7 @@ export function createSupabaseCatalog(
   { onInvalidProduct = logInvalidProduct }: SupabaseCatalogOptions = {},
 ): CatalogRepository {
   const variantOrder = { referencedTable: "variants" };
+  const imagenOrder = { referencedTable: "imagenes" };
   // La seguridad por filas ya oculta todo lo que los visitantes no deben ver.
   const products = (porSubcategoria = false) =>
     client
@@ -116,7 +128,9 @@ export function createSupabaseCatalog(
       .order("position")
       .order("id")
       .order("position", variantOrder)
-      .order("id", variantOrder);
+      .order("id", variantOrder)
+      .order("posicion", imagenOrder)
+      .order("id", imagenOrder);
 
   return {
     async listCategories() {

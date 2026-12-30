@@ -36,6 +36,7 @@ export const sampleCatalog: CatalogSeed = {
       categorySlug: "suplementos",
       slugSubcategoria: null,
       marca: "Velquira",
+      imagenes: [],
       status: "published",
       optionNames: ["Sabor", "Peso"],
       variants: [
@@ -53,6 +54,7 @@ export const sampleCatalog: CatalogSeed = {
       categorySlug: "suplementos",
       slugSubcategoria: null,
       marca: "Velquira",
+      imagenes: [],
       status: "published",
       optionNames: ["Sabor"],
       variants: [
@@ -68,6 +70,7 @@ export const sampleCatalog: CatalogSeed = {
       categorySlug: "indumentaria",
       slugSubcategoria: null,
       marca: "Zolvenda",
+      imagenes: [],
       status: "published",
       optionNames: ["Talle", "Color"],
       variants: [
@@ -86,6 +89,7 @@ export const sampleCatalog: CatalogSeed = {
       categorySlug: "indumentaria",
       slugSubcategoria: "mujer",
       marca: "Zolvenda",
+      imagenes: [],
       status: "published",
       optionNames: ["Talle"],
       variants: [
@@ -101,6 +105,7 @@ export const sampleCatalog: CatalogSeed = {
       categorySlug: "accesorios",
       slugSubcategoria: null,
       marca: null,
+      imagenes: [],
       status: "published",
       optionNames: [],
       variants: [variant("5a000000-0000-4000-8000-000000000013", [], 800000, 12)],
@@ -113,6 +118,7 @@ export const sampleCatalog: CatalogSeed = {
       categorySlug: "accesorios",
       slugSubcategoria: null,
       marca: null,
+      imagenes: [],
       status: "published",
       optionNames: ["Largo"],
       variants: [
@@ -128,6 +134,7 @@ export const sampleCatalog: CatalogSeed = {
       categorySlug: "accesorios",
       slugSubcategoria: null,
       marca: null,
+      imagenes: [],
       status: "draft",
       optionNames: [],
       variants: [variant("5a000000-0000-4000-8000-000000000016", [], 2500000, 4)],

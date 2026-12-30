@@ -26,6 +26,10 @@ function row(slug: string, price = 250000) {
       name: string;
     } | null,
     marca: { nombre: "Fixture brand" } as { nombre: string } | null,
+    imagenes: [
+      { ruta: "sample/b.webp", texto_alternativo: "Front view" as string | null },
+      { ruta: "sample/a.png", texto_alternativo: null },
+    ],
     variants: [
       { id: `${slug}-s`, option_values: ["S"], price_centavos: price, in_stock: true },
       { id: `${slug}-m`, option_values: ["M"], price_centavos: 100, in_stock: false },
@@ -45,6 +49,10 @@ describe("mapeo de filas", () => {
       marca: "Fixture brand",
       subcategoria: { slug: "running", name: "Running" },
       optionNames: ["Size"],
+      imagenes: [
+        { ruta: "sample/b.webp", textoAlternativo: "Front view" },
+        { ruta: "sample/a.png", textoAlternativo: null },
+      ],
       variants: [
         { id: "tee-s", optionValues: ["S"], price: 250000, availability: "available" },
         { id: "tee-m", optionValues: ["M"], price: 100, availability: "out-of-stock" },

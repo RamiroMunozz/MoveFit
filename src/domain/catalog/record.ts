@@ -2,6 +2,7 @@
 import {
   createProduct,
   type CategoriaPrincipal,
+  type ImagenProducto,
   type OptionValues,
   type Product,
 } from "./product";
@@ -27,6 +28,8 @@ export interface ProductRecord {
   readonly marca: string | null;
   readonly status: ProductStatus;
   readonly optionNames: OptionValues;
+  /** En orden de visualización. */
+  readonly imagenes: readonly ImagenProducto[];
   readonly variants: readonly VariantRecord[];
 }
 
@@ -71,6 +74,7 @@ export function publishProduct(
     subcategoria,
     marca: record.marca,
     optionNames: record.optionNames,
+    imagenes: record.imagenes,
     variants: active.map((variant) => ({
       id: variant.id,
       optionValues: variant.optionValues,

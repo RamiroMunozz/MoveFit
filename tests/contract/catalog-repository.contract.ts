@@ -19,6 +19,7 @@ function record(
     categorySlug,
     slugSubcategoria: null,
     marca: null,
+    imagenes: [],
     status: "published",
     optionNames: [],
     variants: [
@@ -73,6 +74,14 @@ const seed: CatalogSeed = {
       ...record("trail", "shoes", "00000000-0000-4000-8000-000000000001"),
       slugSubcategoria: "running",
       marca: "Fixture brand A",
+      // El orden de las imágenes difiere a propósito del de sus rutas.
+      imagenes: [
+        {
+          ruta: `sample/${"b".repeat(64)}.webp`,
+          textoAlternativo: "Fixture front view",
+        },
+        { ruta: `sample/${"a".repeat(64)}.png`, textoAlternativo: null },
+      ],
     },
     {
       ...record("duffel", "bags", "00000000-0000-4000-8000-000000000002"),
@@ -243,6 +252,22 @@ export function describeCatalogRepository(
       expect((await catalog.getProductBySlug("duffel"))?.marca).toBeNull();
     });
 
+    it("devuelve las imágenes de cada producto en su orden", async () => {
+      const expected = seed.products[0]!.imagenes;
+      const products = await catalog.listProducts();
+
+      expect(products.map((p) => [p.slug, p.imagenes])).toEqual([
+        ["trail", expected],
+        ["duffel", []],
+        ["court", []],
+        ["tote", []],
+        ["tee", []],
+      ]);
+      expect((await catalog.getProductBySlug("trail"))?.imagenes).toEqual(
+        expected,
+      );
+    });
+
     it.each([
       ["un producto en borrador", "draft"],
       ["un producto archivado", "archived"],
@@ -320,6 +345,7 @@ export function describeCatalogRepository(
         expect(keys(product)).toEqual([
           "category",
           "description",
+          "imagenes",
           "marca",
           "name",
           "optionNames",
@@ -328,6 +354,9 @@ export function describeCatalogRepository(
           "variants",
         ]);
         expect(keys(product.category)).toEqual(["name", "slug"]);
+        for (const imagen of product.imagenes) {
+          expect(keys(imagen)).toEqual(["ruta", "textoAlternativo"]);
+        }
         if (product.subcategoria) {
           expect(keys(product.subcategoria)).toEqual(["name", "slug"]);
         }

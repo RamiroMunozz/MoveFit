@@ -427,6 +427,81 @@ describe("subcategorías", () => {
   });
 });
 
+describe("registros de imagen", () => {
+  const images = { published: "", draft: "", archived: "", allInactive: "" };
+  const HIDDEN = ["draft", "archived", "allInactive"] as const;
+  const ruta = (digit: number) => `sample/${String(digit).repeat(64)}.png`;
+
+  beforeAll(async () => {
+    const keys = Object.keys(images) as (keyof typeof images)[];
+    for (const [digit, key] of keys.entries()) {
+      const [row] = await sql`
+        insert into public.imagenes_producto
+          (producto_id, ruta, texto_alternativo, posicion)
+        values (${ids[key]}, ${ruta(digit)}, 'Test fixture view', 2)
+        returning id`;
+      images[key] = row!.id as string;
+    }
+  });
+
+  const storedImage = async (id: string) => [
+    ...(await sql`select * from public.imagenes_producto where id = ${id}`),
+  ];
+
+  it("permite leer las imágenes de un producto visible", async () => {
+    const { data, error } = await visitor
+      .from("imagenes_producto")
+      .select("id, producto_id, ruta, texto_alternativo, posicion")
+      .eq("producto_id", ids.published);
+
+    expect(error).toBeNull();
+    expect(data).toEqual([
+      {
+        id: images.published,
+        producto_id: ids.published,
+        ruta: ruta(0),
+        texto_alternativo: "Test fixture view",
+        posicion: 2,
+      },
+    ]);
+  });
+
+  it.each(HIDDEN)("oculta la imagen del producto %s", async (key) => {
+    expect(await storedImage(images[key])).toHaveLength(1);
+
+    const answer = await visitor
+      .from("imagenes_producto")
+      .select("id")
+      .eq("id", images[key]);
+
+    expect(answer).toMatchObject({ error: null, data: [] });
+  });
+
+  it("no puede insertar, actualizar ni borrar registros", async () => {
+    const all = async () => [
+      ...(await sql`select * from public.imagenes_producto order by id`),
+    ];
+    const before = await all();
+
+    const insert = await visitor
+      .from("imagenes_producto")
+      .insert({ producto_id: ids.published, ruta: ruta(9) });
+    const update = await visitor
+      .from("imagenes_producto")
+      .update({ ruta: ruta(9) })
+      .eq("id", images.published);
+    const remove = await visitor
+      .from("imagenes_producto")
+      .delete()
+      .eq("id", images.published);
+
+    expect(insert.error?.code).toBe(PERMISSION_DENIED);
+    expect(update.error?.code).toBe(PERMISSION_DENIED);
+    expect(remove.error?.code).toBe(PERMISSION_DENIED);
+    expect(await all()).toEqual(before);
+  });
+});
+
 describe("escrituras", () => {
   const rows: Record<Table, { id: () => string; insert: () => object }> = {
     categories: {

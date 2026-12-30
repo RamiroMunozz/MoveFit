@@ -19,6 +19,13 @@ export interface CategoriaPrincipal extends Category {
   readonly subcategorias: readonly Category[];
 }
 
+/** Una imagen almacenada de un producto. */
+export interface ImagenProducto {
+  readonly ruta: string;
+  /** Null cuando no se describió la imagen. */
+  readonly textoAlternativo: string | null;
+}
+
 export interface Variant {
   /** Opaco y estable. */
   readonly id: string;
@@ -37,6 +44,8 @@ export interface Product {
   /** Null cuando el producto no tiene marca. */
   readonly marca: string | null;
   readonly optionNames: OptionValues;
+  /** En orden de visualización; vacía cuando no hay ninguna. */
+  readonly imagenes: readonly ImagenProducto[];
   readonly variants: readonly [Variant, ...Variant[]];
 }
 
@@ -56,6 +65,7 @@ export interface ProductInput {
   readonly subcategoria: Category | null;
   readonly marca: string | null;
   readonly optionNames: OptionValues;
+  readonly imagenes: readonly ImagenProducto[];
   readonly variants: readonly VariantInput[];
 }
 
@@ -76,12 +86,17 @@ export function createProduct(input: ProductInput): Product {
     subcategoria: input.subcategoria && copyCategory(input.subcategoria),
     marca: input.marca,
     optionNames: input.optionNames,
+    imagenes: input.imagenes.map(copyImagen),
     variants: toVariants(input),
   };
 }
 
 function copyCategory({ slug, name }: Category): Category {
   return { slug, name };
+}
+
+function copyImagen({ ruta, textoAlternativo }: ImagenProducto): ImagenProducto {
+  return { ruta, textoAlternativo };
 }
 
 function toVariants(input: ProductInput): Product["variants"] {

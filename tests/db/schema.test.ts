@@ -384,6 +384,59 @@ describe("marcas", () => {
   });
 });
 
+describe("imágenes", () => {
+  const HASH = "0123456789abcdef".repeat(4);
+
+  const insertImage = async (
+    ruta: string,
+    textoAlternativo: string | null = null,
+  ) => {
+    const producto = await insertProduct();
+    const [row] = await sql`
+      insert into public.imagenes_producto (producto_id, ruta, texto_alternativo)
+      values (${producto}, ${ruta}, ${textoAlternativo})
+      returning posicion, producto_id`;
+    return row!;
+  };
+
+  it.each([`store/${HASH}.jpg`, `sample/${HASH}.png`, `demo/${HASH}.webp`])(
+    "acepta la ruta %s",
+    async (ruta) => {
+      await expect(insertImage(ruta)).resolves.toMatchObject({ posicion: 0 });
+    },
+  );
+
+  it.each([
+    ["otro origen", `panel/${HASH}.png`],
+    ["un nombre que no es un hash", "sample/foto.png"],
+    ["un hash en mayúsculas", `sample/${HASH.toUpperCase()}.png`],
+    ["un SVG", `sample/${HASH}.svg`],
+    ["la extensión jpeg", `sample/${HASH}.jpeg`],
+    ["una subcarpeta", `sample/x/${HASH}.png`],
+    ["texto antes", `x/sample/${HASH}.png`],
+    ["texto después", `sample/${HASH}.png.exe`],
+  ])("rechaza una ruta con %s", async (_case, ruta) => {
+    await expectRejected(insertImage(ruta), "imagenes_producto_ruta_formato");
+  });
+
+  it("rechaza un texto alternativo en blanco", async () => {
+    await expectRejected(
+      insertImage(`sample/${HASH}.png`, "  "),
+      "imagenes_producto_texto_no_vacio",
+    );
+  });
+
+  it("borra los registros de imagen junto con su producto", async () => {
+    const { producto_id } = await insertImage(`sample/${HASH}.png`);
+
+    await sql`delete from public.products where id = ${producto_id}`;
+
+    const rows = await sql`
+      select id from public.imagenes_producto where producto_id = ${producto_id}`;
+    expect([...rows]).toEqual([]);
+  });
+});
+
 describe("identificadores y orden", () => {
   // Guarda: nada reescribe un id.
   it("conserva el id de la variante al desactivarla y reactivarla", async () => {
@@ -557,6 +610,9 @@ describe("privilegios", () => {
     ...["es_principal", "id", "name", "padre_id", "position", "slug"].map(
       (c) => `SELECT categories.${c}`,
     ),
+    ...["id", "posicion", "producto_id", "ruta", "texto_alternativo"].map(
+      (c) => `SELECT imagenes_producto.${c}`,
+    ),
     ...["id", "nombre"].map((c) => `SELECT marcas.${c}`),
     ...[
       "categoria_es_principal",
@@ -621,7 +677,13 @@ describe("privilegios", () => {
       order by c.relname`;
 
     expect(rows.map((row) => row.relname)).toEqual(
-      expect.arrayContaining(["categories", "marcas", "products", "variants"]),
+      expect.arrayContaining([
+        "categories",
+        "imagenes_producto",
+        "marcas",
+        "products",
+        "variants",
+      ]),
     );
     expect(rows.filter((row) => !row.relrowsecurity)).toEqual([]);
   });

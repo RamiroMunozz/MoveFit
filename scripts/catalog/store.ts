@@ -125,6 +125,14 @@ async function insertProduct(
       ${subcategoriaId}, ${marcaId}, ${product.status},
       ${[...product.optionNames]}, ${position}, ${origin})
     returning id`;
+  // Solo los registros: los archivos se suben aparte.
+  for (const [posicion, imagen] of product.imagenes.entries()) {
+    await sql`
+      insert into public.imagenes_producto
+        (producto_id, ruta, texto_alternativo, posicion)
+      values (${row!.id}, ${imagen.ruta}, ${imagen.textoAlternativo},
+        ${posicion})`;
+  }
   for (const [variantPosition, variant] of product.variants.entries()) {
     await sql`
       insert into public.variants

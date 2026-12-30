@@ -160,18 +160,20 @@ Cada unidad es un commit en `desarrollo`. La reversión es por revert, primero e
 - [x] 5.8 RED y luego GREEN (o **guarda**): en `tests/e2e/datos-en-vivo.spec.ts`, una marca, subcategoría, nombre de opción y valor nuevos almacenados con acceso privilegiado aparecen sin recompilar; eliminarlos después.
 - [x] 5.9 [P] Actualizar `README.md` y `openspec/config.yaml`.
 - [x] 5.10 Compuerta. Commit `feat(catalog): agregar páginas de subcategoría`.
-  - Compuerta aprobada. Pendiente: el commit del usuario.
+  - Compuerta aprobada. Commit `a82580b`.
 
 ## Fase 6: Porción 5a - Almacenamiento de imágenes, adaptador, ruta
 
-- [ ] 6.1 Sondeo **V8** antes de construir: bucket creado por migración; descarga privada con la clave publicable bajo RLS; el optimizador lee un `/imagenes/...` relativo; cómo informa Storage lo inexistente y lo denegado; si `db reset` borra los archivos; URL firmada posible para una imagen visible e imposible para la de un borrador. Si falla la creación del bucket, declararlo en la configuración; si falla el acceso privado, detenerse e informar, y luego usar el bucket público con nombres por hash detrás de la ruta y documentar el límite.
-- [ ] 6.2 RED y luego GREEN: `imagenes` (`ruta`, `textoAlternativo`) en dominio, registro, contrato y pruebas de producto (solo registros; orden conservado; lista vacía; claves públicas exactas actualizadas).
-- [ ] 6.3 RED: `tests/db/{imagenes,access,schema}.test.ts`: check del formato de ruta; los registros y archivos de imagen de borradores y archivados no se pueden leer ni listar; los publicados sí; subida, reemplazo y eliminación denegados; límites del bucket (5 MB, JPEG, PNG, WebP; sin SVG). Ejecutar primero contra un estado permisivo.
-- [ ] 6.4 GREEN: `supabase/migrations/*_imagenes.sql` (tabla, bucket privado, permisos, política), ambos adaptadores, `scripts/catalog/store.ts`.
-- [ ] 6.5 RED: `tests/e2e/imagenes.spec.ts` con una imagen ficticia almacenada por la prueba: ruta 200 con el tipo almacenado, `nosniff`, `Cache-Control: public, max-age=3600`; ruta no válida, faltante y oculta dan 404; la solicitud al optimizador tiene éxito; un fallo de Storage da 500.
-- [ ] 6.6 GREEN: `AlmacenImagenes` en `src/domain/catalog/repository.ts`, `src/adapters/supabase/almacen-imagenes.ts`, `obtenerAlmacenImagenes()` en `src/composition/catalog.ts`, `src/app/imagenes/[...ruta]/route.ts` (coincidencia completa con la expresión regular).
-- [ ] 6.7 [P] Documentar en `README.md` el límite de las imágenes archivadas (caché del optimizador, URL firmadas); actualizar `openspec/config.yaml`.
-- [ ] 6.8 Compuerta. Commit `feat(catalog): servir imágenes privadas de productos`.
+- [x] 6.1 Sondeo **V8** antes de construir: bucket creado por migración; descarga privada con la clave publicable bajo RLS; el optimizador lee un `/imagenes/...` relativo; cómo informa Storage lo inexistente y lo denegado; si `db reset` borra los archivos; URL firmada posible para una imagen visible e imposible para la de un borrador. Si falla la creación del bucket, declararlo en la configuración; si falla el acceso privado, detenerse e informar, y luego usar el bucket público con nombres por hash detrás de la ruta y documentar el límite.
+  - **V8 aprobada**, sin alternativas. `db reset` no borra los archivos. Detalles en `apply-progress.md`.
+- [x] 6.2 RED y luego GREEN: `imagenes` (`ruta`, `textoAlternativo`) en dominio, registro, contrato y pruebas de producto (solo registros; orden conservado; lista vacía; claves públicas exactas actualizadas).
+- [x] 6.3 RED: `tests/db/{imagenes,access,schema}.test.ts`: check del formato de ruta; los registros y archivos de imagen de borradores y archivados no se pueden leer ni listar; los publicados sí; subida, reemplazo y eliminación denegados; límites del bucket (5 MB, JPEG, PNG, WebP; sin SVG). Ejecutar primero contra un estado permisivo.
+- [x] 6.4 GREEN: `supabase/migrations/*_imagenes.sql` (tabla, bucket privado, permisos, política), ambos adaptadores, `scripts/catalog/store.ts`.
+- [x] 6.5 RED: `tests/e2e/imagenes.spec.ts` con una imagen ficticia almacenada por la prueba: ruta 200 con el tipo almacenado, `nosniff`, `Cache-Control: public, max-age=3600`; ruta no válida, faltante y oculta dan 404; la solicitud al optimizador tiene éxito; un fallo de Storage da 500.
+- [x] 6.6 GREEN: `AlmacenImagenes` en `src/domain/catalog/repository.ts`, `src/adapters/supabase/almacen-imagenes.ts`, `obtenerAlmacenImagenes()` en `src/composition/catalog.ts`, `src/app/imagenes/[...ruta]/route.ts` (coincidencia completa con la expresión regular).
+- [x] 6.7 [P] Documentar en `README.md` el límite de las imágenes archivadas (caché del optimizador, URL firmadas); actualizar `openspec/config.yaml`.
+- [x] 6.8 Compuerta. Commit `feat(catalog): servir imágenes privadas de productos`.
+  - Compuerta aprobada. Pendiente: el commit del usuario.
 
 ## Fase 7: Porción 5b - Tarjeta, galería, imágenes de muestra
 

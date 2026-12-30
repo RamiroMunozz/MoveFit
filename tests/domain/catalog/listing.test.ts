@@ -11,6 +11,7 @@ function productWith(...variants: [number, Availability][]) {
     category: { slug: "indumentaria", name: "Indumentaria" },
     subcategoria: null,
     marca: null,
+    imagenes: [],
     optionNames: ["Talle"],
     variants: variants.map(([price, availability], index) => ({
       id: `v${index}`,

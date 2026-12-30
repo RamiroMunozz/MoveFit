@@ -20,6 +20,7 @@ const catalog = createInMemoryCatalog({
       categorySlug: "sin-publicados",
       slugSubcategoria: null,
       marca: null,
+      imagenes: [],
       status: "draft",
       optionNames: [],
       variants: [

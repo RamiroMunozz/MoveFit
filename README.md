@@ -107,7 +107,8 @@ elude la protección y **borra todos los datos locales**.
 
 La base de datos decide qué pueden leer los visitantes, mediante la clave
 publicable: las columnas públicas de las categorías, los productos publicados,
-sus variantes activas y las marcas que usa algún producto visible. Las cantidades
+sus variantes activas, sus registros y archivos de imagen y las marcas que usa
+algún producto visible. Las cantidades
 de stock, los borradores, los productos archivados, las variantes inactivas y el
 origen de una marca no se pueden leer, y nada se puede escribir. Un producto es
 visible solo si está publicado y tiene una variante activa. Cada fila registra su
@@ -122,6 +123,27 @@ Una subcategoría es una fila de `categories` con `padre_id`; hay un solo nivel.
 slug es único entre las subcategorías de la misma categoría. Un producto indica su
 categoría principal en `category_id` y, si tiene, la subcategoría en
 `subcategoria_id`; la base rechaza la subcategoría de otra categoría.
+
+Los registros de imagen son filas de `imagenes_producto` (`producto_id`, `ruta`,
+`texto_alternativo` opcional y `posicion`). Los archivos están en el bucket
+privado `imagenes-producto` (hasta 5 MB; JPEG, PNG o WebP) y la `ruta` es
+`<origen>/<sha256 del contenido>.<jpg|png|webp>`. La aplicación los sirve en
+`/imagenes/<ruta>` leyéndolos con la clave publicable, así que la imagen de un
+borrador o de un producto archivado responde 404. El catálogo de muestra todavía
+no tiene imágenes y las páginas no las muestran. `npm run db:reset` borra los
+registros, pero los archivos quedan en el volumen de Docker sin que nadie pueda
+leerlos.
+
+**Límite conocido:** la imagen de un producto que estuvo publicado puede seguir
+accesible en una URL ya conocida después de archivarlo:
+
+- el optimizador de Next.js (`/_next/image`) guarda el resultado al menos cuatro
+  horas y no se puede invalidar, y `/imagenes/...` permite una hora de caché;
+- mientras la imagen era visible, cualquiera con la clave publicable pudo crear en
+  Storage una URL firmada con el vencimiento que quisiera.
+
+Ninguna de las dos URL se puede adivinar, y ninguna llega a la imagen de un
+producto que nunca se publicó.
 
 Una tabla nueva en `public` recibe los permisos por defecto de Supabase.
 Revóquelos, habilite la seguridad por filas y conceda solo lo que necesitan los
@@ -139,6 +161,7 @@ La CLI de Supabase informa datos de uso salvo que se desactive con
 | `/categorias/<slug>` | Una categoría, con los productos de sus subcategorías: `suplementos`, `indumentaria` o `accesorios` |
 | `/categorias/<slug>/<subcategoria>` | Los productos de una subcategoría, por ejemplo `indumentaria/mujer` |
 | `/productos/<slug>` | Detalle del producto; `?variante=<id>` selecciona una variante |
+| `/imagenes/<ruta>` | Una imagen de producto visible; cualquier otra responde 404 |
 
 La navegación muestra las categorías principales y, en una categoría, sus
 subcategorías; la página de inicio, solo las principales. Una subcategoría sin

@@ -9,6 +9,10 @@ const validInput = {
   marca: "Marca Ejemplo",
   subcategoria: { slug: "remeras", name: "Remeras" },
   optionNames: ["Talle", "Color"],
+  imagenes: [
+    { ruta: "sample/b.webp", textoAlternativo: "vista de frente" },
+    { ruta: "sample/a.png", textoAlternativo: null },
+  ],
   variants: [
     {
       id: "v1",
@@ -38,6 +42,22 @@ describe("createProduct", () => {
     const product = createProduct({ ...validInput, subcategoria: null });
 
     expect(product.subcategoria).toBeNull();
+  });
+
+  it("acepta un producto sin imágenes", () => {
+    expect(createProduct({ ...validInput, imagenes: [] }).imagenes).toEqual([]);
+  });
+
+  it("copia solo la ruta y el texto de cada imagen, en el orden dado", () => {
+    const product = createProduct({
+      ...validInput,
+      imagenes: validInput.imagenes.map((imagen, posicion) => ({
+        ...imagen,
+        posicion,
+      })),
+    });
+
+    expect(product.imagenes).toEqual(validInput.imagenes);
   });
 
   it("copia solo el slug y el nombre de las categorías", () => {

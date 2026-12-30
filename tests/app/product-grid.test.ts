@@ -21,6 +21,7 @@ describe("ProductGrid", () => {
       category: { slug: "accesorios", name: "Accesorios" },
       subcategoria: null,
       marca: null,
+      imagenes: [],
       optionNames: [],
       variants: [
         {

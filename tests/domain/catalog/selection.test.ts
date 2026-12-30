@@ -17,6 +17,7 @@ function productWith(...variants: VariantInput[]) {
     category: { slug: "accesorios", name: "Accesorios" },
     subcategoria: null,
     marca: null,
+    imagenes: [],
     optionNames: ["Largo"],
     variants,
   });
@@ -62,6 +63,7 @@ describe("optionGroups", () => {
       category: { slug: "indumentaria", name: "Indumentaria" },
       subcategoria: null,
       marca: null,
+      imagenes: [],
       optionNames: ["Talle", "Color"],
       variants: (
         [
@@ -158,6 +160,7 @@ describe("optionGroups", () => {
         category: { slug: "accesorios", name: "Accesorios" },
         subcategoria: null,
         marca: null,
+        imagenes: [],
         optionNames: ["Talle", "Largo"],
         variants: (
           [
@@ -233,6 +236,7 @@ describe("optionGroups", () => {
       category: { slug: "accesorios", name: "Accesorios" },
       subcategoria: null,
       marca: null,
+      imagenes: [],
       optionNames: [],
       variants: [
         { id: "only", optionValues: [], price: 1000, availability: "available" },

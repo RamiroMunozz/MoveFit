@@ -2,7 +2,7 @@
 
 **Modo**: TDD estricto (`npm test`, Vitest)
 **Entrega**: commits ordenados en `desarrollo` (stacked-to-main), `exception-ok` para la porción 2a. La porción 1 está confirmada como `5adb652`, `9ce3220` y `de919ef`. El agente no hizo ningún commit.
-**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10 (porción 2b en `2266134`), 4.1 a 4.7 (porción 3 en `74a2eda`), 5.1 a 5.10 (porción 4, sin confirmar). **Pendiente**: el commit del usuario para la porción 4; `npm ci` y compilación con Docker detenido (1.17, 3.8). **Siguiente**: porción 5a (6.1).
+**Hecho**: 1.1 a 1.16, 2.1 a 2.14 (porción 2a en `6c79d40`), 3.1 a 3.10 (porción 2b en `2266134`), 4.1 a 4.7 (porción 3 en `74a2eda`), 5.1 a 5.10 (porción 4 en `a82580b`), 6.1 a 6.8 (porción 5a, sin confirmar). **Pendiente**: el commit del usuario para la porción 5a; `npm ci` y compilación con Docker detenido (1.17, 3.8). **Siguiente**: porción 5b (7.1).
 
 ## V0 (tarea 1.2): aprobada
 
@@ -329,3 +329,60 @@ La columna generada `es_principal` sirve como destino de clave foránea y la inc
 ### Tamaño
 
 Unas 1.250 líneas propias cambiadas (estimación: 350), sin contar estos artefactos: código y migración unas 415, pruebas unas 810, documentación 28. `size:exception` aceptada (`exception-ok`).
+
+## Porción 5a: imágenes privadas (tareas 6.1 a 6.8)
+
+Red de seguridad antes de los cambios: `npm run test:db` 202/202 y `npm test` 199/199. La primera corrida de `npm test` (en frío, 71 s) dio 1 falla de 199; las siguientes pasaron todas y no se identificó la prueba.
+
+### V8 (tarea 6.1): aprobada, sin alternativas
+
+Sondeo temporal (script y ruta, eliminados) antes de escribir código.
+
+| Ítem | Observado |
+|------|-----------|
+| Bucket creado con SQL como `postgres` | Sí; la migración real se aplicó con `db:reset` |
+| Descarga privada con la clave publicable bajo RLS | La imagen visible se descarga; la oculta y la inexistente dan HTTP 400 con `statusCode` "404", `Object not found`. La URL pública da 400 y la lista de buckets está vacía |
+| Bucket inexistente | También `statusCode` "404", con `Bucket not found` |
+| URL firmada con la clave publicable | Se crea para la visible (abre sin clave, con el vencimiento pedido); no para la oculta |
+| Escrituras con la clave publicable | Subir y reemplazar: 403; borrar: responde que no borró nada |
+| Límites del bucket | SVG: 415; más de 5 MB: 413 |
+| `db reset` y los archivos | **No los borra**: desaparecen las filas y los archivos quedan huérfanos en el volumen |
+| Optimizador sobre una ruta relativa | 200 `image/png` en la aplicación compilada; el 404 de la fuente se propaga; `Cache-Control: max-age=14400` |
+
+### TDD Cycle Evidence
+
+| Tarea | Archivo de prueba | Capa | RED | GREEN | Triangulación y notas | Refactor |
+|-------|-------------------|------|-----|-------|-----------------------|----------|
+| 6.1 | ninguno | Sondeo | Omitido: compuerta de verificación | Tabla V8 | Omitido | n/a |
+| 6.2 dominio, contrato, adaptadores | dominio, contrato, `tests/adapters/supabase/catalog.test.ts` | Unitaria | 7 fallaron | 202/202 | Con imágenes, lista vacía, orden, solo campos públicos | No hizo falta |
+| 6.3 esquema, registros, archivos | `tests/db/{imagenes,schema,access}.test.ts` | Base de datos | 37 fallaron (faltaban tabla y bucket). Estado permisivo (permisos por defecto, sin RLS ni checks, bucket público, Storage abierto a `anon`): 33 fallaron | Con 6.4 | Borrador, archivado, todas inactivas y archivo sin registro | n/a |
+| 6.4 migración y escritor | los de 6.3 y el contrato | Base de datos | (RED de 6.3) | `test:db` 239/239 | El contrato pasa en ambas fuentes | No hizo falta |
+| 6.5 ruta | `tests/e2e/imagenes.spec.ts` | Navegador | 4 fallaron (200, optimizador y los dos 500) | Con 6.6 | Los 404 pasaron sin la ruta: son guardas | n/a |
+| 6.6 almacén y ruta | `tests/adapters/supabase/almacen-imagenes.test.ts` | Unitaria y navegador | Módulo faltante | 6/6; e2e 11/11 | Visible, oculta, bucket ausente, 403, 500 y sin conexión | El cliente compartido quedó en `obtenerCliente` |
+| 6.7 documentación | ninguno | | Omitido: documentación | n/a | | |
+
+### Work Unit Evidence
+
+| Evidencia | Valor |
+|-----------|-------|
+| Prueba enfocada | `npm run test:db`: 239 pasaron (incluye `imagenes.test.ts`) |
+| Arnés de ejecución | Aplicación compilada: `/imagenes/...` 200 para la visible, 404 para la oculta y la inexistente, 500 sin Storage o sin configuración (`test:e2e`) |
+| Límite de reversión | La migración `*_imagenes.sql`, `almacen-imagenes.ts`, la ruta `imagenes/[...ruta]`, las pruebas nuevas y los cambios de dominio, adaptadores, composición, `store.ts`, pruebas, README y configuración; luego `npm run db:reset` |
+
+### Compuerta
+
+lint, typecheck, `npm test` 208/208, `test:db` 239/239, `test:e2e` 92/92 y compilación, todos con salida 0. El entorno quedó en ejecución con el catálogo ficticio y sin servidores propios.
+
+### Desviaciones
+
+- Restricción adicional `imagenes_producto_texto_no_vacio`: un texto en blanco dejaría el texto alternativo incompleto.
+- El adaptador reconoce "no encontrada" por el mensaje `Object not found`, porque un bucket ausente también informa 404 y debe ser un 500.
+
+### Notas para la porción 5b
+
+- El catálogo de muestra no tiene imágenes todavía (`imagenes: []`); las páginas no las muestran.
+- El escritor guarda solo los registros; no sube ni borra archivos. Como `db reset` deja archivos huérfanos, falta verificar la subida del seed sobre un nombre ya usado antes de un reinicio (7.2).
+
+### Tamaño
+
+Unas 830 líneas propias cambiadas (estimación: 300), sin contar estos artefactos: código y migración unas 180, pruebas unas 620, documentación 30. `size:exception` aceptada (una función completa).
