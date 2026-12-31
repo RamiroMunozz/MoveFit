@@ -11,10 +11,11 @@ Modo: TDD estricto. Entrega: `exception-ok` (`size:exception`), commits directos
 | U1a | 1.1, 1.2 | Completa; commit `52728f2`, migración aplicada en desarrollo |
 | U1b | 1.4, 1.5, 1.6, 1.7, 1.8 | Completa; commit `8ab2377`, cuenta del dueño local creada |
 | U2a | 2.1, 2.2, 2.3, 2.4 | Completa; commit `04a6c64` |
-| U2b | 2.6, 2.7, 2.8 | Completa; falta el commit del usuario (2.9) |
-| U3a en adelante | 3.1 – 9.5 | Pendiente |
+| U2b | 2.6, 2.7, 2.8 | Completa; commit `8071673` |
+| U3a | 3.1, 3.2, 3.3, 3.4 | Completa; falta el commit del usuario (3.5) |
+| U3b en adelante | 3.6 – 9.5 | Pendiente |
 
-Tareas de [USER]: 0.1 hecha; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho), 1.3 (commit `52728f2` ya hecho), 1.9 (commit `8ab2377` ya hecho), 2.5 (commit `04a6c64` ya hecho) y 2.9 sin marcar.
+Tareas de [USER]: 0.1 y 2.9 (commit `8071673`) marcadas; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho), 1.3 (commit `52728f2` ya hecho), 1.9 (commit `8ab2377` ya hecho), 2.5 (commit `04a6c64` ya hecho) y 3.5 sin marcar.
 
 ## U0a: generación del entorno
 
@@ -294,3 +295,51 @@ Referencia visual: `demo/diseno/maqueta-panel-pro.html`.
 - `responsive.spec.ts` "se cierra al salir de él con el teclado" (menú de la tienda, sin cambios) falló una vez y pasó en las demás ejecuciones.
 - El entorno de pruebas se detuvo al terminar.
 - Líneas: unas 1.090 (pruebas incluidas; estimadas 420); cubierto por `size:exception`.
+
+## U3a: reglas de edición de productos
+
+### Archivos
+
+- Nuevos: `src/domain/resultado.ts`, `src/domain/catalog/{pesos,direccion,edicion,administracion}.ts`, `tests/domain/catalog/{pesos,direccion,edicion}.test.ts`.
+- `tasks.md` y este documento.
+
+### Evidencia de TDD
+
+| Tarea | Prueba | Capa | Red de seguridad | RED | GREEN | Triangulación | Refactor |
+|---|---|---|---|---|---|---|---|
+| 3.1 | `tests/domain/catalog/pesos.test.ts` | Unitaria | N/A (nuevo) | Módulo inexistente | 21/21 | 6 textos válidos y 15 rechazados | Sin cambios |
+| 3.2 | `tests/domain/catalog/direccion.test.ts` | Unitaria | N/A (nuevo) | Módulo inexistente | 11/11 | Acentos, símbolos, sin caracteres útiles y respaldo de categoría | Sin cambios |
+| 3.3 | `tests/domain/catalog/edicion.test.ts` | Unitaria | N/A (nuevo) | Módulo inexistente | 26/26 | Campos, borrador mínimo, precios distintos y faltantes | Sin cambios |
+| 3.4 | N/A (solo tipos) | N/A | 51/51 (`tests/domain`) | N/A | `typecheck` salida 0 | Omitida: solo tipos, sin comportamiento | No aplica |
+
+### Evidencia de la unidad
+
+| Evidencia | Resultado |
+|---|---|
+| Prueba focalizada | `npm test -- tests/domain`: 7 archivos, 109/109 (línea de base 51/51) |
+| Ejecución real | N/A: funciones puras y tipos, sin límite de ejecución |
+| Reversión | Los cinco archivos nuevos de `src/domain/` y sus tres pruebas |
+
+### Verificación
+
+- `npm test -- tests/domain`: 109/109.
+- `npm test`: 28 archivos, 477/477.
+- `npm run lint`: salida 0.
+- `npm run typecheck`: salida 0.
+- `test:db` y `test:e2e` no se ejecutaron: la unidad no toca base ni pantallas.
+
+### Desviaciones y decisiones
+
+- `validarProducto` recibe los textos del formulario (`ProductoIngresado`) y devuelve `Resultado<DatosProducto, ErroresProducto>`, así los mensajes de precio, costo y stock salen del dominio.
+- Para guardar se exigen nombre y categoría (escenario "Alta de un borrador"). La base admite un borrador sin categoría; la especificación no lo dice de forma explícita. **A confirmar por el usuario.**
+- Un stock vacío se guarda como 0; un precio o costo vacío, como null.
+- `validarProducto` admite `preciosDistintos` (D6): con precios distintos, el precio vacío se rechaza. Se sumó la función `preciosDistintos`.
+- El puerto no incluye `sugerencias()`: se agrega en U4a, que define las opciones y valores que devuelve.
+- `ErrorCatalogo` tiene solo `no_autorizado`, `version_desactualizada` y `no_publicable`; cada corte agrega los suyos.
+- Líneas: unas 600 (pruebas incluidas; estimadas 320); cubierto por `size:exception`.
+
+### Notas para U3b y U3c
+
+- El diseño no define cómo el editor obtiene las categorías y marcas con sus ids: la lectura pública solo da slugs y `GestionClasificacion` es de U7a. Resolverlo antes del editor (U3c).
+- `DatosProducto.stock` es el de la única variante. `guardar_producto` no debe aplicarlo a un producto con opciones (los de muestra y demo) antes de U4a.
+- Los códigos de `Faltante` (`nombre`, `descripcion`, `categoria`, `precio`, `variante`) deberían ser los del `detail` de `no_publicable`.

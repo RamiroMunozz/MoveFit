@@ -148,16 +148,16 @@ Referencia visual aprobada por el usuario el 2026-12-30: `demo/diseno/maqueta-pa
 - [x] 2.6 RED `tests/e2e/panel-acceso.spec.ts`: mismo mensaje para clave errónea, correo inexistente y otra cuenta; recarga; salida; menú a 360 px, barra lateral desde `lg`, sin desplazamiento horizontal.
 - [x] 2.7 GREEN pantalla y acciones de ingreso y salida en `src/app/panel/ingresar/`.
 - [x] 2.8 GREEN marco del panel en `src/app/panel/layout.tsx`: menú de teléfono, barra lateral, lista de secciones, `noindex`, controles de 44 px. REFACTOR.
-- [ ] 2.9 **[USER]** Commit `feat(panel): ingresar y salir del panel`.
+- [x] 2.9 **[USER]** Commit `feat(panel): ingresar y salir del panel`.
 
 ## Fase 3: productos sin opciones
 
 ### U3a: reglas de dominio (GC2, GC3, GC5)
 
-- [ ] 3.1 [P] RED y GREEN `src/domain/catalog/pesos.ts` con `tests/domain/catalog/pesos.test.ts`.
-- [ ] 3.2 [P] RED y GREEN `src/domain/catalog/direccion.ts` con `tests/domain/catalog/direccion.test.ts`.
-- [ ] 3.3 RED y GREEN `validarProducto` y `faltantesParaPublicar` en `src/domain/catalog/edicion.ts`, con `tests/domain/catalog/edicion.test.ts`.
-- [ ] 3.4 Definir `src/domain/resultado.ts` y el puerto en `src/domain/catalog/administracion.ts`. REFACTOR.
+- [x] 3.1 [P] RED y GREEN `src/domain/catalog/pesos.ts` con `tests/domain/catalog/pesos.test.ts`.
+- [x] 3.2 [P] RED y GREEN `src/domain/catalog/direccion.ts` con `tests/domain/catalog/direccion.test.ts`.
+- [x] 3.3 RED y GREEN `validarProducto` y `faltantesParaPublicar` en `src/domain/catalog/edicion.ts`, con `tests/domain/catalog/edicion.test.ts`.
+- [x] 3.4 Definir `src/domain/resultado.ts` y el puerto en `src/domain/catalog/administracion.ts`. REFACTOR.
 - [ ] 3.5 **[USER]** Commit `feat(catalogo): reglas de edición de productos`.
 
 ### U3b: guardado atómico (GC2, GC3, GC5, GC10, CP2, CP4, CP6)
