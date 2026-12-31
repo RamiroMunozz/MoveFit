@@ -10,20 +10,21 @@ teléfonos, correos ni datos de clientes.
 
 ## Estado actual
 
-Actualizado: 2026-12-30.
+Actualizado: 2026-12-31.
 
 - **Funciona:** el sitio público con la identidad de MoveFit, menú de teléfono, fotos
-  y subcategorías; y el panel con ingreso, salida y su marco (en `/panel`).
-- **Panel:** las secciones todavía figuran como "Pronto"; no se puede cargar nada
-  desde él.
+  y subcategorías; y el panel (en `/panel`) con ingreso, salida y gestión de productos.
+- **Panel:** permite listar, buscar por nombre, crear, editar, publicar, archivar y
+  restaurar productos. Todavía no carga talles ni colores, atributos, fotos,
+  categorías, marcas ni ventas.
 - **Datos:** catálogo de demostración cargado solo en la máquina de desarrollo.
 - **Pruebas:** usan una base local aparte; se enciende con
   `npm run pruebas:iniciar`.
-- **Todavía no hay:** carga de productos desde el panel, ventas, contenido editable,
-  ofertas, combos, estadísticas, buscador, pedido por WhatsApp ni sitio publicado.
+- **Todavía no hay:** ventas, contenido editable, ofertas, combos, estadísticas,
+  buscador en la tienda, pedido por WhatsApp ni sitio publicado.
 - **Para verlo:** abrir Docker, `npm run db:start` y `npm run dev`.
-- **Próximo paso:** porción U3a de `panel-admin` (tareas 3.1 a 3.4), reglas para
-  editar productos.
+- **Próximo paso:** porción U4a de `panel-admin` (tareas 4.1 a 4.3), guardado de
+  talles, colores y stock. Antes, decidir si "Archivar" pide confirmación.
 
 ## Hoja de ruta
 
@@ -82,6 +83,8 @@ La publicación va al final.
 | Solo una cuenta registrada como dueño puede escribir; el registro público está cerrado | Tener una sesión no alcanza para administrar la tienda |
 | El panel tiene un diseño sobrio, con barra lateral y barra inferior en el teléfono | Maqueta aprobada por el usuario |
 | Los productos nuevos se muestran primero, en el panel y en la tienda | Pedido del usuario; editarlos no cambia su lugar |
+| Para guardar un borrador se exigen nombre y categoría | Evita productos sin clasificar en el listado; elegido por el usuario |
+| El listado del panel tiene buscador por nombre | Pedido del usuario, para encontrar productos más rápido; el de la tienda sigue en la etapa 7 |
 
 ## Supuestos por confirmar con el dueño
 
@@ -111,6 +114,10 @@ La publicación va al final.
 - [ ] Comprobar `npm ci` y la compilación con Docker detenido
 - [ ] Corregir el título vacío de la pestaña cuando falla una categoría o un producto
 - [ ] Traducir los documentos de los cambios archivados
+- [ ] Decidir si "Archivar" pide confirmación; hoy saca el producto de la tienda con
+  un solo toque
+- [ ] Decidir si la entrada "Resumen" del panel queda como "Pronto"
+- [ ] Probar el rechazo de una cuenta ajena en cada pantalla del panel (tarea 9.1)
 - [ ] Probar el sitio con un lector de pantalla
 - [ ] Probar en un teléfono real, Safari y Firefox
 - [ ] Definir frase de portada, lista de ofertas y combos, dirección y horarios
@@ -132,6 +139,18 @@ La publicación va al final.
 ## Bitácora
 
 La entrada más reciente va primero.
+
+### 2026-12-31
+
+- Se entregaron cuatro porciones de `panel-admin` (U3a a U3d): reglas de edición,
+  guardado atómico, listado y editor con buscador, y publicar, archivar y restaurar.
+  Van 10 de 25. El usuario hizo los commits y aplicó las migraciones.
+- El usuario probó la publicación de un producto y todo funcionó.
+- Última verificación: 557 tests de reglas y componentes, 405 de base de datos, 181
+  de navegador (incluyen la compilación), lint y tipos, todo sin errores.
+- Fallas intermitentes, vistas una vez cada una: un test de `npm test` que no se
+  llegó a identificar y uno de navegador del menú de la tienda. Al repetir, pasaron.
+- No se hicieron revisiones nativas de estos cambios.
 
 ### 2026-12-30
 
