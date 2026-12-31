@@ -138,19 +138,21 @@ const AUTHENTICATED = (() => {
       "SELECT",
       "products",
       "id slug name description category_id subcategoria_id " +
-        "categoria_es_principal marca_id status option_names position",
+        "categoria_es_principal marca_id status option_names position " +
+        "version costo_centavos",
     ),
     ...columnas(
       "INSERT",
       "products",
       "id slug name description category_id subcategoria_id marca_id status " +
-        "option_names position",
+        "option_names position costo_centavos",
     ),
+    // slug solo completa el que falta: un disparador impide cambiarlo.
     ...columnas(
       "UPDATE",
       "products",
-      "name description category_id subcategoria_id marca_id status " +
-        "option_names position",
+      "slug name description category_id subcategoria_id marca_id status " +
+        "option_names position version costo_centavos",
     ),
     ...columnas(
       "SELECT",
@@ -204,7 +206,17 @@ describe("los permisos", () => {
   }
 
   it.each([
-    ["authenticated", ["private.es_administrador", "public.es_dueno"]],
+    [
+      "authenticated",
+      [
+        "private.direccion_libre",
+        "private.es_administrador",
+        "private.faltantes",
+        "public.cambiar_estado_producto",
+        "public.es_dueno",
+        "public.guardar_producto",
+      ],
+    ],
     ["anon", ["private.is_visible"]],
     ["service_role", []],
   ])("permite a %s ejecutar solo sus funciones", async (rol, esperadas) => {

@@ -422,6 +422,14 @@ No se construye nada de esto. Se comprobó que el modelo lo admite sin rehacerlo
 - La librería las deja con `httpOnly: false` y sin `secure`, así que el adaptador fuerza esos atributos.
 - En `proxy`, el `Cache-Control` propio prevalece en las redirecciones; las páginas todavía no existen, así que U2b tiene que comprobarlo en una página real.
 
+### Resultado del corte U3b (2026-12-31)
+
+- PostgREST devuelve un `P0001` con estado 400, `code: "P0001"`, el texto de `raise` en `message`, el de `detail` sin cambios en `details` y `hint: null`.
+- `guardar_producto` y `cambiar_estado_producto` son `security invoker`, así que no pueden usar `select *` sobre `products`: `authenticated` no lee `origin`.
+- Transiciones no admitidas: `transicion_no_valida`. No está en `ErrorCatalogo`; el adaptador la lanza, porque con la versión comprobada solo ocurre por un error de programación.
+- `guardar_producto` completa la dirección de un borrador que no la tiene (solo posible en datos agregados a mano). `authenticated` recibe `update (slug)` y el disparador `products_slug_estable` le impide cambiar una ya asignada.
+- Un envío repetido y dos nombres iguales simultáneos se serializan con un bloqueo de transacción antes de elegir la dirección.
+
 ## Riesgos
 
 - **Bloqueo del ingreso:** el servidor hace los ingresos, así que el límite de intentos de Auth ve una sola dirección. Un tercero podría agotarlo y demorar al dueño. Revisar antes de publicar.

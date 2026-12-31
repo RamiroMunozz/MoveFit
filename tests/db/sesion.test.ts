@@ -3,7 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSesionClient } from "@/adapters/supabase/sesion";
 import { abrirPanel } from "@/composition/panel";
-import { connect, env } from "./support";
+import { centavos } from "@/domain/catalog/money";
+import { connect, env, removeFixtures } from "./support";
 
 // La barrera del panel contra el servicio de autenticación y la base de pruebas:
 // la sesión viaja en cookies y la base decide quién es el dueño.
@@ -79,6 +80,7 @@ beforeEach(async () => {
 afterAll(async () => {
   vi.unstubAllEnvs();
   await sql`delete from private.administradores`;
+  await removeFixtures(sql);
   for (const { id } of [dueno, otra]) {
     if (id) await admin.auth.admin.deleteUser(id);
   }
@@ -93,7 +95,7 @@ describe("abrirPanel con cuentas reales", () => {
   it("entrega el panel al dueño a partir de sus cookies", async () => {
     await ingresar(dueno.correo);
 
-    await expect(abrirPanel()).resolves.toEqual({
+    await expect(abrirPanel()).resolves.toMatchObject({
       usuarioId: dueno.id,
       correo: dueno.correo,
     });
@@ -116,5 +118,75 @@ describe("abrirPanel con cuentas reales", () => {
     await sql`delete from private.administradores`;
 
     await expect(abrirPanel()).rejects.toMatchObject(AL_INGRESO);
+  });
+});
+
+describe("el catálogo que entrega abrirPanel", () => {
+  it("guarda, lee, publica y lista con la sesión del dueño", async () => {
+    await removeFixtures(sql);
+    const [categoria] = await sql`
+      insert into public.categories (slug, name, position)
+      values ('test-fixture-sesion', 'Test fixture category', 9)
+      returning id`;
+    await ingresar(dueno.correo);
+    const { catalogo } = await abrirPanel();
+    const id = randomUUID();
+    const datos = {
+      nombre: "Test fixture sesión",
+      descripcion: "A fictional product.",
+      categoriaId: categoria!.id as string,
+      subcategoriaId: null,
+      marcaId: null,
+      precio: null,
+      costo: centavos(900),
+      stock: 4,
+    };
+
+    expect(await catalogo.guardar(id, null, datos)).toEqual({
+      ok: true,
+      valor: { id, version: 1 },
+    });
+    expect(await catalogo.cambiarEstado(id, 1, "published")).toEqual({
+      ok: false,
+      error: { codigo: "no_publicable", faltantes: ["precio"] },
+    });
+    expect(
+      await catalogo.guardar(id, 1, { ...datos, precio: centavos(1500) }),
+    ).toEqual({ ok: true, valor: { id, version: 2 } });
+    expect(await catalogo.cambiarEstado(id, 2, "published")).toEqual({
+      ok: true,
+      valor: { version: 3 },
+    });
+    expect(await catalogo.guardar(id, 1, datos)).toEqual({
+      ok: false,
+      error: { codigo: "version_desactualizada" },
+    });
+    expect(await catalogo.obtener(id)).toEqual({
+      id,
+      slug: "test-fixture-sesion",
+      version: 3,
+      estado: "published",
+      nombre: "Test fixture sesión",
+      descripcion: "A fictional product.",
+      categoriaId: categoria!.id,
+      subcategoriaId: null,
+      marcaId: null,
+      costo: 900,
+      variantes: [
+        {
+          id: expect.any(String),
+          valores: [],
+          precio: 1500,
+          stock: 4,
+          activa: true,
+        },
+      ],
+    });
+    expect(await catalogo.listar()).toContainEqual({
+      id,
+      nombre: "Test fixture sesión",
+      estado: "published",
+      stock: 4,
+    });
   });
 });

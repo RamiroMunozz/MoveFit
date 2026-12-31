@@ -12,10 +12,11 @@ Modo: TDD estricto. Entrega: `exception-ok` (`size:exception`), commits directos
 | U1b | 1.4, 1.5, 1.6, 1.7, 1.8 | Completa; commit `8ab2377`, cuenta del dueño local creada |
 | U2a | 2.1, 2.2, 2.3, 2.4 | Completa; commit `04a6c64` |
 | U2b | 2.6, 2.7, 2.8 | Completa; commit `8071673` |
-| U3a | 3.1, 3.2, 3.3, 3.4 | Completa; falta el commit del usuario (3.5) |
-| U3b en adelante | 3.6 – 9.5 | Pendiente |
+| U3a | 3.1, 3.2, 3.3, 3.4 | Completa; commit `661bfa4` (3.5 marcada) |
+| U3b | 3.6, 3.7, 3.8, 3.9 | Completa; falta que el usuario aplique la migración y haga el commit (3.10) |
+| U3c en adelante | 3.11 – 9.5 | Pendiente |
 
-Tareas de [USER]: 0.1 y 2.9 (commit `8071673`) marcadas; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho), 1.3 (commit `52728f2` ya hecho), 1.9 (commit `8ab2377` ya hecho), 2.5 (commit `04a6c64` ya hecho) y 3.5 sin marcar.
+Tareas de [USER]: 0.1, 2.9 (commit `8071673`) y 3.5 (commit `661bfa4`) marcadas; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho), 1.3 (commit `52728f2` ya hecho), 1.9 (commit `8ab2377` ya hecho) y 2.5 (commit `04a6c64` ya hecho) sin marcar.
 
 ## U0a: generación del entorno
 
@@ -331,7 +332,7 @@ Referencia visual: `demo/diseno/maqueta-panel-pro.html`.
 ### Desviaciones y decisiones
 
 - `validarProducto` recibe los textos del formulario (`ProductoIngresado`) y devuelve `Resultado<DatosProducto, ErroresProducto>`, así los mensajes de precio, costo y stock salen del dominio.
-- Para guardar se exigen nombre y categoría (escenario "Alta de un borrador"). La base admite un borrador sin categoría; la especificación no lo dice de forma explícita. **A confirmar por el usuario.**
+- Para guardar se exigen nombre y categoría (escenario "Alta de un borrador"). La base admite un borrador sin categoría; la especificación no lo dice de forma explícita. **Resuelto: el usuario confirmó el 2026-12-31 que la categoría es obligatoria para guardar un borrador.**
 - Un stock vacío se guarda como 0; un precio o costo vacío, como null.
 - `validarProducto` admite `preciosDistintos` (D6): con precios distintos, el precio vacío se rechaza. Se sumó la función `preciosDistintos`.
 - El puerto no incluye `sugerencias()`: se agrega en U4a, que define las opciones y valores que devuelve.
@@ -343,3 +344,56 @@ Referencia visual: `demo/diseno/maqueta-panel-pro.html`.
 - El diseño no define cómo el editor obtiene las categorías y marcas con sus ids: la lectura pública solo da slugs y `GestionClasificacion` es de U7a. Resolverlo antes del editor (U3c).
 - `DatosProducto.stock` es el de la única variante. `guardar_producto` no debe aplicarlo a un producto con opciones (los de muestra y demo) antes de U4a.
 - Los códigos de `Faltante` (`nombre`, `descripcion`, `categoria`, `precio`, `variante`) deberían ser los del `detail` de `no_publicable`.
+
+## U3b: guardado atómico de productos
+
+### Archivos
+
+- Nuevos: `supabase/migrations/20261231190000_productos.sql`, `src/adapters/supabase/{errores,administracion}.ts`, `tests/db/productos.test.ts`, `tests/adapters/supabase/administracion.test.ts`.
+- `src/composition/panel.ts` (`Panel.catalogo`), `tests/app/abrir-panel.test.ts`, `tests/db/{sesion,autorizacion}.test.ts`, `design.md` (resultado de 3.6), `tasks.md`.
+
+### Evidencia de TDD
+
+| Tarea | Prueba | Capa | Red de seguridad | RED | GREEN | Triangulación | Refactor |
+|---|---|---|---|---|---|---|---|
+| 3.6 | Sondeo temporal en `tests/db/`, borrado después | Base | 352/352 | N/A (comprobación) | `code`, `message` y `details` observados con estado 400 | No aplica | No aplica |
+| 3.7 | `tests/db/productos.test.ts`, `tests/db/autorizacion.test.ts` | Base | 352/352 | Al menos 40 fallos sin la migración (la salida se cortó en 40) | Ver 3.8 | Alta, edición, versión, estados, faltantes, costo y tres tipos de cuenta | Sin cambios |
+| 3.8 | las mismas | Base | 352/352 | El de 3.7 | 117/118; faltaba `private.direccion_libre` en la lista exacta; después todo en verde | Ídem | `direccion_libre` y `faltantes` compartidas por las funciones |
+| 3.9 | `tests/adapters/supabase/administracion.test.ts`, `tests/app/abrir-panel.test.ts`, `tests/db/sesion.test.ts` | Unitaria y base | 477/477 y 352/352 | Módulo inexistente; 2 fallos y 1 fallo por falta de `catalogo` | 498/498 y 397/397 | Traducción, lectura, escritura, rechazo y error inesperado | Sin cambios |
+
+### Evidencia de la unidad
+
+| Evidencia | Resultado |
+|---|---|
+| Prueba focalizada | `npm run test:db`: 12 archivos, 397/397 |
+| Ejecución real | `abrirPanel().catalogo` con la sesión del dueño en el entorno de pruebas: guardar, rechazo al publicar sin precio, publicar, versión desactualizada, leer y listar |
+| Datos de desarrollo | No se aplicó la migración ni se escribió en la base de desarrollo; las pruebas solo usan el entorno de pruebas |
+| Reversión | Sin aplicar en desarrollo: quitar la migración, los dos adaptadores, sus pruebas y `catalogo` de `Panel`. Ya aplicada: una migración inversa nueva, completando antes los precios null |
+
+### Verificación
+
+- `npm run test:db`: 12 archivos, 397/397.
+- `npm test`: 29 archivos, 498/498.
+- `npm run lint`: salida 0.
+- `npm run typecheck`: salida 0.
+- `npm run test:e2e`: 164/164 (incluye la compilación).
+
+### Desviaciones y decisiones
+
+- Se suma el código `transicion_no_valida`, que el diseño no preveía.
+- Se completa la dirección que falta, con `update (slug)` y el disparador `products_slug_estable`.
+- Con opciones, el precio se escribe en todas las variantes (también las inactivas) y el stock no se toca.
+- Un producto sin opciones que no tiene variante activa recibe una al guardarlo.
+- El entorno de pruebas se inició y se detuvo al terminar.
+- Líneas: unas 1.500 (1.490 adiciones y 8 eliminaciones de código, SQL y pruebas, sin documentos; estimadas 450); cubierto por `size:exception`.
+
+### Para la tarea 3.10
+
+Con la base local en ejecución (`npm run db:start`): `npx supabase migration list` (debe figurar pendiente solo `20261231190000`) y `npx supabase migration up`. No borra datos. No usar `npm run db:reset`.
+
+### Notas para U3c
+
+- `FichaProducto` no trae los nombres de opción: un producto con opciones se reconoce porque sus variantes tienen valores. El editor no debe ofrecer el stock en ese caso.
+- La acción debe llamar a `validarProducto` con `preciosDistintos`: la base no impide borrar precios distintos de un borrador con un precio vacío.
+- Un borrador sin dirección (dato agregado a mano) debe guardarse antes de publicarlo; si no, publicar falla en una restricción.
+- Decisión abierta: los productos creados en el panel quedan con `position` 0, así que se ordenan junto a los primeros de la tienda por id. Falta definir si deben ir al principio o al final.

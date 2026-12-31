@@ -158,14 +158,14 @@ Referencia visual aprobada por el usuario el 2026-12-30: `demo/diseno/maqueta-pa
 - [x] 3.2 [P] RED y GREEN `src/domain/catalog/direccion.ts` con `tests/domain/catalog/direccion.test.ts`.
 - [x] 3.3 RED y GREEN `validarProducto` y `faltantesParaPublicar` en `src/domain/catalog/edicion.ts`, con `tests/domain/catalog/edicion.test.ts`.
 - [x] 3.4 Definir `src/domain/resultado.ts` y el puerto en `src/domain/catalog/administracion.ts`. REFACTOR.
-- [ ] 3.5 **[USER]** Commit `feat(catalogo): reglas de edición de productos`.
+- [x] 3.5 **[USER]** Commit `feat(catalogo): reglas de edición de productos`.
 
 ### U3b: guardado atómico (GC2, GC3, GC5, GC10, CP2, CP4, CP6)
 
-- [ ] 3.6 Comprobar cómo devuelve PostgREST `message` y `detail` de un `P0001`.
-- [ ] 3.7 RED `tests/db/productos.test.ts`: alta repetida con el mismo id, atomicidad, versión desactualizada, transiciones de estado, publicación incompleta, slug repetido y estable, costo null e invisible para público y otra cuenta.
-- [ ] 3.8 GREEN `supabase/migrations/*_productos.sql`: `version`, `costo_centavos`, precio nulable con control diferido, `guardar_producto` y `cambiar_estado_producto`.
-- [ ] 3.9 RED y GREEN `src/adapters/supabase/errores.ts` y `src/adapters/supabase/administracion.ts`, con `tests/adapters/supabase/administracion.test.ts`. REFACTOR.
+- [x] 3.6 Comprobar cómo devuelve PostgREST `message` y `detail` de un `P0001`.
+- [x] 3.7 RED `tests/db/productos.test.ts`: alta repetida con el mismo id, atomicidad, versión desactualizada, transiciones de estado, publicación incompleta, slug repetido y estable, costo null e invisible para público y otra cuenta.
+- [x] 3.8 GREEN `supabase/migrations/*_productos.sql`: `version`, `costo_centavos`, precio nulable con control diferido, `guardar_producto` y `cambiar_estado_producto`.
+- [x] 3.9 RED y GREEN `src/adapters/supabase/errores.ts` y `src/adapters/supabase/administracion.ts`, con `tests/adapters/supabase/administracion.test.ts`. REFACTOR.
 - [ ] 3.10 **[USER]** Aplicar la migración y hacer commit `feat(panel): guardar productos de forma atómica`.
 
 ### U3c: listado y editor (GC1, GC2, GC5, GC11)

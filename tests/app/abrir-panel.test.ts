@@ -40,6 +40,12 @@ const INGRESO = expect.objectContaining({
   digest: expect.stringContaining("NEXT_REDIRECT;replace;/panel/ingresar;"),
 });
 
+// Los repositorios del panel solo llegan junto con la verificación.
+const CATALOGO = expect.objectContaining({
+  listar: expect.any(Function),
+  guardar: expect.any(Function),
+});
+
 let servicio: ServicioFalso;
 
 /** Ingresa como lo hará la pantalla de ingreso y conserva las cookies. */
@@ -91,6 +97,7 @@ describe("abrirPanel", () => {
     await expect(abrirPanel()).resolves.toEqual({
       usuarioId: USUARIO,
       correo: CORREO,
+      catalogo: CATALOGO,
     });
   });
 
@@ -187,6 +194,7 @@ describe("las cookies de la sesión", () => {
     await expect(abrirPanel()).resolves.toEqual({
       usuarioId: USUARIO,
       correo: CORREO,
+      catalogo: CATALOGO,
     });
     expect(servicio.pedidos).toContain(
       "/auth/v1/token?grant_type=refresh_token",

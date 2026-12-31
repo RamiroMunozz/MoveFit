@@ -3,18 +3,21 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { createSupabaseAdministracion } from "@/adapters/supabase/administracion";
 import { readSupabaseConfig } from "@/adapters/supabase/config";
 import {
   createSesionClient,
   esHttps,
   verificarDueno,
 } from "@/adapters/supabase/sesion";
+import type { AdministracionCatalogo } from "@/domain/catalog/administracion";
 import { RUTA_INGRESO } from "./rutas-panel";
 
 /** Lo que recibe el dueño. Los repositorios del panel se suman aquí. */
 export interface Panel {
   readonly usuarioId: string;
   readonly correo: string;
+  readonly catalogo: AdministracionCatalogo;
 }
 
 export type ResultadoIngreso = "ingresado" | "rechazado" | "no_disponible";
@@ -70,7 +73,7 @@ export async function abrirPanel(): Promise<Panel> {
   const { client } = await abrirSesion();
   const dueno = await verificarDueno(client);
   if (!dueno) redirect(RUTA_INGRESO);
-  return dueno;
+  return { ...dueno, catalogo: createSupabaseAdministracion(client) };
 }
 
 /**
