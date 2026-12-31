@@ -18,6 +18,13 @@ let restaurar: () => Promise<void>;
 let sql: Sql;
 let sesion: Cookie[];
 let duenoId: string;
+/** Una cuenta que existe pero no es la del dueño. */
+let otraId: string;
+
+const administracionDeAuth = (env: ReturnType<typeof leerEntornoDePruebas>) =>
+  createClient(env.supabaseUrl, env.secretKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  }).auth.admin;
 
 test.beforeAll(async ({ browser }) => {
   restaurar = await prepararPruebas({ ...sampleCatalog, products: [] });
@@ -27,6 +34,12 @@ test.beforeAll(async ({ browser }) => {
   await guardarCuenta(env, { correo: dueno, contrasena });
   const [cuenta] = await sql`select id from auth.users where email = ${dueno}`;
   duenoId = cuenta!.id;
+  const otra = await administracionDeAuth(env).createUser({
+    email: `test-fixture-${randomUUID()}@example.com`,
+    password: randomUUID(),
+    email_confirm: true,
+  });
+  otraId = otra.data.user!.id;
 
   // Un solo ingreso: el servicio limita los intentos por dirección.
   const context = await browser.newContext();
@@ -42,12 +55,11 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(async () => {
   const env = leerEntornoDePruebas();
-  const admin = createClient(env.supabaseUrl, env.secretKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  }).auth.admin;
+  const admin = administracionDeAuth(env);
   try {
     await sql`delete from private.administradores`;
     await admin.deleteUser(duenoId);
+    await admin.deleteUser(otraId);
   } finally {
     await sql.end();
     await restaurar();
@@ -135,7 +147,28 @@ async function guardado(nombre: string) {
   return rows[0];
 }
 
-const DIRECCION_DE_PRODUCTO = /\/panel\/productos\/[0-9a-f-]{36}(\?creado=1)?$/;
+const accion = (page: Page, nombre: string) =>
+  page.getByRole("button", { name: nombre, exact: true });
+/** El renglón del título, con la etiqueta del estado. */
+const estadoDelProducto = (page: Page) =>
+  page.getByRole("group", { name: "Estado del producto" });
+
+async function abrir(page: Page, nombre: string) {
+  await page.goto("/panel/productos");
+  await renglon(page, nombre).getByRole("link").click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: nombre }),
+  ).toBeVisible();
+}
+
+/** El panel no ofrece borrar productos. */
+async function sinBorrado(page: Page) {
+  await expect(
+    page.getByRole("main").getByRole("button", { name: /borrar|eliminar/i }),
+  ).toHaveCount(0);
+}
+
+const DIRECCION_DE_PRODUCTO =/\/panel\/productos\/[0-9a-f-]{36}(\?creado=1)?$/;
 
 test.describe("en el teléfono", () => {
   test.use({ viewport: { width: 360, height: 740 } });
@@ -424,6 +457,156 @@ test.describe("en el teléfono", () => {
     await expect(
       page.getByRole("main").getByRole("heading", { level: 2 }),
     ).toHaveText(["Novedad de prueba", "Publicado de prueba"]);
+  });
+
+  test("publica un borrador completo y la tienda lo muestra sin aviso", async ({
+    page,
+  }) => {
+    await abrir(page, "Guantes de prueba");
+    await expect(accion(page, "Publicar")).toBeEnabled();
+    await expect(accion(page, "Archivar")).toBeEnabled();
+    await expect(accion(page, "Restaurar")).toHaveCount(0);
+    await sinBorrado(page);
+
+    // Con cambios sin guardar no se publica; al deshacerlos, sí.
+    await campo(page, "Nombre").fill("Guantes de prueba nuevos");
+    await expect(accion(page, "Publicar")).toBeDisabled();
+    await expect(page.getByRole("main")).toContainText(
+      "Guarde los cambios para publicar.",
+    );
+    await campo(page, "Nombre").fill("Guantes de prueba");
+    await expect(accion(page, "Publicar")).toBeEnabled();
+    await sinDesplazamientoHorizontal(page);
+    await controlesComodos(page);
+
+    const antes = (await guardado("Guantes de prueba"))!;
+    await accion(page, "Publicar").click();
+
+    await expect(confirmacion(page)).toHaveText("Producto publicado.");
+    await expect(estadoDelProducto(page)).toContainText("Publicado");
+    await expect(accion(page, "Publicar")).toHaveCount(0);
+    expect(await guardado("Guantes de prueba")).toMatchObject({
+      status: "published",
+      version: antes.version + 1,
+    });
+    // La pantalla usa la versión nueva.
+    await campo(page, "Stock").fill("2");
+    await guardar(page).click();
+    await expect(confirmacion(page)).toHaveText("Cambios guardados.");
+
+    await page.goto("/productos");
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Guantes de prueba" }),
+    ).toBeVisible();
+    // Solo hay productos del dueño: ni aviso de muestra ni de demostración.
+    await expect(page.getByText(/^Catálogo de (muestra|demostración)/)).toHaveCount(
+      0,
+    );
+  });
+
+  test("dice qué falta y publica después de completarlo", async ({ page }) => {
+    await sql`
+      update public.variants set price_centavos = null
+      where product_id =
+        (select id from public.products where name = 'Remera de prueba')`;
+    await abrir(page, "Remera de prueba");
+
+    await accion(page, "Publicar").click();
+
+    await expect(aviso(page)).toHaveText(
+      "No se publicó: un producto publicado necesita descripción y precio.",
+    );
+    await expect(estadoDelProducto(page)).toContainText("Borrador");
+    expect((await guardado("Remera de prueba"))!.status).toBe("draft");
+    await sinDesplazamientoHorizontal(page);
+
+    await campo(page, "Descripción").fill("Algodón.");
+    await campo(page, "Precio").fill("15000");
+    await expect(accion(page, "Publicar")).toBeDisabled();
+    await guardar(page).click();
+    await expect(confirmacion(page)).toHaveText("Cambios guardados.");
+    await accion(page, "Publicar").click();
+
+    await expect(confirmacion(page)).toHaveText("Producto publicado.");
+    expect((await guardado("Remera de prueba"))!.status).toBe("published");
+  });
+
+  test("pide guardar un borrador agregado a mano sin dirección", async ({
+    page,
+  }) => {
+    const id = await sembrar({
+      nombre: "Sin dirección de prueba",
+      variantes: [{ precio: 100, stock: 1 }],
+    });
+    await sql`update public.products set slug = null where id = ${id}`;
+    await page.goto(`/panel/productos/${id}`);
+
+    await accion(page, "Publicar").click();
+
+    await expect(aviso(page)).toHaveText(
+      "No se publicó: guarde el producto para crear su dirección web y vuelva a publicarlo.",
+    );
+    await expect(estadoDelProducto(page)).toContainText("Borrador");
+
+    await guardar(page).click();
+    await expect(confirmacion(page)).toHaveText("Cambios guardados.");
+    await accion(page, "Publicar").click();
+    await expect(confirmacion(page)).toHaveText("Producto publicado.");
+  });
+
+  test("archiva y restaura como borrador, sin borrar", async ({ page }) => {
+    await abrir(page, "Guantes de prueba");
+
+    await accion(page, "Archivar").click();
+
+    await expect(confirmacion(page)).toHaveText("Producto archivado.");
+    await expect(estadoDelProducto(page)).toContainText("Archivado");
+    await expect(accion(page, "Archivar")).toHaveCount(0);
+    await expect(accion(page, "Publicar")).toHaveCount(0);
+    await sinBorrado(page);
+    await controlesComodos(page);
+    expect((await guardado("Guantes de prueba"))!.status).toBe("archived");
+    await page.goto("/productos");
+    await expect(page.getByText("Guantes de prueba")).toHaveCount(0);
+
+    await abrir(page, "Guantes de prueba");
+    await accion(page, "Restaurar").click();
+
+    await expect(confirmacion(page)).toHaveText(
+      "Producto restaurado como borrador.",
+    );
+    await expect(estadoDelProducto(page)).toContainText("Borrador");
+    await expect(accion(page, "Publicar")).toBeEnabled();
+    expect((await guardado("Guantes de prueba"))!.status).toBe("draft");
+    await page.goto("/productos");
+    await expect(page.getByText("Guantes de prueba")).toHaveCount(0);
+  });
+
+  test("no publica ni archiva para una cuenta que ya no es la del dueño", async ({
+    page,
+  }) => {
+    for (const nombre of ["Publicar", "Archivar"]) {
+      await page.context().addCookies(sesion);
+      await abrir(page, "Guantes de prueba");
+      const antes = (await guardado("Guantes de prueba"))!;
+      // La sesión sigue abierta, pero el dueño pasa a ser otra cuenta.
+      await sql`delete from private.administradores`;
+      try {
+        await sql`
+          insert into private.administradores (usuario_id) values (${otraId})`;
+        await accion(page, nombre).click();
+
+        await expect(page).toHaveURL("/panel/ingresar");
+        expect(await guardado("Guantes de prueba")).toMatchObject({
+          status: "draft",
+          version: antes.version,
+        });
+      } finally {
+        await sql`delete from private.administradores`;
+        await sql`
+          insert into private.administradores (usuario_id) values (${duenoId})`;
+      }
+    }
   });
 
   test("al dueño retirado no le guarda nada", async ({ page }) => {

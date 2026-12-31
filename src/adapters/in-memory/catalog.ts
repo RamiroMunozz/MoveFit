@@ -29,8 +29,9 @@ export function createInMemoryCatalog(seed: CatalogSeed): CatalogRepository {
     async getProductBySlug(slug) {
       return products.find((p) => p.slug === slug) ?? null;
     },
-    async esDemo() {
-      return seed.origin === "demo" && products.length > 0;
+    async origenDelAviso() {
+      if (products.length === 0 || seed.origin === "store") return null;
+      return seed.origin;
     },
   };
 }

@@ -14,10 +14,11 @@ Modo: TDD estricto. Entrega: `exception-ok` (`size:exception`), commits directos
 | U2b | 2.6, 2.7, 2.8 | Completa; commit `8071673` |
 | U3a | 3.1, 3.2, 3.3, 3.4 | Completa; commit `661bfa4` (3.5 marcada) |
 | U3b | 3.6, 3.7, 3.8, 3.9 | Completa; commit `74f3bfb`, migración aplicada en desarrollo (3.10 marcada) |
-| U3c | 3.11, 3.12, 3.13 | Completa; falta que el usuario aplique la migración y haga el commit (3.14) |
-| U3d en adelante | 3.15 – 9.5 | Pendiente |
+| U3c | 3.11, 3.12, 3.13 | Completa; commit `d7ddaa6`, migración aplicada en desarrollo (3.14 marcada) |
+| U3d | 3.15, 3.16, 3.17, 3.18 | Completa; falta el commit del usuario (3.19) |
+| U4a en adelante | 4.1 – 9.5 | Pendiente |
 
-Tareas de [USER]: 0.1, 2.9 (commit `8071673`) 3.5 (commit `661bfa4`) y 3.10 (commit `74f3bfb`) marcadas; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho), 1.3 (commit `52728f2` ya hecho), 1.9 (commit `8ab2377` ya hecho) y 2.5 (commit `04a6c64` ya hecho) sin marcar.
+Tareas de [USER]: 0.1, 2.9 (commit `8071673`), 3.5 (commit `661bfa4`), 3.10 (commit `74f3bfb`) y 3.14 (commit `d7ddaa6`) marcadas; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho), 1.3 (commit `52728f2` ya hecho), 1.9 (commit `8ab2377` ya hecho) y 2.5 (commit `04a6c64` ya hecho) sin marcar.
 
 ## U0a: generación del entorno
 
@@ -457,3 +458,54 @@ Con la base local en ejecución: `npx supabase migration list` (debe figurar pen
 - El editor recibe `estado` y ya muestra su etiqueta; los botones de publicar y archivar van junto a ella y deben deshabilitarse con cambios sin guardar (hoy no hay un indicador de cambios: `sinTocar` solo controla el mensaje).
 - `guardarProducto` ya traduce `no_publicable`; `cambiarEstado` del puerto está listo.
 
+## U3d: publicar, archivar y aviso
+
+### Archivos
+
+- `src/app/panel/(marco)/productos/{acciones.ts,editor.tsx,esquema.ts}`: acción `cambiarEstadoProducto`, botones de estado e indicador de cambios sin guardar.
+- `src/domain/catalog/{repository,administracion}.ts`, `src/adapters/supabase/{catalog,errores}.ts`, `src/adapters/in-memory/catalog.ts`, `src/app/(catalog)/layout.tsx`: `origenDelAviso` en lugar de `esDemo` y código `transicion_no_valida`.
+- Pruebas: `tests/e2e/panel-productos.spec.ts`, `tests/contract/catalog-repository.contract.ts`, `tests/app/panel-productos-acciones.test.ts`, `tests/adapters/supabase/{administracion,catalog}.test.ts`, `tests/db/catalog.test.ts`.
+- `README.md`, `design.md`, `tasks.md`.
+- Sin migración.
+
+### Evidencia de TDD
+
+| Tarea | Prueba | Capa | Red de seguridad | RED | GREEN | Triangulación | Refactor |
+|---|---|---|---|---|---|---|---|
+| 3.15 | `tests/e2e/panel-productos.spec.ts` | Extremo a extremo | 176/176 del corte anterior (commit `d7ddaa6`) | 8 fallos: 5 casos nuevos y 3 en cascada; 173 pasaron | 181/181 | Publicar, faltantes, sin dirección, archivar y restaurar, otra cuenta, sin borrado | Sin cambios |
+| 3.16 | contrato, `tests/adapters/supabase/catalog.test.ts` | Unitaria y base | 537/537 | `origenDelAviso is not a function` | 557/557 y 405/405 | Demo, muestra, solo del dueño, ocultos, sin productos, orígenes mezclados | Sin cambios |
+| 3.17 | `tests/app/panel-productos-acciones.test.ts`, `administracion.test.ts` | Unitaria | 537/537 | 25 fallos en los archivos focalizados (incluye los de 3.16) | 557/557 | Tres estados, pedidos ilegibles, cuatro rechazos, sin dirección | Un solo `pedir` para guardar y cambiar de estado |
+| 3.18 | las de 3.16 | Unitaria y base | 537/537 | El de 3.16 | 557/557 y 405/405 | Ídem | Textos del aviso en `AVISOS` |
+
+Las pruebas de base (contrato y orígenes mezclados) no tienen RED observado: `test:db` se ejecutó después de GREEN. El RED del mismo contrato se observó con el adaptador en memoria.
+
+### Evidencia de la unidad
+
+| Evidencia | Resultado |
+|---|---|
+| Prueba focalizada | `npm run test:e2e`: 181/181 |
+| Ejecución real | Compilación de producción contra el entorno de pruebas a 360 px: publicar y ver el producto en la tienda sin aviso, archivar, restaurar. No se hizo revisión visual con capturas |
+| Datos de desarrollo | No se aplicó nada ni se escribió en la base de desarrollo |
+| Reversión | Los archivos de la unidad; no hay migración |
+
+### Verificación
+
+- `npm run test:db`: 12 archivos, 405/405.
+- `npm test`: 31 archivos, 557/557.
+- `npm run test:e2e`: 181/181.
+- `npm run lint`: salida 0.
+- `npm run typecheck`: salida 0.
+- Sin intermitencias observadas.
+
+### Desviaciones y decisiones
+
+- `src/app/(catalog)/page.tsx` figuraba en 3.18 y no cambió: nunca usó `esDemo`; el aviso está en el layout.
+- `transicion_no_valida` pasó a ser un rechazo tipado en lugar de una excepción.
+- Un borrador sin dirección se resuelve en la acción, sin migración.
+- **Por confirmar:** "Archivar" no pide confirmación (se revierte con "Restaurar"), y "Archivar" y "Restaurar" siguen habilitados con cambios sin guardar.
+- El entorno de pruebas se detuvo al terminar.
+- Líneas: 677 (599 adiciones y 78 eliminaciones de código y pruebas; más 17 del README; estimadas 380); cubierto por `size:exception`.
+
+### Para la tarea 3.19
+
+Sin migración que aplicar. Commit sugerido: `feat(panel): publicar y archivar productos`.

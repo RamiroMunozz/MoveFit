@@ -178,14 +178,14 @@ Referencia visual aprobada por el usuario el 2026-12-30: `demo/diseno/maqueta-pa
   - Incluye la lectura de categorías y marcas (`clasificacion()`) y la migración que pone primero los productos nuevos.
   - Las pantallas quedaron en `src/app/panel/(marco)/productos/`.
   - Buscador del listado por nombre, pedido por el usuario (GC1): `src/domain/catalog/busqueda.ts` y `listado.tsx`, sin distinguir mayúsculas ni acentos.
-- [ ] 3.14 **[USER]** Commit `feat(panel): listar, crear y editar productos`.
+- [x] 3.14 **[USER]** Commit `feat(panel): listar, crear y editar productos`.
 
 ### U3d: publicar, archivar y aviso (GC3, CB, PT4)
 
-- [ ] 3.15 RED en `tests/e2e/panel-productos.spec.ts`: publicar, faltantes, archivar, restaurar como borrador, sin borrado.
-- [ ] 3.16 RED `tests/contract/catalog-repository.contract.ts`: `origenDelAviso` devuelve demo, muestra o ninguno.
-- [ ] 3.17 GREEN acciones de estado en `src/app/panel/productos/`; "Publicar" deshabilitado con cambios sin guardar.
-- [ ] 3.18 GREEN reemplazar `esDemo` en `src/domain/catalog/repository.ts`, `src/adapters/supabase/catalog.ts`, `src/adapters/in-memory/catalog.ts`, `src/app/(catalog)/layout.tsx` y `src/app/(catalog)/page.tsx`. REFACTOR.
+- [x] 3.15 RED en `tests/e2e/panel-productos.spec.ts`: publicar, faltantes, archivar, restaurar como borrador, sin borrado.
+- [x] 3.16 RED `tests/contract/catalog-repository.contract.ts`: `origenDelAviso` devuelve demo, muestra o ninguno.
+- [x] 3.17 GREEN acciones de estado en `src/app/panel/productos/`; "Publicar" deshabilitado con cambios sin guardar.
+- [x] 3.18 GREEN reemplazar `esDemo` en `src/domain/catalog/repository.ts`, `src/adapters/supabase/catalog.ts`, `src/adapters/in-memory/catalog.ts`, `src/app/(catalog)/layout.tsx` y `src/app/(catalog)/page.tsx`. REFACTOR.
 - [ ] 3.19 **[USER]** Commit `feat(panel): publicar y archivar productos`.
 
 ## Fase 4: opciones, variantes y stock

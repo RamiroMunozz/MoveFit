@@ -30,6 +30,7 @@ export interface CategoriaElegible extends Elegible {
 export type ErrorCatalogo =
   | { readonly codigo: "no_autorizado" }
   | { readonly codigo: "version_desactualizada" }
+  | { readonly codigo: "transicion_no_valida" }
   | {
       readonly codigo: "no_publicable";
       readonly faltantes: readonly Faltante[];

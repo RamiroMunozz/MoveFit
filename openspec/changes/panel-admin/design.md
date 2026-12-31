@@ -92,6 +92,7 @@ Los errores de negocio usan `errcode = 'P0001'`, un código fijo en `message` y 
 | `no_autorizado` | No es el dueño |
 | `version_desactualizada` | El producto cambió desde que se abrió |
 | `no_publicable` | Falta algo; `detail` enumera qué |
+| `transicion_no_valida` | El estado actual no admite el pedido |
 | `variante_ajena`, `foto_no_encontrada`, `limite_fotos` | Referencia o cantidad no válida |
 | `nombre_repetido`, `en_uso` | Categorías y marcas |
 | `stock_insuficiente`, `variante_no_vendible`, `total_cambiado`, `venta_ya_registrada` | Ventas |
@@ -428,7 +429,7 @@ No se construye nada de esto. Se comprobó que el modelo lo admite sin rehacerlo
 
 - PostgREST devuelve un `P0001` con estado 400, `code: "P0001"`, el texto de `raise` en `message`, el de `detail` sin cambios en `details` y `hint: null`.
 - `guardar_producto` y `cambiar_estado_producto` son `security invoker`, así que no pueden usar `select *` sobre `products`: `authenticated` no lee `origin`.
-- Transiciones no admitidas: `transicion_no_valida`. No está en `ErrorCatalogo`; el adaptador la lanza, porque con la versión comprobada solo ocurre por un error de programación.
+- Transiciones no admitidas: `transicion_no_valida`. Desde U3d está en `ErrorCatalogo` y el panel lo explica.
 - `guardar_producto` completa la dirección de un borrador que no la tiene (solo posible en datos agregados a mano). `authenticated` recibe `update (slug)` y el disparador `products_slug_estable` le impide cambiar una ya asignada.
 - Un envío repetido y dos nombres iguales simultáneos se serializan con un bloqueo de transacción antes de elegir la dirección.
 
@@ -439,6 +440,13 @@ No se construye nada de esto. Se comprobó que el modelo lo admite sin rehacerlo
 - Las pantallas están en `src/app/panel/(marco)/productos/`, dentro del marco con sesión. `/panel` redirige desde `src/app/panel/page.tsx`, así que "Resumen" quedó como sección "Pronto", sin pantalla.
 
 - **Buscador del listado (pedido del usuario):** `filtrarPorNombre` en `src/domain/catalog/busqueda.ts`, pura, aplicada en el navegador sobre la lista ya cargada (`listado.tsx`). Compara texto normalizado (sin mayúsculas, acentos ni espacios de más; "ñ" coincide con "n") con `includes`, así que la consulta nunca llega a la base ni se interpreta (CP5). No se guarda en la dirección: al volver del editor la búsqueda empieza vacía. Si el catálogo creciera hasta paginar, habrá que buscar en la base.
+
+### Resultado del corte U3d (2026-12-31)
+
+- Sin migración. Publicar, archivar y restaurar usan `cambiar_estado_producto` desde la acción `cambiarEstadoProducto`, que pasa por `abrirPanel()`.
+- "Publicar" se deshabilita mientras lo escrito difiera de lo último guardado; volver al valor guardado la habilita. "Archivar" y "Restaurar" no se deshabilitan: no descartan lo escrito.
+- Un borrador sin dirección (dato agregado a mano) y sin otro faltante fallaría en la restricción `products_published_complete`: la acción lo detecta y pide guardar primero, que es cuando se crea la dirección. Con otros faltantes responde la base.
+- `origenDelAviso()` consulta solo `origin` de los productos visibles; "demo" prevalece sobre "sample". La portada no cambió: el aviso está en el layout del catálogo.
 
 ## Riesgos
 

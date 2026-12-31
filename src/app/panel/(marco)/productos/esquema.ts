@@ -20,3 +20,10 @@ export const EntradaDeProducto = z.strictObject({
 });
 
 export type EntradaDeProducto = z.infer<typeof EntradaDeProducto>;
+
+/** Publicar, archivar o restaurar como borrador. */
+export const CambioDeEstado = z.strictObject({
+  id,
+  version: z.int().positive(),
+  estado: z.enum(["draft", "published", "archived"]),
+});

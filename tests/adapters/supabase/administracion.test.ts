@@ -42,7 +42,11 @@ const DATOS: DatosProducto = {
 };
 
 describe("errorDeCatalogo", () => {
-  it.each(["no_autorizado", "version_desactualizada"] as const)(
+  it.each([
+    "no_autorizado",
+    "version_desactualizada",
+    "transicion_no_valida",
+  ] as const)(
     "traduce %s",
     (codigo) => {
       expect(errorDeCatalogo(negocio(codigo))).toEqual({ codigo });
@@ -71,7 +75,7 @@ describe("errorDeCatalogo", () => {
   });
 
   it.each([
-    ["otro código de negocio", negocio("transicion_no_valida")],
+    ["otro código de negocio", negocio("codigo_desconocido")],
     [
       "un fallo de la base que repite un código",
       { ...negocio("no_autorizado"), code: "42501" },
@@ -328,14 +332,15 @@ describe("cambiarEstado", () => {
     });
   });
 
-  it("rechaza la promesa ante una transición no admitida", async () => {
+  it("devuelve como rechazo una transición no admitida", async () => {
     const { administracion } = administracionQueResponde(
       negocio("transicion_no_valida"),
       400,
     );
 
-    await expect(
-      administracion.cambiarEstado(ID, 1, "draft"),
-    ).rejects.toThrow("transicion_no_valida");
+    expect(await administracion.cambiarEstado(ID, 1, "draft")).toEqual({
+      ok: false,
+      error: { codigo: "transicion_no_valida" },
+    });
   });
 });

@@ -15,9 +15,30 @@ import {
 } from "react";
 import type { Clasificacion } from "@/domain/catalog/administracion";
 import type { ProductStatus } from "@/domain/catalog/record";
-import { guardarProducto, type ResultadoGuardado } from "./acciones";
+import {
+  cambiarEstadoProducto,
+  guardarProducto,
+  type ResultadoEstado,
+  type ResultadoGuardado,
+} from "./acciones";
 import { Estado } from "./estado";
 import type { Valores } from "./valores";
+
+/** Las acciones que admite cada estado. No hay borrado. */
+const CAMBIOS: Record<
+  ProductStatus,
+  readonly { readonly estado: ProductStatus; readonly nombre: string }[]
+> = {
+  draft: [
+    { estado: "published", nombre: "Publicar" },
+    { estado: "archived", nombre: "Archivar" },
+  ],
+  published: [{ estado: "archived", nombre: "Archivar" }],
+  archived: [{ estado: "draft", nombre: "Restaurar" }],
+};
+
+const BOTON_DE_ESTADO =
+  "min-h-11 rounded-lg border border-field bg-surface px-4 font-semibold hover:border-ink disabled:opacity-60";
 
 interface Props {
   readonly id: string;
@@ -115,15 +136,30 @@ export function Editor({
   const [valores, setValores] = useState(inicial);
   // La versión que vio esta pantalla; solo cambia con un guardado propio.
   const [version, setVersion] = useState(versionInicial);
-  const [resultado, setResultado] = useState<ResultadoGuardado | null>(null);
+  // Lo último guardado, para saber si hay cambios sin guardar.
+  const [guardados, setGuardados] = useState(inicial);
+  const [resultado, setResultado] = useState<
+    ResultadoGuardado | ResultadoEstado | null
+  >(null);
   const [sinTocar, setSinTocar] = useState(true);
-  const [enviando, iniciar] = useTransition();
+  const [guardando, iniciarGuardado] = useTransition();
+  const [cambiando, iniciarCambio] = useTransition();
+  const enviando = guardando || cambiando;
   const formulario = useRef<HTMLFormElement>(null);
 
-  const errores = (resultado && !resultado.ok && resultado.errores) || {};
+  const errores =
+    (resultado && !resultado.ok && "errores" in resultado
+      ? resultado.errores
+      : undefined) ?? {};
+  const sinGuardar = (Object.keys(valores) as (keyof Valores)[]).some(
+    (campo) => valores[campo] !== guardados[campo],
+  );
   const rechazo = resultado && !resultado.ok ? resultado.mensaje : null;
   let confirmacion = "";
-  if (resultado?.ok && sinTocar) confirmacion = "Cambios guardados.";
+  if (resultado?.ok && sinTocar) {
+    confirmacion =
+      "mensaje" in resultado ? resultado.mensaje : "Cambios guardados.";
+  }
   else if (!resultado && !enviando && recienCreado && sinTocar) {
     confirmacion = "Borrador guardado.";
   }
@@ -155,31 +191,57 @@ export function Editor({
       cambiar({ [campo]: evento.target.value }),
   });
 
+  /** Ejecuta una acción y muestra su resultado; si falla, el mensaje dado. */
+  async function pedir(
+    accion: () => Promise<ResultadoGuardado | ResultadoEstado>,
+    mensajeDeFalla: string,
+    alAceptar?: () => void,
+  ) {
+    try {
+      const respuesta = await accion();
+      setResultado(respuesta);
+      if (respuesta.ok) {
+        setVersion(respuesta.version);
+        alAceptar?.();
+      }
+    } catch (error) {
+      // Las redirecciones de Next.js siguen su curso.
+      unstable_rethrow(error);
+      setResultado({ ok: false, mensaje: mensajeDeFalla });
+    }
+  }
+
   function enviar(evento: FormEvent) {
     evento.preventDefault();
     setResultado(null);
     setSinTocar(true);
-    iniciar(async () => {
-      try {
-        const respuesta = await guardarProducto({
-          ...valores,
-          id,
-          version,
-          categoriaId: valores.categoriaId || null,
-          subcategoriaId: valores.subcategoriaId || null,
-          marcaId: valores.marcaId || null,
-        });
-        setResultado(respuesta);
-        if (respuesta.ok) setVersion(respuesta.version);
-      } catch (error) {
-        // Las redirecciones de Next.js siguen su curso.
-        unstable_rethrow(error);
-        setResultado({
-          ok: false,
-          mensaje: "No se pudo guardar. Pruebe de nuevo.",
-        });
-      }
-    });
+    const enviados = valores;
+    iniciarGuardado(() =>
+      pedir(
+        () =>
+          guardarProducto({
+            ...enviados,
+            id,
+            version,
+            categoriaId: enviados.categoriaId || null,
+            subcategoriaId: enviados.subcategoriaId || null,
+            marcaId: enviados.marcaId || null,
+          }),
+        "No se pudo guardar. Pruebe de nuevo.",
+        () => setGuardados(enviados),
+      ),
+    );
+  }
+
+  function cambiarEstado(nuevo: ProductStatus) {
+    setResultado(null);
+    setSinTocar(true);
+    iniciarCambio(() =>
+      pedir(
+        () => cambiarEstadoProducto({ id, version, estado: nuevo }),
+        "No se pudo cambiar el estado. Pruebe de nuevo.",
+      ),
+    );
   }
 
   return (
@@ -190,11 +252,43 @@ export function Editor({
       >
         ← Productos
       </Link>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[22px] font-bold tracking-tight wrap-anywhere">
           {nombre ?? "Nuevo producto"}
         </h1>
-        <Estado estado={estado} />
+        <div
+          role="group"
+          aria-label="Estado del producto"
+          className="flex flex-wrap items-center gap-3"
+        >
+          <Estado estado={estado} />
+          {version === null
+            ? null
+            : CAMBIOS[estado].map((cambio) => {
+                // Se publica lo guardado, no lo que está escrito.
+                const faltaGuardar =
+                  cambio.estado === "published" && sinGuardar;
+                return (
+                  <button
+                    key={cambio.estado}
+                    type="button"
+                    disabled={enviando || faltaGuardar}
+                    aria-describedby={
+                      faltaGuardar ? "publicar-ayuda" : undefined
+                    }
+                    onClick={() => cambiarEstado(cambio.estado)}
+                    className={BOTON_DE_ESTADO}
+                  >
+                    {cambio.nombre}
+                  </button>
+                );
+              })}
+          {version !== null && estado === "draft" && sinGuardar ? (
+            <p id="publicar-ayuda" className="w-full text-xs text-ink-muted">
+              Guarde los cambios para publicar.
+            </p>
+          ) : null}
+        </div>
       </div>
 
       <form
@@ -339,7 +433,7 @@ export function Editor({
             disabled={enviando}
             className="min-h-11 rounded-lg bg-accent px-6 font-semibold text-accent-ink hover:bg-accent-strong disabled:opacity-70"
           >
-            {enviando ? "Guardando…" : "Guardar"}
+            {guardando ? "Guardando…" : "Guardar"}
           </button>
         </div>
       </form>

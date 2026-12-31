@@ -17,8 +17,12 @@ export interface CatalogRepository {
   }): Promise<readonly Product[]>;
   /** Null para un producto desconocido u oculto, sin indicar cuál. */
   getProductBySlug(slug: string): Promise<Product | null>;
-  /** Verdadero cuando algún producto visible es de demostración. */
-  esDemo(): Promise<boolean>;
+  /**
+   * Qué aviso piden los productos visibles: "demo" si alguno es de
+   * demostración; si no, "sample" si alguno es de muestra; null si solo hay
+   * productos del dueño o no hay productos.
+   */
+  origenDelAviso(): Promise<"demo" | "sample" | null>;
 }
 
 /** Lectura de las imágenes que los visitantes pueden ver. */

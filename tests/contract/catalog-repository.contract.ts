@@ -137,11 +137,14 @@ const seed: CatalogSeed = {
   ],
 };
 
-/** El mismo catálogo como datos demo, con solo esos productos. */
-function demoSeed(slugs: readonly string[]): CatalogSeed {
+/** El mismo catálogo con otro origen y solo esos productos. */
+function seedDe(
+  origin: CatalogSeed["origin"],
+  slugs: readonly string[],
+): CatalogSeed {
   return {
     ...seed,
-    origin: "demo",
+    origin,
     products: seed.products.filter((product) => slugs.includes(product.slug)),
   };
 }
@@ -332,8 +335,8 @@ export function describeCatalogRepository(
       expect(product?.variants.map((v) => v.optionValues)).toEqual(values);
     });
 
-    it("no es una demo con datos de muestra", async () => {
-      expect(await catalog.esDemo()).toBe(false);
+    it("avisa que los productos visibles son de muestra", async () => {
+      expect(await catalog.origenDelAviso()).toBe("sample");
     });
 
     // Guarda: el adaptador ya devuelve null para un slug que no tiene.
@@ -386,25 +389,41 @@ export function describeCatalogRepository(
   });
 
   // Va después: cada caso reemplaza los datos de la fuente.
-  describe(`aviso de demostración ${name}`, () => {
+  describe(`aviso según los datos visibles ${name}`, () => {
     // Sin productos no queda ninguna fila demo para las pruebas siguientes.
-    afterAll(() => create(demoSeed([])));
+    afterAll(() => create(seedDe("demo", [])));
 
-    it("es una demo cuando hay un producto demo visible", async () => {
-      const demo = await create(demoSeed(["court", "draft"]));
+    it("es de demostración cuando hay un producto demo visible", async () => {
+      const demo = await create(seedDe("demo", ["court", "draft"]));
 
-      expect(await demo.esDemo()).toBe(true);
+      expect(await demo.origenDelAviso()).toBe("demo");
       expect(Object.keys((await demo.listProducts())[0]!)).not.toContain(
         "origin",
       );
     });
 
-    it("no es una demo cuando sus productos demo están ocultos", async () => {
-      const oculta = await create(
-        demoSeed(["draft", "archived", "withdrawn"]),
+    it.each([
+      ["sus productos demo están ocultos", "demo"],
+      ["sus productos de muestra están ocultos", "sample"],
+    ] as const)("no avisa cuando %s", async (_caso, origin) => {
+      const oculto = await create(
+        seedDe(origin, ["draft", "archived", "withdrawn"]),
       );
 
-      expect(await oculta.esDemo()).toBe(false);
+      expect(await oculto.origenDelAviso()).toBeNull();
+    });
+
+    it("no avisa cuando solo hay productos del dueño", async () => {
+      const tienda = await create(seedDe("store", ["court"]));
+
+      expect(await tienda.listProducts()).toHaveLength(1);
+      expect(await tienda.origenDelAviso()).toBeNull();
+    });
+
+    it("no avisa cuando no hay productos", async () => {
+      const vacio = await create(seedDe("sample", []));
+
+      expect(await vacio.origenDelAviso()).toBeNull();
     });
   });
 }

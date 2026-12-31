@@ -3,8 +3,8 @@
 Aplicación web de MoveFit, una tienda de suplementos, indumentaria deportiva y
 accesorios deportivos. Sirve un catálogo público en español con datos de muestra
 ficticios, o con una [demo local](#demo-local) que no se versiona. Todavía no hay
-carrito ni pedidos. El [panel de administración](#panel-de-administración) por
-ahora solo permite ingresar y salir. Las páginas leen el catálogo de una base de
+carrito ni pedidos. El [panel de administración](#panel-de-administración)
+permite cargar y publicar productos. Las páginas leen el catálogo de una base de
 datos local en cada solicitud.
 
 ## Requisitos previos
@@ -81,7 +81,13 @@ nombre (sin distinguir mayúsculas ni acentos), y crear y editar. Para guardar u
 escriben en pesos, sin centavos. Los productos nuevos aparecen primero, en el panel
 y en la tienda. Si un producto tiene opciones, su stock todavía no se edita desde
 el panel, y si sus variantes tienen precios distintos se pide el precio que tendrán
-todas. Publicar y archivar llegan en la etapa siguiente.
+todas.
+
+Guardar no publica. **Publicar** muestra el producto en la tienda y se deshabilita
+mientras haya cambios sin guardar; si falta algo (nombre, descripción, categoría,
+precio o una variante activa), lo dice y el producto sigue como borrador.
+**Archivar** lo quita de la tienda y **Restaurar** lo devuelve como borrador. Los
+productos no se borran.
 
 ## Base de datos local
 
@@ -305,8 +311,9 @@ El carrusel no avanza solo y, sin JavaScript, se desliza igual.
 
 Los productos, las marcas, las imágenes y los precios son inventados y están en
 `src/adapters/in-memory/sample-catalog.ts`; `npm run db:seed` los escribe en la
-base de datos y las páginas del catálogo dicen que son de muestra, salvo que haya
-una [demo](#demo-local) cargada. La
+base de datos y las páginas del catálogo dicen que son de muestra mientras haya
+alguno visible, salvo que haya una [demo](#demo-local) cargada. Con solo productos
+del dueño no muestran ningún aviso. La
 aplicación lee con el adaptador de `src/adapters/supabase/`; el adaptador en
 memoria cumple el mismo contrato de `tests/contract/`. La fuente se elige en
 `src/composition/catalog.ts`.

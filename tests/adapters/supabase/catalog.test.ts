@@ -103,7 +103,7 @@ describe("mapeo de filas", () => {
     ["listCategories", (c: ReturnType<typeof catalogAnswering>) => c.listCategories()],
     ["listProducts", (c: ReturnType<typeof catalogAnswering>) => c.listProducts()],
     ["getProductBySlug", (c: ReturnType<typeof catalogAnswering>) => c.getProductBySlug("tee")],
-    ["esDemo", (c: ReturnType<typeof catalogAnswering>) => c.esDemo()],
+    ["origenDelAviso", (c: ReturnType<typeof catalogAnswering>) => c.origenDelAviso()],
   ])("rechaza cuando la API responde %s con un error", async (_, read) => {
     const catalog = catalogAnswering(
       { code: "42501", message: "permission denied" },

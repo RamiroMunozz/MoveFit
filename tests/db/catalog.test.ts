@@ -662,3 +662,28 @@ describe("el comando seed", () => {
     expect(result.stderr.trim()).toBe(UNREACHABLE_MESSAGE);
   });
 });
+
+describe("el aviso con orígenes mezclados", () => {
+  const publico = createSupabaseCatalog(
+    createSupabaseClient({
+      url: env.supabaseUrl,
+      publishableKey: env.publishableKey,
+    }),
+  );
+  const cambiarOrigen = (slug: string, origin: string) =>
+    sql`update public.products set origin = ${origin} where slug = ${slug}`;
+
+  beforeAll(() => replaceCatalog(sql, sampleCatalog));
+
+  it("con muestra y productos del dueño, avisa que hay muestra", async () => {
+    await cambiarOrigen("remera", "store");
+
+    expect(await publico.origenDelAviso()).toBe("sample");
+  });
+
+  it("con demo y muestra, avisa que hay demo", async () => {
+    await cambiarOrigen("remera", "demo");
+
+    expect(await publico.origenDelAviso()).toBe("demo");
+  });
+});

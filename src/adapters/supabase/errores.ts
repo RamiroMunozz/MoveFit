@@ -31,6 +31,7 @@ export function errorDeCatalogo({
   switch (message) {
     case "no_autorizado":
     case "version_desactualizada":
+    case "transicion_no_valida":
       return { codigo: message };
     case "no_publicable": {
       const faltantes = leerFaltantes(details);

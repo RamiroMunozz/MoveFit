@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { guardarProducto } from "@/app/panel/(marco)/productos/acciones";
+import {
+  cambiarEstadoProducto,
+  guardarProducto,
+} from "@/app/panel/(marco)/productos/acciones";
 import type { AdministracionCatalogo } from "@/domain/catalog/administracion";
 import type { FichaProducto, VarianteFicha } from "@/domain/catalog/edicion";
 import { centavos } from "@/domain/catalog/money";
@@ -56,6 +59,7 @@ const ficha = (variantes: VarianteFicha[]): FichaProducto => ({
 const catalogo = {
   obtener: vi.fn<AdministracionCatalogo["obtener"]>(),
   guardar: vi.fn<AdministracionCatalogo["guardar"]>(),
+  cambiarEstado: vi.fn<AdministracionCatalogo["cambiarEstado"]>(),
 };
 
 beforeEach(() => {
@@ -66,6 +70,7 @@ beforeEach(() => {
     ok: true,
     valor: { id: ID, version: 4 },
   });
+  catalogo.cambiarEstado.mockResolvedValue({ ok: true, valor: { version: 4 } });
 });
 
 const datosGuardados = () => catalogo.guardar.mock.calls[0]![2];
@@ -221,6 +226,109 @@ describe("guardarProducto", () => {
     expect(await guardarProducto(ENTRADA)).toEqual({
       ok: false,
       mensaje: "Su cuenta no puede guardar cambios.",
+    });
+  });
+});
+
+describe("cambiarEstadoProducto", () => {
+  const PEDIDO = { id: ID, version: 3, estado: "published" };
+
+  it("no cambia nada para quien no es el dueño", async () => {
+    panel.abrirPanel.mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(cambiarEstadoProducto(PEDIDO)).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+
+    expect(catalogo.cambiarEstado).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["published", "Producto publicado."],
+    ["archived", "Producto archivado."],
+    ["draft", "Producto restaurado como borrador."],
+  ])("pasa a %s con la versión vista y refresca", async (estado, mensaje) => {
+    expect(await cambiarEstadoProducto({ ...PEDIDO, estado })).toEqual({
+      ok: true,
+      version: 4,
+      mensaje,
+    });
+
+    expect(catalogo.cambiarEstado).toHaveBeenCalledWith(ID, 3, estado);
+    expect(panel.refresh).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["una clave desconocida", { ...PEDIDO, nombre: "Otro" }],
+    ["un estado desconocido", { ...PEDIDO, estado: "deleted" }],
+    ["un id que no es un UUID", { ...PEDIDO, id: "otro" }],
+    ["sin versión", { ...PEDIDO, version: null }],
+    ["nada", null],
+  ])("rechaza %s sin cambiar nada", async (_caso, entrada) => {
+    expect(await cambiarEstadoProducto(entrada)).toEqual({
+      ok: false,
+      mensaje: "No se pudo leer el pedido. Recargue la página.",
+    });
+    expect(catalogo.cambiarEstado).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      { codigo: "no_publicable", faltantes: ["descripcion", "precio"] },
+      "No se publicó: un producto publicado necesita descripción y precio.",
+    ],
+    [
+      { codigo: "version_desactualizada" },
+      "El producto cambió desde que abrió esta pantalla. Recargue la página antes de continuar.",
+    ],
+    [
+      { codigo: "transicion_no_valida" },
+      "El estado del producto no admite esa acción. Recargue la página.",
+    ],
+    [{ codigo: "no_autorizado" }, "Su cuenta no puede guardar cambios."],
+  ] as const)("explica el rechazo %j", async (error, mensaje) => {
+    catalogo.cambiarEstado.mockResolvedValue({ ok: false, error });
+
+    expect(await cambiarEstadoProducto(PEDIDO)).toEqual({
+      ok: false,
+      mensaje,
+    });
+    expect(panel.refresh).not.toHaveBeenCalled();
+  });
+
+  describe("sin dirección web", () => {
+    const sinDireccion = (cambios: Partial<FichaProducto> = {}) => ({
+      ...ficha([variante()]),
+      slug: null,
+      descripcion: "Tela liviana.",
+      ...cambios,
+    });
+
+    it("pide guardar antes de publicar un producto completo", async () => {
+      catalogo.obtener.mockResolvedValue(sinDireccion());
+
+      expect(await cambiarEstadoProducto(PEDIDO)).toEqual({
+        ok: false,
+        mensaje:
+          "No se publicó: guarde el producto para crear su dirección web y vuelva a publicarlo.",
+      });
+      expect(catalogo.cambiarEstado).not.toHaveBeenCalled();
+    });
+
+    it("si además le falta algo, deja que la base lo enumere", async () => {
+      catalogo.obtener.mockResolvedValue(sinDireccion({ descripcion: "" }));
+
+      await cambiarEstadoProducto(PEDIDO);
+
+      expect(catalogo.cambiarEstado).toHaveBeenCalledWith(ID, 3, "published");
+    });
+
+    it("no impide archivarlo", async () => {
+      catalogo.obtener.mockResolvedValue(sinDireccion());
+
+      await cambiarEstadoProducto({ ...PEDIDO, estado: "archived" });
+
+      expect(catalogo.cambiarEstado).toHaveBeenCalledWith(ID, 3, "archived");
     });
   });
 });

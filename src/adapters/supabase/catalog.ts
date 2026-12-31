@@ -169,11 +169,17 @@ export function createSupabaseCatalog(
     },
     // La seguridad por filas deja ver solo productos visibles. El origen no
     // forma parte de Product.
-    async esDemo() {
-      const rows = unwrap<unknown[]>(
-        await client.from("products").select("id").eq("origin", "demo").limit(1),
+    async origenDelAviso() {
+      const rows = unwrap<{ origin: "demo" | "sample" }[]>(
+        await client
+          .from("products")
+          .select("origin")
+          .in("origin", ["demo", "sample"])
+          // "demo" ordena antes que "sample", así que prevalece.
+          .order("origin")
+          .limit(1),
       );
-      return rows.length > 0;
+      return rows[0]?.origin ?? null;
     },
   };
 }
