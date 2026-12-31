@@ -7,7 +7,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Icono } from "./icono";
 import {
   GRUPOS,
@@ -18,6 +18,14 @@ import {
 } from "./secciones";
 
 const ID = "menu-panel";
+
+/** La sección de la pantalla actual, incluidas sus páginas internas. */
+function esActual(ruta: string, seccion: Seccion): "page" | undefined {
+  const propia = seccion.ruta;
+  return propia && (ruta === propia || ruta.startsWith(`${propia}/`))
+    ? "page"
+    : undefined;
+}
 
 const ENLACE =
   "flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 font-medium lg:text-[13px] text-ink-muted hover:bg-surface-muted hover:text-ink aria-[current]:bg-selected aria-[current]:font-semibold aria-[current]:text-ink aria-[current]:[&>svg]:text-accent";
@@ -40,7 +48,7 @@ function Entrada({ seccion, ruta }: { seccion: Seccion; ruta: string }) {
   return (
     <Link
       href={seccion.ruta}
-      aria-current={ruta === seccion.ruta ? "page" : undefined}
+      aria-current={esActual(ruta, seccion)}
       className={ENLACE}
     >
       <Icono nombre={seccion.icono} />
@@ -49,25 +57,24 @@ function Entrada({ seccion, ruta }: { seccion: Seccion; ruta: string }) {
   );
 }
 
+function cerrarMenu() {
+  const menu = document.getElementById(ID);
+  if (menu?.matches(":popover-open")) menu.hidePopover();
+}
+
 export function BarraLateral({ pie }: { pie: ReactNode }) {
   const ruta = usePathname();
-  const menu = useRef<HTMLElement>(null);
-
-  function cerrar() {
-    if (menu.current?.matches(":popover-open")) menu.current.hidePopover();
-  }
 
   // También al volver atrás.
-  useEffect(cerrar, [ruta]);
+  useEffect(cerrarMenu, [ruta]);
 
   return (
     <aside
-      ref={menu}
       id={ID}
       popover="auto"
       className="panel-lateral"
       onClick={(evento) => {
-        if ((evento.target as Element).closest("a")) cerrar();
+        if ((evento.target as Element).closest("a")) cerrarMenu();
       }}
     >
       <div className="flex items-center gap-2 px-2 pt-1 pb-4">
@@ -129,32 +136,34 @@ export function BarraInferior() {
       aria-label="Accesos rápidos"
       className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-line bg-surface lg:hidden"
     >
-      <Link
-        href="/panel"
-        aria-current={ruta === RESUMEN.ruta ? "page" : undefined}
-        onClick={() => {
-          const menu = document.getElementById(ID);
-          if (menu?.matches(":popover-open")) menu.hidePopover();
-        }}
-        className={ACCESO}
-      >
-        <Icono nombre={RESUMEN.icono} />
-        {RESUMEN.nombre}
-      </Link>
       {[
+        { seccion: RESUMEN, corto: "Resumen" },
         { seccion: PRODUCTOS, corto: "Productos" },
         { seccion: REGISTRAR_VENTA, corto: "Vender" },
-      ].map(({ seccion, corto }) => (
-        <span
-          key={corto}
-          aria-disabled="true"
-          className={`${ACCESO} opacity-70`}
-        >
-          <Icono nombre={seccion.icono} />
-          {corto}
-          <span className="text-[10px] leading-none">Pronto</span>
-        </span>
-      ))}
+      ].map(({ seccion, corto }) =>
+        seccion.ruta ? (
+          <Link
+            key={corto}
+            href={seccion.ruta}
+            aria-current={esActual(ruta, seccion)}
+            onClick={cerrarMenu}
+            className={ACCESO}
+          >
+            <Icono nombre={seccion.icono} />
+            {corto}
+          </Link>
+        ) : (
+          <span
+            key={corto}
+            aria-disabled="true"
+            className={`${ACCESO} opacity-70`}
+          >
+            <Icono nombre={seccion.icono} />
+            {corto}
+            <span className="text-[10px] leading-none">Pronto</span>
+          </span>
+        ),
+      )}
       <button type="button" popoverTarget={ID} className={ACCESO}>
         <Icono nombre="mas" />
         {abierto ? "Cerrar" : "Más"}

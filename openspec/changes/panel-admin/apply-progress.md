@@ -13,10 +13,11 @@ Modo: TDD estricto. Entrega: `exception-ok` (`size:exception`), commits directos
 | U2a | 2.1, 2.2, 2.3, 2.4 | Completa; commit `04a6c64` |
 | U2b | 2.6, 2.7, 2.8 | Completa; commit `8071673` |
 | U3a | 3.1, 3.2, 3.3, 3.4 | Completa; commit `661bfa4` (3.5 marcada) |
-| U3b | 3.6, 3.7, 3.8, 3.9 | Completa; falta que el usuario aplique la migración y haga el commit (3.10) |
-| U3c en adelante | 3.11 – 9.5 | Pendiente |
+| U3b | 3.6, 3.7, 3.8, 3.9 | Completa; commit `74f3bfb`, migración aplicada en desarrollo (3.10 marcada) |
+| U3c | 3.11, 3.12, 3.13 | Completa; falta que el usuario aplique la migración y haga el commit (3.14) |
+| U3d en adelante | 3.15 – 9.5 | Pendiente |
 
-Tareas de [USER]: 0.1, 2.9 (commit `8071673`) y 3.5 (commit `661bfa4`) marcadas; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho), 1.3 (commit `52728f2` ya hecho), 1.9 (commit `8ab2377` ya hecho) y 2.5 (commit `04a6c64` ya hecho) sin marcar.
+Tareas de [USER]: 0.1, 2.9 (commit `8071673`) 3.5 (commit `661bfa4`) y 3.10 (commit `74f3bfb`) marcadas; 0.2, 0.7 (commit `a314fbb` ya hecho), 0.13 (commit `72b1022` ya hecho), 1.3 (commit `52728f2` ya hecho), 1.9 (commit `8ab2377` ya hecho) y 2.5 (commit `04a6c64` ya hecho) sin marcar.
 
 ## U0a: generación del entorno
 
@@ -397,3 +398,62 @@ Con la base local en ejecución (`npm run db:start`): `npx supabase migration li
 - La acción debe llamar a `validarProducto` con `preciosDistintos`: la base no impide borrar precios distintos de un borrador con un precio vacío.
 - Un borrador sin dirección (dato agregado a mano) debe guardarse antes de publicarlo; si no, publicar falla en una restricción.
 - Decisión abierta: los productos creados en el panel quedan con `position` 0, así que se ordenan junto a los primeros de la tienda por id. Falta definir si deben ir al principio o al final.
+
+## U3c: listado, editor y buscador
+
+Referencia visual: `demo/diseno/maqueta-panel-pro.html`.
+
+### Archivos
+
+- Nuevos: `supabase/migrations/20261231200000_productos_primero.sql`, `src/app/panel/page.tsx`, `src/app/panel/(marco)/productos/{page.tsx,listado.tsx,estado.tsx,editor.tsx,valores.ts,esquema.ts,acciones.ts,nuevo/page.tsx,[id]/page.tsx}`, `src/domain/catalog/busqueda.ts`, `tests/app/panel-productos-acciones.test.ts`, `tests/domain/catalog/busqueda.test.ts`, `tests/e2e/panel-productos.spec.ts`.
+- Modificados: `src/adapters/supabase/administracion.ts`, `src/domain/catalog/{administracion,edicion,pesos}.ts`, `src/app/panel/_components/{navegacion.tsx,secciones.ts}`, `src/app/globals.css`, sus pruebas, `tests/db/productos.test.ts`, `tests/e2e/panel-acceso.spec.ts`, `README.md`, `docs/bitacora.md`, `design.md`, `specs/gestion-catalogo/spec.md`, `tasks.md`.
+- Eliminado: `src/app/panel/(marco)/page.tsx` (el saludo).
+
+### Evidencia de TDD
+
+| Tarea | Prueba | Capa | Red de seguridad | RED | GREEN | Triangulación | Refactor |
+|---|---|---|---|---|---|---|---|
+| Orden de productos nuevos | `tests/db/productos.test.ts` | Base | 397/397 | 1 fallo: las altas se ordenaban por id (los casos de no cambiar la posición ya pasaban) | 400/400 | Panel y público, edición, repetición del alta, publicación, inserción directa | Sin cambios |
+| `clasificacion()`, `escribirPesos`, `tieneOpciones` | pruebas de adaptador y dominio | Unitaria | 498/498 | 9 fallos y módulo de la acción inexistente | 288/288 en `tests/domain`, `tests/adapters` y `tests/app` | Con y sin datos, fallo de la base, centavos sueltos | Sin cambios |
+| 3.11 | `tests/e2e/panel-productos.spec.ts` | Extremo a extremo | 164/164 | 4 fallos y 10 sin ejecutar, sin las pantallas | 175/175 | Vacío, tres estados, errores, opciones, precios distintos, dueño retirado, sin sesión, 404, 360 y 1280 px | Sin cambios |
+| 3.12 | la anterior y `panel-acceso.spec.ts` | Extremo a extremo | 164/164 | El de 3.11 | 175/175 | Ídem | Sin cambios |
+| 3.13 | `tests/app/panel-productos-acciones.test.ts` | Unitaria | N/A (nuevo) | Módulo inexistente | Verde | Dueño, alta, edición, campos, formulario ilegible, precios distintos, opciones, rechazos | `valores.ts` sacado del módulo de cliente |
+| Buscador | `tests/domain/catalog/busqueda.test.ts`, `panel-productos.spec.ts` | Unitaria y extremo a extremo | 175/175 | Módulo inexistente; en el navegador falló el caso de búsqueda (y 4 en cascada) | 537/537 y 176/176 | Mayúsculas, acentos, espacios, caracteres especiales, sin resultados, borrar | Sin cambios |
+
+### Evidencia de la unidad
+
+| Evidencia | Resultado |
+|---|---|
+| Prueba focalizada | `npm run test:e2e`: 176/176 |
+| Ejecución real | Compilación de producción contra el entorno de pruebas: crear un borrador a 360 px, editarlo, buscarlo y verlo primero en el panel y en la tienda; capturas revisadas a 360 y 1280 px |
+| Datos de desarrollo | No se aplicó la migración ni se escribió en la base de desarrollo |
+| Reversión | Sin aplicar en desarrollo: quitar la migración, las pantallas, `busqueda.ts` y sus pruebas, y restaurar el saludo de `(marco)/page.tsx`. Ya aplicada: una migración que elimine el disparador `products_nuevos_primero` |
+
+### Verificación
+
+- `npm run test:db`: 12 archivos, 400/400.
+- `npm test`: 31 archivos, 537/537.
+- `npm run test:e2e`: 176/176.
+- `npm run lint`: salida 0.
+- `npm run typecheck`: salida 0.
+- Intermitente observado una vez: `tests/e2e/responsive.spec.ts` › menú del teléfono › "se cierra al salir de él con el teclado" (menú de la tienda, sin cambios; ya visto en U2b). Pasó en las ejecuciones siguientes.
+
+### Desviaciones y decisiones
+
+- Decisión del usuario: los productos nuevos se muestran primero (disparador `products_nuevos_primero`). No reordena los ya guardados.
+- Pedido del usuario durante la unidad: buscador por nombre en el listado. La "ñ" coincide con la "n"; la búsqueda no se conserva al volver del editor.
+- Se sumó `clasificacion()` al puerto y al adaptador (el diseño no lo preveía).
+- Las pantallas están en `src/app/panel/(marco)/productos/` y no en `src/app/panel/productos/`, para tener el marco.
+- "Resumen" quedó como "Pronto" en los dos menús: `/panel` redirige a productos. **Por confirmar.**
+- Líneas: unas 1.935 (1.818 adiciones y 117 eliminaciones de código, SQL y pruebas, sin documentos; estimadas 420); cubierto por `size:exception`.
+- El entorno de pruebas se detuvo al terminar.
+
+### Para la tarea 3.14
+
+Con la base local en ejecución: `npx supabase migration list` (debe figurar pendiente solo `20261231200000`) y `npx supabase migration up`. No borra datos. Sin esa migración, un producto creado en el panel queda con posición 0.
+
+### Notas para U3d
+
+- El editor recibe `estado` y ya muestra su etiqueta; los botones de publicar y archivar van junto a ella y deben deshabilitarse con cambios sin guardar (hoy no hay un indicador de cambios: `sinTocar` solo controla el mensaje).
+- `guardarProducto` ya traduce `no_publicable`; `cambiarEstado` del puerto está listo.
+

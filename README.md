@@ -76,6 +76,13 @@ con su correo y contraseña en `/panel/ingresar`. **Salir** cierra la sesión en
 dispositivo. Las secciones marcadas como **Pronto** todavía no existen. Sus páginas
 no se guardan en cachés ni se ofrecen a los buscadores.
 
+**Productos** lista todo el catálogo con su estado y su stock, permite buscar por
+nombre (sin distinguir mayúsculas ni acentos), y crear y editar. Para guardar un borrador alcanzan el nombre y la categoría; los montos se
+escriben en pesos, sin centavos. Los productos nuevos aparecen primero, en el panel
+y en la tienda. Si un producto tiene opciones, su stock todavía no se edita desde
+el panel, y si sus variantes tienen precios distintos se pide el precio que tendrán
+todas. Publicar y archivar llegan en la etapa siguiente.
+
 ## Base de datos local
 
 Con Docker en ejecución, `npm run db:start` inicia Supabase en esta máquina; la

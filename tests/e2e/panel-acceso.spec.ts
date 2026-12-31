@@ -58,7 +58,7 @@ const navegacion = (page: Page) =>
 const accesos = (page: Page) =>
   page.getByRole("navigation", { name: "Accesos rápidos" });
 const titulo = (page: Page) =>
-  page.getByRole("heading", { level: 1, name: "Resumen" });
+  page.getByRole("heading", { level: 1, name: "Productos" });
 
 async function ingresar(page: Page, correo = dueno, clave = contrasena) {
   await page.goto("/panel/ingresar");
@@ -108,7 +108,7 @@ for (const { caso, correo, clave } of [
 
 test("el dueño ingresa, sigue dentro al recargar y sale", async ({ page }) => {
   await ingresar(page);
-  await expect(page).toHaveURL("/panel");
+  await expect(page).toHaveURL("/panel/productos");
   await expect(titulo(page)).toBeVisible();
   // Quién tiene la sesión: el nombre del correo, que entra en la barra.
   await expect(page.getByRole("complementary").getByTitle(dueno)).toHaveText(
@@ -175,7 +175,7 @@ test.describe("a 360 px", () => {
     await expect(navegacion(page)).toBeHidden();
 
     await boton.click();
-    await navegacion(page).getByRole("link", { name: "Resumen" }).click();
+    await navegacion(page).getByRole("link", { name: "Productos" }).click();
     await expect(navegacion(page)).toBeHidden();
 
     await boton.click();
@@ -195,12 +195,12 @@ test.describe("desde lg", () => {
     await expect(navegacion(page)).toBeVisible();
     await expect(accesos(page)).toBeHidden();
     await expect(
-      navegacion(page).getByRole("link", { name: "Resumen" }),
+      navegacion(page).getByRole("link", { name: "Productos" }),
     ).toHaveAttribute("aria-current", "page");
     // Las secciones que faltan se anuncian, pero no se pueden abrir.
     await expect(navegacion(page).getByRole("link")).toHaveCount(1);
     await expect(
-      navegacion(page).getByText("Productos", { exact: true }),
+      navegacion(page).getByText("Resumen", { exact: true }),
     ).toBeVisible();
     await expect(navegacion(page).getByText("Pronto")).toHaveCount(7);
     await expect(page.getByRole("link", { name: "Ver tienda" })).toHaveAttribute(

@@ -259,6 +259,63 @@ describe("guardar_producto: alta", () => {
   });
 });
 
+describe("el orden de los productos nuevos", () => {
+  const posicion = async (id: string) =>
+    (await sql`select position from public.products where id = ${id}`)[0]!
+      .position as number;
+
+  /** Los ids pedidos, en el orden en que los lee el panel y la tienda. */
+  async function enOrden(cliente: SupabaseClient, buscados: string[]) {
+    const { data, error } = await cliente
+      .from("products")
+      .select("id")
+      .order("position")
+      .order("id")
+      .in("id", buscados);
+    expect(error).toBeNull();
+    return data!.map(({ id }) => id);
+  }
+
+  it("pone cada alta antes de todos los demás, para el dueño y el público", async () => {
+    const primero = await crear();
+    const segundo = await crear();
+    const tercero = await crear();
+    const altas = [primero.id, segundo.id, tercero.id];
+    for (const id of altas) await cambiarEstado(id, 1, "published");
+    const masNuevoPrimero = [tercero.id, segundo.id, primero.id];
+
+    expect(await enOrden(dueno, altas)).toEqual(masNuevoPrimero);
+    expect(await enOrden(publico, altas)).toEqual(masNuevoPrimero);
+    const [fila] = await sql`
+      select min(position) as menor from public.products
+      where id <> ${tercero.id}`;
+    expect(await posicion(tercero.id)).toBeLessThan(fila!.menor as number);
+  });
+
+  it("no cambia la posición al editar, publicar ni repetir el alta", async () => {
+    const { id, valores } = await crear();
+    await crear();
+    const antes = await posicion(id);
+
+    await guardar(id, null, valores);
+    await guardar(id, 1, datos({ stock: 9 }));
+    await cambiarEstado(id, 2, "published");
+
+    expect(await posicion(id)).toBe(antes);
+  });
+
+  it("respeta la posición escrita en una inserción directa", async () => {
+    const { data, error } = await dueno
+      .from("products")
+      .insert({ name: "Test fixture ubicado", position: 7 })
+      .select("id")
+      .single();
+
+    expect(error).toBeNull();
+    expect(await posicion(data!.id)).toBe(7);
+  });
+});
+
 describe("guardar_producto: edición", () => {
   it("cambia los datos, sube la versión y conserva la dirección", async () => {
     const { id, valores } = await crear();

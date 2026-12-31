@@ -166,13 +166,18 @@ Referencia visual aprobada por el usuario el 2026-12-30: `demo/diseno/maqueta-pa
 - [x] 3.7 RED `tests/db/productos.test.ts`: alta repetida con el mismo id, atomicidad, versión desactualizada, transiciones de estado, publicación incompleta, slug repetido y estable, costo null e invisible para público y otra cuenta.
 - [x] 3.8 GREEN `supabase/migrations/*_productos.sql`: `version`, `costo_centavos`, precio nulable con control diferido, `guardar_producto` y `cambiar_estado_producto`.
 - [x] 3.9 RED y GREEN `src/adapters/supabase/errores.ts` y `src/adapters/supabase/administracion.ts`, con `tests/adapters/supabase/administracion.test.ts`. REFACTOR.
-- [ ] 3.10 **[USER]** Aplicar la migración y hacer commit `feat(panel): guardar productos de forma atómica`.
+- [x] 3.10 **[USER]** Aplicar la migración y hacer commit `feat(panel): guardar productos de forma atómica`.
 
 ### U3c: listado y editor (GC1, GC2, GC5, GC11)
 
-- [ ] 3.11 RED `tests/e2e/panel-productos.spec.ts`: listado vacío y con tres estados, alta de borrador, error por campo sin perder datos, precios distintos sin unificar, 360 px.
-- [ ] 3.12 GREEN listado en `src/app/panel/productos/page.tsx` y redirección en `src/app/panel/page.tsx`.
-- [ ] 3.13 GREEN editor, acción y esquema Zod en `src/app/panel/productos/`: una columna y "Guardar" fijo en el teléfono, dos desde `lg`. REFACTOR.
+- [x] 3.11 RED `tests/e2e/panel-productos.spec.ts`: listado vacío y con tres estados, alta de borrador, error por campo sin perder datos, precios distintos sin unificar, 360 px.
+- [x] 3.12 GREEN listado en `src/app/panel/productos/page.tsx` y redirección en `src/app/panel/page.tsx`.
+- [x] 3.13 GREEN editor, acción y esquema Zod en `src/app/panel/productos/`: una columna y "Guardar" fijo en el teléfono, dos desde `lg`. REFACTOR.
+  - La acción pasa `preciosDistintos` a `validarProducto`, calculado con la ficha guardada: un precio vacío nunca borra precios distintos (probado).
+  - Con opciones no se ofrece ni se escribe el stock.
+  - Incluye la lectura de categorías y marcas (`clasificacion()`) y la migración que pone primero los productos nuevos.
+  - Las pantallas quedaron en `src/app/panel/(marco)/productos/`.
+  - Buscador del listado por nombre, pedido por el usuario (GC1): `src/domain/catalog/busqueda.ts` y `listado.tsx`, sin distinguir mayúsculas ni acentos.
 - [ ] 3.14 **[USER]** Commit `feat(panel): listar, crear y editar productos`.
 
 ### U3d: publicar, archivar y aviso (GC3, CB, PT4)

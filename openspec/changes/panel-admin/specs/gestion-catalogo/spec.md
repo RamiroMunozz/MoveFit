@@ -14,13 +14,34 @@ Define cómo el dueño carga y mantiene desde el panel sus productos, opciones, 
 
 ### Requirement: Listado de productos del panel
 
-El panel MUST listar todos los productos, en cualquier estado, con su nombre, su estado (borrador, publicado o archivado) y su stock, que es la suma del stock de sus variantes activas. Cada entrada MUST permitir abrir el producto para editarlo.
+El panel MUST listar todos los productos, en cualquier estado, con su nombre, su estado (borrador, publicado o archivado) y su stock, que es la suma del stock de sus variantes activas. Cada entrada MUST permitir abrir el producto para editarlo. Un producto creado en el panel MUST aparecer antes que los anteriores, en el panel y en la tienda, y editarlo MUST NOT cambiar su lugar.
+
+El listado MUST permitir buscar por nombre, con coincidencia parcial y sin distinguir mayúsculas ni acentos, conservando el orden. Lo escrito MUST tratarse como un valor y MUST NOT interpretarse. Cuando nada coincide, el panel MUST decirlo y permitir borrar la búsqueda. La búsqueda de la tienda no forma parte de este requisito.
 
 #### Scenario: Productos en distintos estados
 
 - GIVEN un borrador, un producto publicado y uno archivado
 - WHEN el dueño abre el listado del panel
 - THEN ve los tres con su estado y su stock
+
+#### Scenario: Producto recién creado
+
+- GIVEN productos ya cargados
+- WHEN el dueño crea otro y lo publica
+- THEN aparece primero en el listado del panel y en la tienda
+- AND sigue en ese lugar después de editarlo
+
+#### Scenario: Buscar por nombre
+
+- GIVEN los productos "Botella térmica" y "Remera"
+- WHEN el dueño busca "TERMICA"
+- THEN ve solo "Botella térmica", con su estado y su stock
+
+#### Scenario: Búsqueda sin resultados
+
+- GIVEN productos cargados
+- WHEN el dueño busca un texto que ningún nombre contiene
+- THEN ve un mensaje en español y puede borrar la búsqueda para ver todos
 
 #### Scenario: Sin productos
 

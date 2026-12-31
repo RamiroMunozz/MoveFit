@@ -81,6 +81,7 @@ La publicación va al final.
 | Las pruebas usan una base local separada | Borran datos y el dueño ya podrá cargar los suyos |
 | Solo una cuenta registrada como dueño puede escribir; el registro público está cerrado | Tener una sesión no alcanza para administrar la tienda |
 | El panel tiene un diseño sobrio, con barra lateral y barra inferior en el teléfono | Maqueta aprobada por el usuario |
+| Los productos nuevos se muestran primero, en el panel y en la tienda | Pedido del usuario; editarlos no cambia su lugar |
 
 ## Supuestos por confirmar con el dueño
 

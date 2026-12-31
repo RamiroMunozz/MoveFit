@@ -279,6 +279,8 @@ export interface RegistroVentas {
 | `vistaPrevia(ficha)` | Un `Product` para reutilizar `ProductDetail` |
 | `validarVenta(renglones)`, `totalVenta(renglones)` | Cantidades, repetidos y total en `Centavos` |
 
+El editor lee lo que se puede elegir con `clasificacion(): Promise<Clasificacion>`, parte de `AdministracionCatalogo`: categorías principales con sus subcategorías y marcas, con sus ids y en el orden de la tienda. Es solo lectura; administrarlas sigue en `GestionClasificacion` (U7a).
+
 `Product` y `ProductRecord` suman `atributos`. El costo, el stock y la versión no entran nunca en `Product`; `createProduct` copia los campos por nombre.
 
 ## Pantallas
@@ -429,6 +431,14 @@ No se construye nada de esto. Se comprobó que el modelo lo admite sin rehacerlo
 - Transiciones no admitidas: `transicion_no_valida`. No está en `ErrorCatalogo`; el adaptador la lanza, porque con la versión comprobada solo ocurre por un error de programación.
 - `guardar_producto` completa la dirección de un borrador que no la tiene (solo posible en datos agregados a mano). `authenticated` recibe `update (slug)` y el disparador `products_slug_estable` le impide cambiar una ya asignada.
 - Un envío repetido y dos nombres iguales simultáneos se serializan con un bloqueo de transacción antes de elegir la dirección.
+
+### Resultado del corte U3c (2026-12-31)
+
+- **Orden (decisión del usuario):** los productos creados en el panel se muestran primero, en el panel y en la tienda. La migración `20261231200000_productos_primero.sql` agrega el disparador `products_nuevos_primero`: un alta de `authenticated` sin posición (0) toma `min(position) - 1`. `guardar_producto` ya serializa las altas con un bloqueo. Editar, publicar o archivar no cambia la posición. Los comandos locales escriben la posición y no se ven afectados. Los productos ya guardados no se reordenan.
+- La acción relee la ficha antes de validar: de lo guardado, no de la pantalla, salen `preciosDistintos` y si el producto tiene opciones (y entonces no se escribe stock).
+- Las pantallas están en `src/app/panel/(marco)/productos/`, dentro del marco con sesión. `/panel` redirige desde `src/app/panel/page.tsx`, así que "Resumen" quedó como sección "Pronto", sin pantalla.
+
+- **Buscador del listado (pedido del usuario):** `filtrarPorNombre` en `src/domain/catalog/busqueda.ts`, pura, aplicada en el navegador sobre la lista ya cargada (`listado.tsx`). Compara texto normalizado (sin mayúsculas, acentos ni espacios de más; "ñ" coincide con "n") con `includes`, así que la consulta nunca llega a la base ni se interpreta (CP5). No se guarda en la dirección: al volver del editor la búsqueda empieza vacía. Si el catálogo creciera hasta paginar, habrá que buscar en la base.
 
 ## Riesgos
 

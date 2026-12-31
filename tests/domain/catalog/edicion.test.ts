@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   faltantesParaPublicar,
   preciosDistintos,
+  tieneOpciones,
   validarProducto,
   type FichaProducto,
   type ProductoIngresado,
@@ -256,5 +257,23 @@ describe("preciosDistintos", () => {
         variante({ id: "var-2", precio: centavos(1), activa: false }),
       ]),
     ).toBe(false);
+  });
+});
+
+describe("tieneOpciones", () => {
+  it("es verdadero cuando alguna variante tiene valores de opción", () => {
+    expect(
+      tieneOpciones([
+        variante({ activa: false, valores: ["S"] }),
+        variante({ id: "var-2", valores: ["M"] }),
+      ]),
+    ).toBe(true);
+  });
+
+  it.each([
+    ["una variante sin valores", [variante()]],
+    ["ninguna variante", []],
+  ])("es falso con %s", (_caso, variantes) => {
+    expect(tieneOpciones(variantes)).toBe(false);
   });
 });

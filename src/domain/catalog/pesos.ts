@@ -16,3 +16,11 @@ export function leerPesos(texto: string): Centavos | null {
   const importe = Number(limpio.replaceAll(".", "")) * 100;
   return Number.isSafeInteger(importe) ? centavos(importe) : null;
 }
+
+/**
+ * Un importe guardado, como se carga en el formulario; vacío si no hay. Los
+ * centavos sueltos se muestran, para que `leerPesos` pida corregirlos.
+ */
+export function escribirPesos(importe: Centavos | null): string {
+  return importe === null ? "" : String(importe / 100).replace(".", ",");
+}

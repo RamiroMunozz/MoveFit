@@ -11,6 +11,21 @@ export interface ResumenProducto {
   readonly stock: number;
 }
 
+/** Lo que se puede elegir al editar un producto, en el orden de la tienda. */
+export interface Clasificacion {
+  readonly categorias: readonly CategoriaElegible[];
+  readonly marcas: readonly Elegible[];
+}
+
+export interface Elegible {
+  readonly id: string;
+  readonly nombre: string;
+}
+
+export interface CategoriaElegible extends Elegible {
+  readonly subcategorias: readonly Elegible[];
+}
+
 /** Rechazos previstos de una escritura; el código es el que informa la base. */
 export type ErrorCatalogo =
   | { readonly codigo: "no_autorizado" }
@@ -26,6 +41,7 @@ export type ErrorCatalogo =
  */
 export interface AdministracionCatalogo {
   listar(): Promise<readonly ResumenProducto[]>;
+  clasificacion(): Promise<Clasificacion>;
   /** Null cuando el producto no existe. */
   obtener(id: string): Promise<FichaProducto | null>;
   /**

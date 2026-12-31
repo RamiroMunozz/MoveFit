@@ -18,6 +18,11 @@
   --color-selected: #f0f0f2;
   --color-danger: #b4121a;
   --color-danger-surface: #fce9ea;
+  /* Estados de un producto. */
+  --color-ok: #146c36;
+  --color-ok-surface: #e7f4ec;
+  --color-warning: #855100;
+  --color-warning-surface: #fcf1dc;
 }
 
 @theme inline {

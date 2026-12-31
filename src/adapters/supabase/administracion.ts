@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   AdministracionCatalogo,
+  Clasificacion,
   ErrorCatalogo,
 } from "@/domain/catalog/administracion";
 import { slugDesde } from "@/domain/catalog/direccion";
@@ -19,6 +20,12 @@ interface ResumenRow {
   name: string;
   status: ProductStatus;
   variants: { stock: number; is_active: boolean }[];
+}
+
+interface CategoriaRow {
+  id: string;
+  name: string;
+  padre_id: string | null;
 }
 
 interface FichaRow {
@@ -74,6 +81,21 @@ function escritura<T>(
 const importe = (valor: number | null): Centavos | null =>
   valor === null ? null : centavos(valor);
 
+// Las filas llegan ordenadas, así que cada grupo conserva su orden.
+function toCategorias(
+  rows: readonly CategoriaRow[],
+): Clasificacion["categorias"] {
+  const elegible = ({ id, name }: CategoriaRow) => ({ id, nombre: name });
+  return rows
+    .filter((row) => row.padre_id === null)
+    .map((principal) => ({
+      ...elegible(principal),
+      subcategorias: rows
+        .filter((row) => row.padre_id === principal.id)
+        .map(elegible),
+    }));
+}
+
 function toFicha(row: FichaRow): FichaProducto {
   return {
     id: row.id,
@@ -117,6 +139,20 @@ export function createSupabaseAdministracion(
           0,
         ),
       }));
+    },
+    async clasificacion() {
+      const [categorias, marcas] = await Promise.all([
+        client
+          .from("categories")
+          .select("id, name, padre_id")
+          .order("position")
+          .order("id"),
+        client.from("marcas").select("id, nombre").order("nombre").order("id"),
+      ]);
+      return {
+        categorias: toCategorias(filas<CategoriaRow>(categorias)),
+        marcas: filas<Clasificacion["marcas"][number]>(marcas),
+      };
     },
     async obtener(id) {
       if (!UUID.test(id)) return null;

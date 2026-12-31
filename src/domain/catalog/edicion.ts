@@ -155,6 +155,14 @@ export function faltantesParaPublicar(
   return faltantes;
 }
 
+/**
+ * Verdadero cuando el producto tiene opciones, así que su stock se maneja por
+ * variante. También cuentan las desactivadas.
+ */
+export function tieneOpciones(variantes: readonly VarianteFicha[]): boolean {
+  return variantes.some((variante) => variante.valores.length > 0);
+}
+
 /** Verdadero cuando las variantes activas no comparten un mismo precio. */
 export function preciosDistintos(
   variantes: readonly VarianteFicha[],

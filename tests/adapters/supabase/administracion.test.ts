@@ -115,6 +115,70 @@ describe("listar", () => {
   });
 });
 
+describe("clasificacion", () => {
+  /** Cada tabla responde lo suyo. */
+  function administracionCon(tablas: Record<string, unknown>, status = 200) {
+    const pedidos: URL[] = [];
+    const client = createSupabaseClient(
+      { url: "http://127.0.0.1:54321", publishableKey: "sb_publishable_x" },
+      async (entrada) => {
+        const url = new URL(String(entrada));
+        pedidos.push(url);
+        return Response.json(tablas[url.pathname.split("/").pop()!], {
+          status,
+        });
+      },
+    );
+    return { administracion: createSupabaseAdministracion(client), pedidos };
+  }
+
+  it("agrupa las subcategorías bajo su categoría y devuelve las marcas", async () => {
+    const { administracion, pedidos } = administracionCon({
+      categories: [
+        { id: "c1", name: "Indumentaria", padre_id: null },
+        { id: "s1", name: "Mujer", padre_id: "c1" },
+        { id: "c2", name: "Accesorios", padre_id: null },
+        { id: "s2", name: "Hombre", padre_id: "c1" },
+      ],
+      marcas: [{ id: "m1", nombre: "Marca Uno" }],
+    });
+
+    expect(await administracion.clasificacion()).toEqual({
+      categorias: [
+        {
+          id: "c1",
+          nombre: "Indumentaria",
+          subcategorias: [
+            { id: "s1", nombre: "Mujer" },
+            { id: "s2", nombre: "Hombre" },
+          ],
+        },
+        { id: "c2", nombre: "Accesorios", subcategorias: [] },
+      ],
+      marcas: [{ id: "m1", nombre: "Marca Uno" }],
+    });
+    const orden = new Map(
+      pedidos.map((url) => [url.pathname, url.searchParams.get("order")]),
+    );
+    expect(orden.get("/rest/v1/categories")).toBe("position.asc,id.asc");
+    expect(orden.get("/rest/v1/marcas")).toBe("nombre.asc,id.asc");
+  });
+
+  it("no confunde un fallo con una clasificación vacía", async () => {
+    const { administracion } = administracionCon(
+      {
+        categories: { message: "sin respuesta" },
+        marcas: { message: "sin respuesta" },
+      },
+      500,
+    );
+
+    await expect(administracion.clasificacion()).rejects.toThrow(
+      "No se pudo leer el catálogo: sin respuesta",
+    );
+  });
+});
+
 describe("obtener", () => {
   it("devuelve la ficha guardada, también sin precio ni costo", async () => {
     const { administracion } = administracionQueResponde([
